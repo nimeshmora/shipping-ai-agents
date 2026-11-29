@@ -1,0 +1,37 @@
+name: "Tools: kubectl why"
+
+# Runs tools/kubectl-why/test.sh on a fresh kind cluster.
+on:
+  pull_request:
+    paths:
+      - "tools/kubectl-why/**"
+      - ".github/workflows/tools-kubectl-why.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/kubectl-why/**"
+  schedule:
+    - cron: "0 4 1 * *"   # 04:00 UTC on the 1st of each month, to catch a new Kubernetes that breaks a pod differently
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/kubectl-why
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kind and kubectl at the tested versions
+        run: |
+          source versions.env
+          curl -sLo kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+          curl -sLo kubectl "https://dl.k8s.io/release/${KUBERNETES_VERSION}/bin/linux/amd64/kubectl"
+          chmod +x kind kubectl
+          sudo mv kind kubectl /usr/local/bin/
+      - name: Run the checks
+        run: ./test.sh

@@ -106,7 +106,8 @@ sleep 1
 export KUBECTL_WHY_URL=http://127.0.0.1:18080 KUBECTL_WHY_MODEL=qwen3:test
 kubectl config use-context "kind-$CLUSTER" >/dev/null
 
-kubectl plugin list 2>/dev/null | grep -q kubectl-why || fail "kubectl can't find the plugin"
+plugins=$(kubectl plugin list 2>&1 || true)   # it exits with 1 when it prints any warning
+grep -q kubectl-why <<<"$plugins" || fail "kubectl can't find the plugin"
 ok "kubectl finds the plugin"
 
 out=$(kubectl why video-encoder $NS) || fail "kubectl why failed"

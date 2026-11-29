@@ -1,0 +1,252 @@
+---
+number: 5
+title: "Don't make them wait"
+kicker: "Chapter five"
+subtitle: "Show people what the crew is doing while it works. And when a job takes minutes, take the request, answer at once, and do the work in the background."
+question: "How do you show progress, and handle jobs that take minutes?"
+part: "Serve it"
+quote: {"who": "maya", "text": "People press Send three times because nothing happens. So the crew plans every trip three times."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+The web team tried the crew with a real model. A question took about 40 seconds. For all of that time the page showed nothing, so people thought it was broken and pressed Send again. Each press started the whole crew again, and each crew was paid for.
+
+There are two fixes in this chapter. They solve different problems, and the crew uses both.
+
+## Fix 1: send the answer as it's made
+
+The crew already works in small pieces. Botley decides, the finder uses tools one at a time, and the writer writes sentence by sentence. `run_crew` yields an **event** for each piece. `/chat` waits for all of them and sends one reply at the end. `/chat/stream` sends each event the moment it happens:
+
+```bash
+curl -N -X POST localhost:8000/chat/stream \
+  -H "X-API-Key: pretend-key-maya" -H "Content-Type: application/json" \
+  -d '{"message": "Plan 2 days in Tokyo"}'
+```
+
+```text
+event: start
+data: {"conversation_id": "2a8d586a-86f1-42a8-aaa0-8b4eb42ea388"}
+
+event: step
+data: {"agent": "botley", "text": "Trip to Tokyo, 2 days. Jobs for the crew: flights, hotels."}
+
+event: tool
+data: {"agent": "finder", "tool": "search_flights", "input": {"to": "Tokyo", "try": 1}, "found": 1}
+
+event: tool
+data: {"agent": "finder", "tool": "search_hotels", "input": {"city": "Tokyo"}, "found": 1}
+
+event: text
+data: {"text": "Here is your 2-day trip to Tokyo. "}
+
+event: text
+data: {"text": "Fly with JL44 from London for 640 euros. "}
+
+...
+
+event: done
+data: {"plan": "Here is your 2-day trip to Tokyo. ...", "crew_version": "1.0", "steps": 3, "cost_usd": 0.0057, ...}
+```
+
+(`-N` tells curl to print each piece as it arrives, instead of saving it up.)
+
+Watch your terminal while it runs. The lines arrive one by one. The web page can show "Botley is planning...", then "Looking for flights...", then the plan, word by word. People see that something is happening, so they wait.
+
+This is **Server-Sent Events**, or **SSE**. It's one normal HTTP request, and the reply stays open while the server sends events down it. Each event is an `event:` line with its name, then a `data:` line, then an empty line to end it.
+
+Here's the endpoint:
+
+```python
+@app.post("/chat/stream", response_class=EventSourceResponse)   # this endpoint sends events
+@limiter.limit(RATE_LIMIT)
+def chat_stream(request: Request, q: Question, user: str = Depends(caller)):
+    cid, history = open_conversation(q, user)
+    yield ServerSentEvent(event="start", data={"conversation_id": cid})
+    for event in run_crew(q.message, history):
+        if event["type"] == "done":
+            save_turn(cid, user, q.message, event)
+        yield ServerSentEvent(event=event["type"], data=...)    # sent straight away
+```
+
+Look at the word `yield`. The function uses `yield` instead of `return`. Each `yield` sends one event, and then the function goes on. `EventSourceResponse` and `ServerSentEvent` have been part of FastAPI since version 0.135.
+
+<Note>
+
+When there's nothing to send for 15 seconds, FastAPI sends a line that starts with a colon, `: ping`. Browsers ignore it. It's there so that anything in between, like a proxy, sees some traffic and doesn't decide the connection is dead.
+
+</Note>
+
+<Careful title="Watch it!">
+
+Something between the user and the crew can save up the events and send them all at the end. Then the person sees nothing until the end, the same as with no streaming. In Chapter 8 you'll put Nginx in front of the crew, and set it up so it passes each event on at once.
+
+</Careful>
+
+<Geek>
+
+A web page reads this stream with `fetch()` and `response.body.getReader()`, and splits what arrives at each empty line. Browsers also have a built-in `EventSource` object for SSE, but it can only send `GET` requests, with no body and no custom headers. The crew needs a `POST` with a question and an API key, so the web team uses `fetch()`.
+
+</Geek>
+
+## Jobs that take longer
+
+Streaming helps when the answer takes a minute. Some jobs take longer. Sam wants the crew to plan "three weeks, twelve cities, best prices". That could be fifty finder steps.
+
+Long requests have a problem that streaming doesn't fix. The connection can be cut before the answer is finished. The person might close the laptop, or lose the network on a train. Or a proxy might stop waiting. For example, Azure Container Apps ends any request after 240 seconds (Chapter 11). When the connection is cut, the crew's work for that request is lost. The money spent on it is lost too.
+
+So don't do slow work inside the request. Do this instead:
+
+1. The API takes the question, puts a **job** on a **queue**, and answers straight away with a job id. That takes milliseconds.
+2. A separate program, a **worker**, takes jobs off the queue one at a time and runs the crew.
+3. The web page asks "is job 42 done?" every few seconds, and shows the plan when it is.
+
+<Sketch name="ma-ch05-1" caption={"The API puts jobs on a queue in Redis, and answers at once. The worker takes them off, runs the crew, and stores the result where the API can find it."} />
+
+The queue is **Redis**, a very fast store that keeps data in memory. The worker uses **Celery**, a Python library for running jobs from a queue.
+
+## Try it
+
+Redis is easiest to get with Docker. You'll learn what this command does in Chapter 7. For now, it starts Redis on port 6379:
+
+```bash
+docker run -d --name redis -p 6379:6379 redis:8.10
+```
+
+Stop the API (Ctrl+C), and start it again with one more setting:
+
+```bash
+export REDIS_URL=redis://localhost:6379/0
+uvicorn app:app --port 8000
+```
+
+Before you start a worker, send a job:
+
+```bash
+curl -X POST localhost:8000/jobs \
+  -H "X-API-Key: pretend-key-maya" -H "Content-Type: application/json" \
+  -d '{"message": "Plan 2 days in Oslo"}'
+```
+
+```json
+{"job_id":"d7a3349a-9640-4cee-a1df-217d86f59674","conversation_id":"e6c6158d-1ac2-40b3-b42f-a5b50d08c199","check":"/jobs/d7a3349a-9640-4cee-a1df-217d86f59674"}
+```
+
+The status is `202 Accepted`. It means "I have the job, and I'll do it later". Ask about the job:
+
+```bash
+curl localhost:8000/jobs/d7a3349a-9640-4cee-a1df-217d86f59674 -H "X-API-Key: pretend-key-maya"
+docker exec redis redis-cli llen celery     # how many jobs are waiting in the queue called "celery"?
+```
+
+```text
+{"state":"PENDING"}
+1
+```
+
+No worker is running, so the job waits in Redis. Nothing is lost. Now start a worker in a third terminal, in the `crew` folder:
+
+```bash
+source .venv/bin/activate
+export REDIS_URL=redis://localhost:6379/0
+celery -A worker worker --loglevel=info
+```
+
+```text
+[2026-11-15 20:49:23,558: INFO/MainProcess] Task plan_trip[d7a3349a-9640-4cee-a1df-217d86f59674] received
+[2026-11-15 20:49:25,427: INFO/SpawnPoolWorker-2] {"event": "crew_run", "crew_version": "1.0", "model": "pretend", "steps": 3, ...}
+[2026-11-15 20:49:25,440: ERROR/SpawnPoolWorker-2] Task plan_trip[d7a3349a-9640-4cee-a1df-217d86f59674] raised unexpected: KeyError('e6c6158d-1ac2-40b3-b42f-a5b50d08c199')
+```
+
+The worker found the job straight away, and the crew ran: the `crew_run` line shows three steps. Then it failed. Ask the API:
+
+```text
+{"state":"FAILURE","error":"KeyError('e6c6158d-1ac2-40b3-b42f-a5b50d08c199')"}
+```
+
+<Think title="Brain power">
+
+`e6c6158d-...` is the conversation id the API made when it took the job. The worker tried to save the plan into that conversation, and couldn't find it. The API and the worker run the same code. Why can't the worker see a conversation the API made a second ago?
+
+</Think>
+
+The API and the worker are two separate programs, two **processes**. Each one has its own memory. Right now the crew keeps conversations in the memory of whichever program made them. The API made this one, so only the API knows about it.
+
+There are more problems. If you run two copies of the API to share the load, each copy has its own conversations. If you restart the API, all its conversations are gone. The crew needs one place to keep conversations. Every process must be able to reach it, and it must keep the data after a restart. That place is a database. You'll add one in the next chapter, and then the `/jobs` endpoint will work.
+
+## What's in the worker
+
+`worker.py` sets up Celery with a few settings that matter in production:
+
+```python
+celery = Celery("crew", broker=REDIS_URL, backend=REDIS_URL)  # jobs go in Redis, results come back to Redis
+celery.conf.update(
+    task_track_started=True,       # show STARTED while the crew works, not only PENDING
+    task_acks_late=True,           # a job only leaves the queue when it's finished (Chapter 13)
+    worker_prefetch_multiplier=1,  # take one job at a time
+    task_soft_time_limit=300,      # after 5 minutes, ask the job to stop
+    task_time_limit=360,           # after 6, stop it for good
+    result_expires=24 * 3600,      # forget results after a day
+)
+```
+
+The time limits mean a stuck job can't keep a worker busy forever. Chapter 13 comes back to them.
+
+## Which one should the crew use?
+
+| | Wait for the reply (`/chat`) | Stream (`/chat/stream`) | Background job (`/jobs`) |
+|---|---|---|---|
+| **Good for** | Other programs, short tasks | People watching a page | Long tasks, or many at once |
+| **The person sees** | Nothing, then everything | Each step as it happens | "Working on it", then the result |
+| **If the connection drops** | The work is lost | The work is lost | Nothing is lost |
+| **Extra parts to run** | None | None | Redis and a worker |
+
+The web team uses the stream for normal questions, and a job for anything big.
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Why not start a thread inside the API for long jobs, instead of a separate worker?"}>
+
+Because the thread dies with the API. When you deploy a new version, every running job is lost. A queue in Redis survives that, and the jobs wait for the next worker. Workers can also run on other machines, so slow jobs don't slow down the API.
+
+</QA>
+
+<QA q={"Should the page ask about the job every second?"}>
+
+Every few seconds is enough, and it's cheap: `/jobs/{id}` only reads Redis, and never runs the crew. Some teams have the worker send a message when it's done instead. Asking again and again is simpler, and it works through every proxy.
+
+</QA>
+
+<QA q={"What about WebSockets?"}>
+
+WebSockets let both sides send messages at any time. The crew only needs to send in one direction, from the server to the page, and SSE does that with plain HTTP, which every proxy and load balancer understands.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. What does `-N` change about what curl shows? <Blank />
+2. A job's state stays `PENDING` for ten minutes. What's the first thing you check? <Blank />
+3. Why did the job fail with `KeyError`, when the same code works in `/chat`? <Blank />
+4. Someone closes their laptop halfway through a stream. What happens to the crew's work? And halfway through a background job? <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- With **Server-Sent Events**, one HTTP reply stays open and the crew sends each step as it happens. People wait when they can see progress.
+- In FastAPI, an endpoint with `response_class=EventSourceResponse` that **yields** events streams them.
+- Long jobs go on a **queue** (Redis). A **worker** (Celery) runs them, and the API answers at once with a job id.
+- Jobs wait in the queue when no worker is running, and nothing is lost.
+- The API and the worker are separate processes, with separate memory. Anything they share must live outside both of them.
+
+</Takeaways>

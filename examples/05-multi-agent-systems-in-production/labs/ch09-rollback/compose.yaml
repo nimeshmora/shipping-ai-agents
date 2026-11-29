@@ -1,0 +1,35 @@
+# Chapter 9 test drive: the server's compose file (from crew/deploy/server), on your laptop.
+# deploy.sh does what the workflow's deploy job does on the server.
+
+services:
+  api:
+    image: ${IMAGE}
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:
+    image: ${IMAGE}
+    command: ["celery", "-A", "worker", "worker", "--loglevel=info", "--concurrency=2"]
+    healthcheck:       # the worker has no web server, so ask Celery whether this worker answers
+      test: ["CMD-SHELL", "celery -A worker inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 30s
+      start_period: 20s
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.10
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+    restart: unless-stopped

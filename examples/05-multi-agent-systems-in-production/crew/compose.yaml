@@ -1,0 +1,63 @@
+# Chapter 7. The whole crew on one machine: the API, a worker, Redis and Postgres.
+#
+#   docker compose up -d --build
+#   curl localhost:8000/health
+#
+# Settings come from a file called .env next to this one. Copy .env.example to .env first.
+
+services:
+  api:
+    build: .
+    image: ${IMAGE:-crew:1.0}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://crew:crew-password@postgres:5432/crew}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:
+    image: ${IMAGE:-crew:1.0}
+    command: ["celery", "-A", "worker", "worker", "--loglevel=info", "--concurrency=2"]
+    healthcheck:       # the worker has no web server, so ask Celery whether this worker answers
+      test: ["CMD-SHELL", "celery -A worker inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 30s
+      start_period: 20s
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://crew:crew-password@postgres:5432/crew}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      api: { condition: service_started }
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.10
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+    restart: unless-stopped
+
+  # Stands in for Supabase on your laptop. Supabase is Postgres too, so the crew can't tell the difference.
+  # In production, set DATABASE_URL in .env to your Supabase connection string, and remove this service.
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_USER: crew
+      POSTGRES_PASSWORD: crew-password
+      POSTGRES_DB: crew
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "crew", "-d", "crew"]
+      interval: 5s
+      start_period: 60s   # the first start makes the database and runs schema.sql, which takes a while
+    restart: unless-stopped
+
+volumes:
+  pgdata:

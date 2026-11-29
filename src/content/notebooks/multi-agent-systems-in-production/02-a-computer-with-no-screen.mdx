@@ -1,0 +1,396 @@
+---
+number: 2
+title: "A computer with no screen"
+kicker: "Chapter two"
+subtitle: "Almost every server runs Linux, and you use it by typing commands. In this chapter you run the crew on a Linux machine, and you learn the commands you'll use every day."
+question: "How do you find your way around a Linux server?"
+part: "Before you deploy anything"
+quote: {"who": "kai", "text": "Your server won't have a desktop. Let's practise on one that doesn't matter."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+Kai looks after Wayfarer's servers. Maya asks for a server for the crew. Kai says yes, but first Maya has to learn how to use one. A server has no screen, no mouse and no desktop. You connect to it from your own computer and type commands.
+
+Most servers in the world run **Linux**. The crew's server will run **Ubuntu**, one of the most common kinds of Linux. Its newest long-term version, 26.04, came out in April 2026.
+
+Kai has an idea. Maya can make a small Linux machine on her laptop and practise there. If she breaks it, she can delete it and make another one.
+
+## A Linux machine on your laptop
+
+**Multipass** makes Ubuntu virtual machines on Mac, Windows and Linux. A **virtual machine** is a computer that runs as a program inside your real one. Install Multipass from [canonical.com/multipass](https://canonical.com/multipass), then:
+
+```bash
+multipass launch 26.04 --name practice --cpus 2 --memory 2G --disk 10G
+multipass shell practice
+```
+
+The first command downloads Ubuntu 26.04 and starts a machine called `practice`. The second opens a terminal on it. You'll see a new **prompt**, the text before the place where you type:
+
+```text
+ubuntu@practice:~$
+```
+
+| Part | What it means |
+|---|---|
+| `ubuntu` | The user you are. Ubuntu servers usually come with a user called `ubuntu`. |
+| `practice` | The machine you're on. Check this before you type anything that deletes things. |
+| `~` | The folder you're in. `~` is short for your home folder. |
+| `$` | You're a normal user. If it shows `#`, you're **root**, the user who may do anything. |
+
+<Note>
+
+We ran this chapter on Ubuntu 26.04.1. Your machine's addresses and process numbers will be different from ours.
+
+</Note>
+
+## Where am I?
+
+```bash
+whoami
+hostname
+pwd
+```
+
+```text
+ubuntu
+practice
+/home/ubuntu
+```
+
+`pwd` means "print working directory". On Linux, a folder is usually called a **directory**, and every one of them is inside `/`, the **root directory**. There are no drive letters like `C:`. Look at what's in `/`:
+
+```bash
+ls /
+```
+
+```text
+bin
+boot
+dev
+etc
+home
+lib
+media
+mnt
+opt
+proc
+root
+run
+sbin
+srv
+sys
+tmp
+usr
+var
+```
+
+You'll only need a few of these:
+
+<Sketch name="ma-ch02-1" caption={"The directories you'll actually use on a server."} />
+
+<YourTurn title="Sharpen your pencil">
+
+Where would you look for each of these? Match them up.
+
+| | | | |
+|---|---|---|---|
+| 1. Nginx's settings file | | A. | `/home/ubuntu` |
+| 2. The crew's code, installed for good | | B. | `/var/log` |
+| 3. Your own files | | C. | `/etc` |
+| 4. Old log files | | D. | `/opt` |
+
+</YourTurn>
+
+## Get the crew onto the machine
+
+Ubuntu comes with Git and Python, so you can get the code the same way as on your laptop:
+
+```bash
+git clone https://github.com/nimeshmora/shipping-ai-agents.git
+cd shipping-ai-agents/examples/05-multi-agent-systems-in-production/crew
+python3 --version
+python3 -m venv .venv
+```
+
+```text
+Python 3.14.4
+The virtual environment was not created successfully because ensurepip is not
+available.  On Debian/Ubuntu systems, you need to install the python3-venv
+package using the following command.
+
+    apt install python3.14-venv
+
+You may need to use sudo with that command.  After installing the python3-venv
+package, recreate your virtual environment.
+```
+
+This is your first Linux error. Read it to the end, because it tells you what to do. Programs on Ubuntu come in **packages**, and `apt` is the tool that installs them. Installing software changes the whole machine, so you need **sudo**. `sudo` runs one command as root:
+
+```bash
+sudo apt update                      # get the latest list of packages
+sudo apt install -y python3-venv     # -y: don't ask "are you sure?"
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python run.py "Plan 3 days in Lisbon"
+```
+
+```text
+[botley] Trip to Lisbon, 3 days. Jobs for the crew: flights, hotels.
+[finder] used search_flights {'to': 'Lisbon', 'try': 1}: found 1
+[finder] used search_hotels {'city': 'Lisbon'}: found 1
+Here is your 3-day trip to Lisbon. Fly with TP1351 from London for 89 euros. ...
+```
+
+The crew runs on Linux in the same way as on your laptop.
+
+<Careful title="Watch it!">
+
+`sudo` doesn't ask you to confirm. `sudo rm -rf /opt/crew` deletes the crew at once, and there's no recycle bin. Before you press Enter on a `sudo` command, read it again, and check the machine name in your prompt.
+
+</Careful>
+
+## Who may read the API key?
+
+The crew reads its settings from a file called `.env`. Make one from the example, and look at it with `ls -l`:
+
+```bash
+cp .env.example .env
+ls -l .env
+```
+
+```text
+-rw-r--r-- 1 ubuntu ubuntu 241 Nov 15 15:01 .env
+```
+
+The first ten characters are the **permissions**. Ignore the first one (`-` means a normal file). The other nine are three groups of three:
+
+```text
+rw-       r--        r--
+owner     group      everyone else
+```
+
+`r` is read, `w` is write and `x` is execute (run it as a program). So the owner, `ubuntu`, can read and change the file, and **everybody else on the machine can read it**. That's OK for a recipe, but not for a file that will hold an API key.
+
+```bash
+chmod 600 .env
+ls -l .env
+```
+
+```text
+-rw------- 1 ubuntu ubuntu 241 Nov 15 15:01 .env
+```
+
+`chmod` changes permissions. `600` is the short way of writing `rw-------`. Each digit is one group. Read is 4, write is 2 and execute is 1, and you add them up. So 6 means read and write, and 0 means nothing. Now try to read it as a different user:
+
+```bash
+sudo -u nobody cat .env
+```
+
+```text
+cat: .env: Permission denied
+```
+
+<Think title="Brain power">
+
+`sudo cat .env` would work. Why? What does that tell you about who can see the secrets on a server?
+
+</Think>
+
+## Programs that keep running
+
+`run.py` answers one question and stops. A web service keeps running and waits for questions. Start the crew's API in the background, with `&` at the end:
+
+```bash
+uvicorn app:app --port 8000 &
+curl localhost:8000/health
+```
+
+```json
+{"status":"ok","crew_version":"1.0","model":"pretend","checks":{"store":"ok (memory)"}}
+```
+
+(Chapter 4 explains the API. For now, `/health` answers "ok" when the crew is running.)
+
+A running program is called a **process**. Every process has a number, its **PID**. `pgrep -a` finds processes by name:
+
+```bash
+pgrep -a uvicorn
+```
+
+```text
+372 /home/ubuntu/shipping-ai-agents/.../crew/.venv/bin/python3 /home/ubuntu/shipping-ai-agents/.../crew/.venv/bin/uvicorn app:app --port 8000
+```
+
+`kill` asks a process to stop:
+
+```bash
+kill 372
+curl localhost:8000/health
+```
+
+```text
+curl: (7) Failed to connect to localhost port 8000 after 0 ms: Could not connect to server
+```
+
+Now think about a server. If the crew crashes at 2 in the morning, nothing starts it again. If the machine restarts after an update, the crew doesn't come back. And if you close your terminal, a program you started from it usually stops too.
+
+## systemd: something that keeps it running
+
+On Ubuntu, a program called **systemd** starts everything else when the machine starts, and watches it. You tell systemd about a program with a small file called a **unit file**. The crew's is in `deploy/systemd/crew.service`:
+
+```ini
+[Unit]
+Description=Botley's crew (API)
+After=network-online.target          # start after the network is up
+Wants=network-online.target
+
+[Service]
+User=crew                            # run as a user that can do nothing else
+WorkingDirectory=/opt/crew
+EnvironmentFile=/opt/crew/.env       # the settings
+ExecStart=/opt/crew/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000
+Restart=on-failure                   # if it crashes, start it again...
+RestartSec=3                         # ...after 3 seconds
+
+[Install]
+WantedBy=multi-user.target           # start it when the machine starts
+```
+
+It runs the crew as a user called `crew`, from `/opt/crew`. Make that user and copy the crew there:
+
+```bash
+sudo useradd --system --shell /usr/sbin/nologin crew   # a user nobody can log in as
+sudo mkdir -p /opt/crew
+sudo cp -r crew app.py worker.py run.py requirements.txt .env /opt/crew/
+sudo python3 -m venv /opt/crew/.venv
+sudo /opt/crew/.venv/bin/pip install -r /opt/crew/requirements.txt
+sudo chown -R crew:crew /opt/crew                      # the crew user owns its files
+sudo chmod 600 /opt/crew/.env
+```
+
+Then give the unit file to systemd, and start the service:
+
+```bash
+sudo cp deploy/systemd/crew.service /etc/systemd/system/
+sudo systemctl daemon-reload            # "read the unit files again"
+sudo systemctl enable --now crew        # start it now, and every time the machine starts
+systemctl status crew
+```
+
+```text
+Created symlink '/etc/systemd/system/multi-user.target.wants/crew.service' → '/etc/systemd/system/crew.service'.
+● crew.service - Botley's crew (API)
+     Loaded: loaded (/etc/systemd/system/crew.service; enabled; preset: enabled)
+     Active: active (running) since Sun 2026-11-15 15:03:50 UTC; 3s ago
+   Main PID: 286 (uvicorn)
+      Tasks: 5 (limit: 4695)
+     Memory: 48.4M (peak: 49.3M)
+        CPU: 523ms
+```
+
+The service is `active (running)`. It is also `enabled`, which means it starts when the machine starts. Now crash it. `kill -9` stops a process at once, without asking. This is close to what a real crash looks like:
+
+```bash
+sudo kill -9 286
+sleep 5
+systemctl status crew
+```
+
+```text
+     Active: active (running) since Sun 2026-11-15 15:04:03 UTC; 1s ago
+   Main PID: 311 (uvicorn)
+```
+
+The PID is new, and so is the start time. systemd saw the crash and started the crew again. The log below shows that the new crew started four seconds after the crash. Three of those seconds were the wait set by `RestartSec`.
+
+## Reading the logs
+
+Everything the crew prints goes into systemd's log, the **journal**. `journalctl` reads it:
+
+```bash
+journalctl -u crew -n 12        # -u: only this service. -n 12: the last 12 lines.
+```
+
+```text
+Nov 15 15:03:50 practice uvicorn[286]: INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Nov 15 15:03:59 practice uvicorn[286]: INFO:     127.0.0.1:60172 - "GET /health HTTP/1.1" 200 OK
+Nov 15 15:03:59 practice systemd[1]: crew.service: Main process exited, code=killed, status=9/KILL
+Nov 15 15:03:59 practice systemd[1]: crew.service: Failed with result 'signal'.
+Nov 15 15:04:03 practice systemd[1]: crew.service: Scheduled restart job, restart counter is at 1.
+Nov 15 15:04:03 practice systemd[1]: Started crew.service - Botley's crew (API).
+Nov 15 15:04:04 practice uvicorn[311]: INFO:     Started server process [311]
+Nov 15 15:04:04 practice uvicorn[311]: INFO:     Application startup complete.
+```
+
+You can see what happened. The crew crashed at 15:03:59. systemd waited, and started it again at 15:04:03. When something is wrong on a server, look at the logs first. Add `-f` to keep watching new lines as they arrive, and press Ctrl+C to stop.
+
+<Sticky>
+
+Every day on a server:<br />
+`systemctl status crew`: is it running?<br />
+`journalctl -u crew -n 50`: what did it say?<br />
+`sudo systemctl restart crew`: start it again, after a change
+
+</Sticky>
+
+<FaceOff title={"Fireside chat: you and systemd"} left={"You"} right={"systemd"} lines={[["L", "I started the crew myself, with uvicorn and an ampersand. It worked fine."], ["R", "It worked until you closed your laptop. And it would stop if it crashed while you were asleep."], ["L", "I'd have started it again in the morning."], ["R", "I started it again four seconds later, and wrote down why it stopped."], ["L", "And when the server restarts after an update?"], ["R", "I start everything that's enabled, in the right order. The network first, then the crew."]]} />
+
+From Chapter 7, the crew runs in Docker containers, and Docker starts them again after a crash. Docker itself is a service that systemd starts. So systemd is still the program that keeps everything else running.
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Why not just log in as root and skip sudo?"}>
+
+If you work as root, every typing mistake runs with full power. With sudo, you only have full power for the one command you asked for, and the command is written in a log. Most cloud servers don't let you log in as root at all.
+
+</QA>
+
+<QA q={"Why does the crew run as its own user, called crew?"}>
+
+If someone finds a way to make the crew run their own commands, those commands run as the `crew` user. That user can't log in, can't use sudo, and can only change files in `/opt/crew`. So they can't do much damage.
+
+</QA>
+
+<QA q={"Do I need to learn vim?"}>
+
+No. Ubuntu comes with `nano`, which shows its keys at the bottom of the screen. `nano .env` opens the file, and Ctrl+O then Ctrl+X saves it and leaves.
+
+</QA>
+
+<QA q={"How do I get rid of the practice machine?"}>
+
+`multipass delete practice`, then `multipass purge`. But keep it until you've finished Chapter 3.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. `ls -l` shows `-rw-r--r--` for a file with a password in it. What's wrong, and what command fixes it? <Blank />
+2. You started the API with `uvicorn app:app &` and closed your terminal. Next morning it isn't running. Why? <Blank />
+3. `systemctl status crew` says `failed`. Which command shows you why? <Blank />
+4. What does `Restart=on-failure` do? <Blank />
+5. What does the `9` in `kill -9` change? <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- Servers have no screen. You type commands, usually on **Ubuntu Linux**.
+- `/etc` holds settings, `/opt` holds apps you add, `/var/log` holds logs, and `/home` holds people's own files.
+- `sudo` runs one command as root. Read it twice before you press Enter.
+- `ls -l` shows permissions. Files with secrets should be `600`: only the owner can read them.
+- A **process** is a running program. `pgrep` finds it and `kill` stops it.
+- **systemd** starts services when the machine starts, and starts them again when they crash. `systemctl` controls them and `journalctl` shows their logs.
+
+</Takeaways>

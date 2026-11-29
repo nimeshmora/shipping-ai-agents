@@ -1,0 +1,41 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Sketch from '../../../components/Sketch.astro';
+import { url } from '../../../lib/url';
+import { allChapters, chapterHref } from '../../../lib/chapters';
+import { EXAMPLES } from '../../../lib/site';
+const NB = 'multi-agent-systems-in-production';
+const chapters = await allChapters(NB);
+---
+<Base title="Multi-Agent Systems in Production" page="cover" notebook={NB} description="An illustrated notebook that takes a team of AI agents from a laptop to a secure, watched service in the cloud, written for people new to this work.">
+  <div class="hero-top">
+    <div>
+      <p class="kick">Notebook #5 from Ship It with Nimesha</p>
+      <h1 class="hero-title">Multi-Agent Systems<br />in Production</h1>
+      <p class="hero-sub">You put a team of three agents on a server, and keep them running safely.</p>
+    </div>
+    <div class="badge">You can start without a cloud account</div>
+  </div>
+  <div class="scene"><Sketch name="ma-cover" /></div>
+  <p class="hero-blurb">Maya built three agents that plan trips together. They work on her laptop. Now 200 people in her company need to use them. In this notebook you do what Maya does. You learn some Linux, turn the agents into a web API, put them in containers, and run them on AWS. Then you make them safe, and check that they give good answers. You don't need to have done any of this before. We ran every command that runs on a laptop, and the output you see is the output we got. The cloud commands were checked against each cloud's own documentation.</p>
+  <div class="actions">
+    <a class="btn primary" href={url(`notebooks/${NB}/how/`)}>Start reading</a>
+    <a class="btn" id="resume" href={url()} hidden>Continue reading</a>
+    {chapters.length > 0 && <a class="btn" href={url(chapterHref(chapters[0].id))}>Meet the crew</a>}
+    <a class="btn" href={`${EXAMPLES}/05-multi-agent-systems-in-production`}>The crew's code</a>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="sticky">What does "deploying" an agent actually mean?</div>
+    <div class="sticky r blue">Why did one question cost us four dollars?</div>
+    <div class="sticky green">How do I know version 2 is better?</div>
+  </div>
+  <p class="byline"><b>Nimesha Jinarajadasa</b><br />First edition, November 2026</p>
+  <div class="paper index" slot="after">
+    <h2><span>What's inside</span></h2>
+    <ol>
+      {chapters.map((c) => (
+        <li><a href={url(chapterHref(c.id))}><span class="n">{c.data.number}</span><span class="t">{c.data.title}<span class="q">{c.data.question}</span></span></a></li>
+      ))}
+    </ol>
+  </div>
+</Base>

@@ -1,0 +1,22 @@
+# Chapter 2. Runs the crew's API as a service, so it starts when the machine starts
+# and comes back if it crashes. Before Docker, this is how you'd keep it running.
+#
+#   sudo cp deploy/systemd/crew.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now crew
+
+[Unit]
+Description=Botley's crew (API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=crew
+WorkingDirectory=/opt/crew
+EnvironmentFile=/opt/crew/.env
+ExecStart=/opt/crew/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

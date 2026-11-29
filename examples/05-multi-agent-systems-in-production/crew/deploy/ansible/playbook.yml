@@ -1,0 +1,107 @@
+# Chapter 10. Sets up the crew's server: everything you typed over SSH in Chapter 8.
+# Run it as often as you like. Steps that are already done are left alone.
+#
+#   cd deploy/ansible
+#   ansible-playbook -i inventory.ini playbook.yml -e domain=crew.example.com -e email=you@example.com -e image=yourname/crew:1.0
+
+- name: Set up the crew's server
+  hosts: crew
+  become: true
+  vars:
+    domain: crew.example.com
+    email: you@example.com    # Let's Encrypt writes here if a certificate is about to run out
+    image: yourname/crew:1.0
+    secret_name: crew/production
+    region: us-east-1
+
+  tasks:
+    - name: Install Docker, Docker Compose, Nginx and the AWS command line (Ubuntu's own packages)
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2, nginx, awscli, curl, jq]
+        update_cache: true
+
+    - name: Let the ubuntu user run docker
+      ansible.builtin.user:
+        name: ubuntu
+        groups: docker
+        append: true
+
+    - name: Install Certbot
+      ansible.builtin.command: snap install --classic certbot
+      args:
+        creates: /snap/bin/certbot
+
+    - name: Make the crew's folder
+      ansible.builtin.file:
+        path: /opt/crew
+        state: directory
+        owner: ubuntu
+        mode: "0750"
+
+    - name: Copy the server's compose file
+      ansible.builtin.copy:
+        src: ../server/compose.yaml
+        dest: /opt/crew/compose.yaml
+        owner: ubuntu
+        mode: "0640"
+
+    - name: Read the crew's secrets from Secrets Manager (using the server's IAM role)
+      ansible.builtin.command: >
+        aws secretsmanager get-secret-value --region {{ region }}
+        --secret-id {{ secret_name }} --query SecretString --output text
+      register: secret
+      changed_when: false
+      no_log: true            # keep the secrets out of Ansible's output
+
+    - name: Write the .env file from the secrets
+      ansible.builtin.copy:
+        dest: /opt/crew/.env
+        owner: ubuntu
+        mode: "0600"          # only the ubuntu user can read it
+        content: |
+          IMAGE={{ image }}
+          {% for name, value in (secret.stdout | from_json).items() %}
+          {{ name }}={{ value }}
+          {% endfor %}
+      no_log: true
+
+    - name: Start the crew
+      ansible.builtin.command: docker compose up -d
+      args:
+        chdir: /opt/crew
+
+    - name: Copy the Nginx settings, with your domain name in them
+      ansible.builtin.copy:
+        content: "{{ lookup('file', '../nginx/crew.conf') | replace('crew.example.com', domain) }}"
+        dest: /etc/nginx/sites-available/crew
+        mode: "0644"
+        force: false          # only the first time: Certbot adds its HTTPS lines to this file later
+      notify: Reload Nginx
+
+    - name: Use the crew's Nginx settings instead of the default page
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/crew
+        dest: /etc/nginx/sites-enabled/crew
+        state: link
+      notify: Reload Nginx
+
+    - name: Remove the default Nginx page
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload Nginx
+
+    - name: Apply the Nginx changes now, before Certbot looks at them
+      ansible.builtin.meta: flush_handlers
+
+    - name: Get an HTTPS certificate (only if there isn't one yet)
+      ansible.builtin.command: >
+        /snap/bin/certbot --nginx -d {{ domain }} --non-interactive --agree-tos -m {{ email }} --redirect
+      args:
+        creates: /etc/letsencrypt/live/{{ domain }}
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

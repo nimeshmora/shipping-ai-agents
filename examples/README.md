@@ -8,6 +8,7 @@ This folder holds the code you run while reading the notebooks. Each notebook ha
 | #2 Running Your Own Models | — | No code yet. |
 | #3 Inside the Machine | — | No code yet. |
 | #4 Kubernetes from the Beginning | [`04-kubernetes-from-the-beginning`](04-kubernetes-from-the-beginning/) | Botley, a small Python app, and the Kubernetes files for each chapter. |
+| #5 Multi-Agent Systems in Production | [`05-multi-agent-systems-in-production`](05-multi-agent-systems-in-production/) | Botley's crew (three agents), its API, worker, Docker files, and the deploy files for each chapter. |
 
 ## Get the code
 
@@ -44,6 +45,8 @@ so we find out when a new version of a tool breaks a chapter.
 6. **Keep the test passing.** Run the notebook's `test.sh` before you send a pull request. If you add an example, add a check for it to `test.sh`.
 
 ## Running the tests
+
+For Notebook #5 you need Docker with Compose. Run `examples/05-multi-agent-systems-in-production/test.sh` (about 3 minutes).
 
 For Notebook #4 you need Docker, [kind](https://kind.sigs.k8s.io/) and kubectl:
 

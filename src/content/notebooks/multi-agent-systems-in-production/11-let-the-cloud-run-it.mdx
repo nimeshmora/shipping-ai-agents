@@ -1,0 +1,253 @@
+---
+number: 11
+title: "Let the cloud run it"
+kicker: "Chapter eleven"
+subtitle: "Google Cloud Run, AWS ECS Fargate and Azure Container Apps run your containers for you, so you have no server to look after. The crew moves there with no changes to its code."
+question: "When should you hand the servers to Cloud Run, Fargate or Container Apps?"
+part: "On someone else's server"
+quote: {"who": "sam", "text": "Marketing wants the crew for customers. Thousands of them, mostly on Monday mornings."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+import TestDrive from '../../../components/TestDrive.astro';
+
+Kai likes the EC2 server. But Kai also gets the message when it needs a security update, when its disk fills up, and when one machine isn't enough. With customers using the crew, Monday mornings could need five machines and Sunday nights none.
+
+There's another way to run containers. You give a platform your image and your settings, and it runs them. It finds the machines and keeps them patched. It starts more copies when it's busy, and it gives you an HTTPS address. You never log in to a machine. Each big cloud has one: **Google Cloud Run**, **AWS ECS on Fargate** and **Azure Container Apps**.
+
+Running your own machines is called **IaaS** (infrastructure as a service). The cloud gives you a machine, and you look after everything on it. Platforms like these are called **PaaS** (platform as a service).
+
+<Sketch name="ma-ch11-1" caption={"Who looks after what. On EC2, almost everything above the hardware is yours. On a managed platform, only your image is."} />
+
+## What has to change in the crew?
+
+Nothing. Look at what the crew already does:
+
+- It's one image, the same everywhere (Chapter 7).
+- It reads every setting from environment variables (Chapters 1 to 8).
+- It keeps no state of its own: conversations are in Supabase, jobs in Redis (Chapter 6).
+- It has `/health` (Chapter 4).
+
+A platform needs these four things. It starts and stops copies whenever it likes, so a copy must not hold anything important. It gives the crew its settings from outside. And it checks `/health` before it sends users to a copy. You did this work in Chapters 4 to 7, so this chapter is short.
+
+<TestDrive>
+
+A platform runs several copies of the crew, and sends each request to any one of them. You can do the same on your laptop. The files are in `labs/ch11-three-copies`: three copies of the API, with Nginx in front picking one at random for each request, and one Postgres.
+
+Every reply now has a header, `X-Served-By`, with the name of the copy that answered. `ask.sh` starts a conversation and carries it on five times, and prints which copy answered and the start of the plan:
+
+```bash
+cd examples/05-multi-agent-systems-in-production/labs/ch11-three-copies
+docker compose up -d --build --scale api=3
+docker compose restart nginx       # so Nginx finds all three copies
+./ask.sh
+```
+
+```text
+7efe23c40d61  Here is your 2-day trip to Lisbon
+4cb5db676d30  Here is your 3-day trip to Lisbon
+4cb5db676d30  Here is your 4-day trip to Lisbon
+7efe23c40d61  Here is your 5-day trip to Lisbon
+4cb5db676d30  Here is your 6-day trip to Lisbon
+7efe23c40d61  Here is your 7-day trip to Lisbon
+```
+
+Different copies answered, and each one knew about Lisbon, because the conversation is stored in Postgres. Now do it again without the database. Each copy keeps conversations in its own memory, like the crew in Chapter 5:
+
+```bash
+DATABASE_URL= docker compose up -d --scale api=3
+docker compose restart nginx
+./ask.sh
+```
+
+```text
+f8c4992028f1  Here is your 2-day trip to Lisbon
+4c875e674abe  No conversation with that id.
+f8c4992028f1  Here is your 4-day trip to Lisbon
+4c875e674abe  No conversation with that id.
+69888c56c243  No conversation with that id.
+69888c56c243  No conversation with that id.
+```
+
+Only the copy that started the conversation knows it. This is why a platform needs the crew to keep no state of its own.
+
+Why `restart nginx`? Nginx looks up the name `api` once, when it starts. If it starts before all three copies exist, it only knows about one. Managed platforms keep their list of copies up to date for you.
+
+Run `docker compose down` when you're done.
+
+</TestDrive>
+
+<Note>
+
+We checked every command in this chapter against each provider's CLI reference in November 2026. We didn't run them against real accounts while writing. The full scripts are in `deploy/paas/`. Read the costs below before you run them.
+
+</Note>
+
+## Google Cloud Run
+
+Cloud Run takes an image and gives you an `https://` address:
+
+```bash
+gcloud run deploy crew-api \
+  --region europe-west1 --image docker.io/yourname/crew:1.0 \
+  --port 8000 --allow-unauthenticated \
+  --timeout 300 \
+  --min-instances 0 --max-instances 5 \
+  --set-env-vars "MODEL=pretend,REDIS_URL=redis://10.0.0.3:6379/0" \
+  --set-secrets "CREW_API_KEYS=crew-api-keys:latest,DATABASE_URL=crew-database-url:latest" \
+  --network default --subnet default
+```
+
+| Flag | What it does |
+|---|---|
+| `--allow-unauthenticated` | Anyone may call the address. The crew checks API keys itself (Chapter 4). |
+| `--timeout 300` | A request may last up to 5 minutes. |
+| `--min-instances 0 --max-instances 5` | No copies when nobody's using it, up to five when it's busy. |
+| `--set-secrets` | Takes values from **Secret Manager**, Google's version of Secrets Manager, and gives them to the crew as environment variables. Cloud Run's identity needs permission to read them. |
+| `--network`, `--subnet` | Connects to your private network, so the crew can reach Redis. |
+
+The worker has no web address, so it isn't a normal Cloud Run service. It's a **worker pool**, which runs containers that don't receive requests:
+
+```bash
+gcloud run worker-pools deploy crew-worker \
+  --region europe-west1 --image docker.io/yourname/crew:1.0 \
+  --command celery --args="-A,worker,worker,--loglevel=info" \
+  --set-env-vars "MODEL=pretend,REDIS_URL=redis://10.0.0.3:6379/0" \
+  --set-secrets "DATABASE_URL=crew-database-url:latest" \
+  --network default --subnet default
+```
+
+Redis comes from **Memorystore** (for Valkey or for Redis). It only has a private address, which is why both commands connect to the private network with `--network` and `--subnet`.
+
+## AWS ECS Fargate, with Express Mode
+
+**ECS** runs containers on AWS, and **Fargate** means AWS provides the machines. ECS has many parts: clusters, task definitions, services, load balancers. **Express Mode** makes them all from one command, including an Application Load Balancer with HTTPS, autoscaling and an address:
+
+```bash
+aws ecs create-express-gateway-service \
+  --execution-role-arn "arn:aws:iam::123456789012:role/ecsTaskExecutionRole" \
+  --infrastructure-role-arn "arn:aws:iam::123456789012:role/ecsInfrastructureRoleForExpressServices" \
+  --primary-container "image=docker.io/yourname/crew:1.0,containerPort=8000,environment=[{name=MODEL,value=pretend}],secrets=[{name=CREW_API_KEYS,valueFrom=<secret ARN>:CREW_API_KEYS::},{name=DATABASE_URL,valueFrom=<secret ARN>:DATABASE_URL::},{name=REDIS_URL,valueFrom=<secret ARN>:REDIS_URL::}]" \
+  --health-check-path /health \
+  --scaling-target minTaskCount=1,maxTaskCount=3
+```
+
+The `secrets` part reads single keys out of the same `crew/production` secret from Chapter 8. The `::` at the end of each one means "the current version". Express Mode's default health check path is `/ping`, so you must set `--health-check-path /health`. Without it, every copy of the crew would fail its check.
+
+Every Express service gets a load balancer, and the worker doesn't need one. So the worker is a plain ECS service on Fargate, with no load balancer, running `celery -A worker worker`. Redis comes from **ElastiCache** (Serverless for Valkey is the simplest).
+
+## Azure Container Apps
+
+```bash
+az containerapp env create --name crew-env --resource-group crew-rg --location westeurope
+
+az containerapp create --name crew-api --resource-group crew-rg --environment crew-env \
+  --image docker.io/yourname/crew:1.0 --ingress external --target-port 8000 \
+  --min-replicas 0 --max-replicas 5 \
+  --secrets api-keys="$CREW_API_KEYS" database-url="$DATABASE_URL" redis-url="$REDIS_URL" \
+  --env-vars MODEL=pretend CREW_API_KEYS=secretref:api-keys DATABASE_URL=secretref:database-url REDIS_URL=secretref:redis-url
+
+az containerapp create --name crew-worker --resource-group crew-rg --environment crew-env \
+  --image docker.io/yourname/crew:1.0 --min-replicas 1 --max-replicas 1 \
+  --command celery --args "-A" "worker" "worker" "--loglevel=info" \
+  --secrets database-url="$DATABASE_URL" redis-url="$REDIS_URL" \
+  --env-vars MODEL=pretend DATABASE_URL=secretref:database-url REDIS_URL=secretref:redis-url
+```
+
+An app with `--ingress external` gets an `https://` address. The worker is the same image with no ingress at all. `secretref:` points an environment variable at a stored secret, and secrets can also come from **Key Vault**. Redis comes from **Azure Managed Redis**, which replaces the older Azure Cache for Redis.
+
+<Careful title="Watch it!">
+
+Container Apps ends any HTTP request after **240 seconds**. Cloud Run allows up to 60 minutes, if you set `--timeout`. On AWS, the load balancer closes a connection that has been quiet for 60 seconds by default, which the crew's 15-second pings avoid. So a stream that takes five minutes works on Cloud Run, but Container Apps cuts it off. Chapter 5's background jobs solve this. On every platform, send anything long through `/jobs`.
+
+</Careful>
+
+## What they cost
+
+All three charge for the CPU and memory your containers use, by the second.
+
+| | Price for each vCPU-second | Free each month | Scales to zero? |
+|---|---|---|---|
+| **Cloud Run** (us-central1, request-based billing) | $0.000024 | 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests | Yes |
+| **ECS Fargate** (us-east-1, x86) | $0.000011244, plus $0.000001235 per GB-second | None | No (at least one task) |
+| **Container Apps** (East US, Consumption) | $0.000024 when active | 180,000 vCPU-seconds, 360,000 GiB-seconds | Yes |
+
+<Note>
+
+Sources: the Cloud Run, AWS Fargate and Azure Container Apps pricing pages, checked 15 November 2026. Fargate also needs a load balancer, which has its own hourly charge. All three need a managed Redis, and for a small app that's often the biggest part of the bill.
+
+</Note>
+
+<Think title="Brain power">
+
+Cloud Run's request-based billing only charges while a request is being handled. The crew's API spends most of each request waiting for the model. Who wins from that: you, or the cloud?
+
+</Think>
+
+<Careful title="Watch it!">
+
+"Scales to zero" means that when there are no requests for a while, no copies are running. The next request has to wait for a copy to start. For the crew, that takes a few seconds. Python has to start, the libraries have to load, and the crew has to connect to Supabase. If that wait is a problem, keep one copy running all the time (`--min-instances 1`, `--min-replicas 1`). You pay for that copy.
+
+</Careful>
+
+## Which one should you choose?
+
+| Choose your own server (EC2) when... | Choose a managed platform when... |
+|---|---|
+| Use is steady, and one machine is enough | Use goes up and down a lot, or is unpredictable |
+| You need something on the machine, like a GPU, or special software | Your app is a normal container that speaks HTTP |
+| Someone on the team is happy to look after Linux | Nobody wants to patch servers |
+| You want the cheapest price for always-on | You'd rather pay a little more and do less work |
+
+For Wayfarer, the sales team's crew stays on EC2, where it's cheap and steady. The customer crew goes on a managed platform, because customers come in waves. Wayfarer's other systems are on AWS, so they'd pick Fargate. A company on Google Cloud or Azure would pick the platform on its own cloud. Any of the three would work.
+
+<FaceOff title={"Fireside chat: the EC2 server and Cloud Run"} left={"EC2"} right={"Cloud Run"} lines={[["L", "I'm cheaper for a crew that's busy all day."], ["R", "And when nobody uses it all weekend, you still cost money. I cost almost nothing."], ["L", "Kai can log in to me, see everything, and install anything."], ["R", "Kai can't log in to me at all. There's nothing to patch, and nothing to fill up."], ["L", "What happens when you're asked to do something unusual?"], ["R", "I say no. I look after everything else, so you can't change much on me."]]} />
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Where does Kubernetes fit?"}>
+
+Kubernetes sits between the two. It gives you much more control than these platforms, and much more to look after. Amazon EKS, Google GKE and Azure AKS run it for you. It's worth it for companies with many services. [Notebook #4](../../kubernetes-from-the-beginning/) teaches it from the beginning, with Botley.
+
+</QA>
+
+<QA q={"Should I really pull the image from Docker Hub?"}>
+
+For learning, yes. For production, push it to the cloud's own registry (Artifact Registry, ECR or Azure Container Registry), in the same region. It's faster, it's private, and Docker Hub limits how often you can download images without logging in. In Chapter 9's pipeline that's one more `docker push`.
+
+</QA>
+
+<QA q={"Does Supabase work from all three?"}>
+
+Yes, through the pooler from Chapter 6, which works over IPv4. Each platform can reach the internet from your containers by default.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. Which four things about the crew made it possible to move it to a platform without changing the code? <Blank />
+2. On Express Mode, every copy of the crew fails its health check, although the crew works. What did you forget? <Blank />
+3. A five-minute stream works on Cloud Run but stops at four minutes on Container Apps. Why, and what should the web page do instead? <Blank />
+4. Why can't the worker be a normal Cloud Run service or a Container Apps app with ingress? <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- **IaaS** gives you a machine to look after. **PaaS** runs your containers and looks after the machines.
+- A stateless image with settings from the environment and a `/health` endpoint moves to a platform unchanged.
+- **Cloud Run** deploys with one command and gives you an HTTPS address. It scales to zero, runs the worker as a worker pool, and allows requests of up to 60 minutes.
+- **ECS Fargate Express Mode** makes the service, a load balancer with HTTPS and autoscaling with one command. It has no free tier and doesn't scale to zero.
+- **Container Apps** scales to zero and runs the worker as an app with no ingress. Requests can last up to 240 seconds.
+- Each needs a managed Redis. Long work goes through background jobs, whatever the platform.
+
+</Takeaways>

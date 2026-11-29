@@ -1,0 +1,259 @@
+---
+number: 3
+title: "How does a request find the crew?"
+kicker: "Chapter three"
+subtitle: "This chapter is about addresses, ports, names, and the messages that go between machines. When something can't connect, it tells you where to look."
+question: "What happens between typing an address and the crew answering?"
+part: "Before you deploy anything"
+quote: {"who": "maya", "text": "curl works on the server. Why can't Sam reach it from his laptop?"}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+At the end of Chapter 2, the crew ran on the practice machine under systemd. `curl localhost:8000/health` said ok. Maya was pleased.
+
+Then she asked Sam to try it from his laptop, and it didn't work. The crew was running, but Sam's request never reached it.
+
+When a deployment "doesn't work", the cause is usually one of a few networking problems. In this chapter you'll cause each one on purpose, so that you know it when you see it later.
+
+## Every machine has an address
+
+To send a request to a machine, you need its **IP address**: four numbers between 0 and 255, such as `172.17.0.3`. On the practice machine:
+
+```bash
+hostname -I
+```
+
+```text
+172.17.0.3
+```
+
+(Yours will be different.) There's also one address that every machine has: `127.0.0.1`, also called **localhost**. It always means "this machine". A request to localhost never leaves the machine.
+
+This explains part of Maya's problem. `curl localhost:8000/health` worked on the server because the server was asking itself.
+
+## One address, many ports
+
+One machine runs many programs that wait for requests. The **port** number says which one a request is for. It's the `:8000` part of `localhost:8000`.
+
+| Port | Usually used by |
+|---|---|
+| 22 | SSH, for logging in to a server |
+| 80 | Web traffic (HTTP) |
+| 443 | Encrypted web traffic (HTTPS) |
+| 5432 | Postgres, the database (Chapter 6) |
+| 6379 | Redis (Chapter 5) |
+| 8000 | The crew's API, in this notebook |
+
+A program that waits on a port is **listening** on it. `ss` shows you every port something is listening on. Run it on the practice machine, with the crew running under systemd:
+
+```bash
+ss -tln          # t: TCP, l: listening, n: show numbers, not names
+```
+
+```text
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+LISTEN 0      4096   127.0.0.53%lo:53        0.0.0.0:*
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*
+LISTEN 0      4096      127.0.0.54:53        0.0.0.0:*
+```
+
+Look at the crew's line: `127.0.0.1:8000`. The address part matters as much as the port.
+
+## Listening on which address?
+
+A program can listen on one of the machine's addresses, or on all of them. The crew's unit file from Chapter 2 says `--host 127.0.0.1`. So the crew only listens on localhost. Requests that come from other machines arrive on the machine's network address, `172.17.0.3`, and nothing is listening there.
+
+You can see this without a second machine. Ask for the crew on the network address:
+
+```bash
+curl localhost:8000/health
+curl 172.17.0.3:8000/health
+```
+
+```text
+{"status":"ok","crew_version":"1.0","model":"pretend","checks":{"store":"ok (memory)"}}
+curl: (7) Failed to connect to 172.17.0.3 port 8000 after 0 ms: Could not connect to server
+```
+
+The machine and the port are the same. Only the address is different. Now start a second copy of the API that listens on **all** addresses. `0.0.0.0` means "every address this machine has":
+
+```bash
+source .venv/bin/activate
+uvicorn app:app --host 0.0.0.0 --port 8001 &
+ss -tln | grep 800
+curl 172.17.0.3:8001/health
+```
+
+```text
+LISTEN 0      2048         0.0.0.0:8001      0.0.0.0:*
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*
+{"status":"ok","crew_version":"1.0","model":"pretend","checks":{"store":"ok (memory)"}}
+```
+
+Sam could reach this copy. On your laptop, `multipass info practice` shows the machine's address. From your laptop, `curl <that address>:8001/health` works too, but `:8000` doesn't.
+
+<Think title="Brain power">
+
+You might think the fix is to make the crew listen on `0.0.0.0`. Kai says no. In Chapter 8, the crew stays on `127.0.0.1`, on purpose. What could go in front of it, on the same machine, and why would Kai want that?
+
+</Think>
+
+<Careful title="Watch it!">
+
+`0.0.0.0` means every address, including the one that faces the internet. A database or Redis listening on `0.0.0.0` on a cloud server, with no firewall in front, can be found by strangers within hours. Programs that only other programs on the same machine need should listen on `127.0.0.1`.
+
+</Careful>
+
+## "Refused" and "timed out" are different problems
+
+When a connection fails, curl tells you how it failed. The two messages you'll see most mean different things:
+
+```bash
+curl localhost:9999
+curl --max-time 5 http://10.255.255.1:8000/health
+```
+
+```text
+curl: (7) Failed to connect to localhost port 9999 after 0 ms: Could not connect to server
+curl: (28) Connection timed out after 5004 milliseconds
+```
+
+The first failed in 0 ms. curl reached the machine, and the machine answered at once that nothing was listening on that port. This is called **connection refused**. Check that the program is running, and which address and port it listens on (`ss -tln`).
+
+The second waited five seconds and got no answer. Either the machine doesn't exist, or something between you and the machine is dropping the request without a reply. That something is usually a **firewall**: a set of rules about which requests may reach a machine. In the cloud, the firewall is outside the machine. On AWS it's called a **security group**, and you'll set one up in Chapter 8.
+
+<Sticky>
+
+Fails at once (refused): you reached the machine. Is the program running? On which address and port?<br />
+Waits, then fails (timed out): you didn't reach it. Check the firewall or security group, and the address.
+
+</Sticky>
+
+## Names for addresses
+
+People don't type addresses like `172.17.0.3`. They type names like `crew.wayfarer.example`. **DNS**, the Domain Name System, turns names into addresses. `dig` asks DNS for you:
+
+```bash
+dig +short nimeshmora.github.io
+```
+
+```text
+185.199.109.153
+185.199.110.153
+185.199.108.153
+185.199.111.153
+```
+
+The website for these notebooks has four addresses, in case one of them is busy. (If `dig` isn't installed, `sudo apt install bind9-dnsutils`.)
+
+One name doesn't go to DNS at all: `localhost`. It's written in a small file on every machine:
+
+```bash
+head -2 /etc/hosts
+```
+
+```text
+127.0.0.1	localhost
+::1	localhost ip6-localhost ip6-loopback
+```
+
+The second line is the same thing in **IPv6**, the newer kind of address, with letters and colons. You'll see both kinds. Chapter 6 has one place where the difference really matters.
+
+In Chapter 8 you'll add a DNS record of your own, so that a name points to the crew's server.
+
+## What's in a request
+
+Once a connection is made, the two sides talk in **HTTP**: plain text messages with a fixed layout. `curl -v` shows you the whole conversation. Lines starting with `>` are what curl sent. Lines starting with `<` are what came back.
+
+```bash
+curl -v localhost:8000/health
+```
+
+```text
+*   Trying 127.0.0.1:8000...
+* Established connection to localhost (127.0.0.1 port 8000) from 127.0.0.1 port 51034
+> GET /health HTTP/1.1
+> Host: localhost:8000
+> User-Agent: curl/8.18.0
+> Accept: */*
+>
+< HTTP/1.1 200 OK
+< date: Sun, 15 Nov 2026 15:04:15 GMT
+< server: uvicorn
+< content-length: 87
+< content-type: application/json
+<
+{"status":"ok","crew_version":"1.0","model":"pretend","checks":{"store":"ok (memory)"}}
+```
+
+The request starts with a **method** (`GET`: "give me") and a **path** (`/health`). Then come **headers**, one `Name: value` per line. The reply starts with a **status code**: `200` means it worked. After that come its own headers, an empty line, and the **body**. Here the body is some JSON.
+
+Status codes start with a digit that tells you whose fault a problem is:
+
+| Starts with | Means | Examples you'll see in this notebook |
+|---|---|---|
+| 2 | It worked | `200 OK`, `202 Accepted` |
+| 4 | The request was wrong | `401` no API key, `404` not found, `422` bad data, `429` too many requests |
+| 5 | The server had a problem | `500` the app crashed, `502` Nginx couldn't reach the app, `503` not ready |
+
+## HTTPS
+
+Everything in that conversation was plain text. Anybody between Sam's laptop and the server could read it, including the API key. That could be someone else on the café Wi-Fi.
+
+**HTTPS** is HTTP inside an encrypted connection, usually on port 443. The server proves who it is with a **certificate**, and the browser shows the padlock. The crew itself doesn't need to change for this. In Chapter 8, Nginx handles the encryption, and a free certificate comes from Let's Encrypt.
+
+<Sketch name="ma-ch03-1" caption={"Where Sam's request goes, by Chapter 8. DNS turns the name into an address, the security group lets port 443 in, Nginx removes the encryption, and passes the request to the crew on 127.0.0.1."} />
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"What's the difference between TCP and HTTP?"}>
+
+TCP carries bytes between two machines and makes sure they all arrive, in order. HTTP is the layout of the messages sent over it: method, path, headers and body. `ss -t` shows TCP connections. `curl` speaks HTTP.
+
+</QA>
+
+<QA q={"Why does curl try ::1 before 127.0.0.1 sometimes?"}>
+
+`localhost` has an IPv4 address (`127.0.0.1`) and an IPv6 address (`::1`). curl tries both. If the program only listens on IPv4, the IPv6 try is refused, and curl moves on to IPv4 straight away. You can ignore it when it's followed by a connection that works.
+
+</QA>
+
+<QA q={"Can two programs listen on the same port?"}>
+
+Not on the same address. The second one fails with `Address already in use`. Run `ss -tlnp` with `sudo` to see which process has it.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+Match each problem with the most likely cause.
+
+| | | | |
+|---|---|---|---|
+| 1. `curl` on the server works. From Sam's laptop: `Connection refused`. | | A. | The security group doesn't let port 443 in. |
+| 2. From Sam's laptop, the request waits, then times out. | | B. | The crew listens on `127.0.0.1` only, and nothing else listens on that port. |
+| 3. `Could not resolve host: crew.wayfarer.example` | | C. | The crew isn't running. |
+| 4. On the server, `curl localhost:8000` is refused. | | D. | The DNS record for the name is missing or wrong. |
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- A request needs an **IP address** (which machine) and a **port** (which program). `127.0.0.1`, **localhost**, means "this machine".
+- `ss -tln` shows what's listening. `127.0.0.1` means only this machine can connect. `0.0.0.0` means anyone who can reach the machine can.
+- **Refused** means you reached the machine and nothing listens there. **Timed out** usually means a firewall or security group is in the way.
+- **DNS** turns names into addresses. `dig +short` asks it.
+- **HTTP** messages have a method, a path, headers and a body. Replies have a **status code**. A 2 means it worked, a 4 means the request was wrong, and a 5 means the server had a problem.
+- **HTTPS** is HTTP, encrypted. Nginx will handle it for the crew in Chapter 8.
+
+</Takeaways>

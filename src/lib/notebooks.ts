@@ -85,6 +85,16 @@ export const notebooks: Notebook[] = [
     },
     edition: 'First edition, November 2026',
   },
+  {
+    slug: 'multi-agent-systems-in-production',
+    number: 5,
+    title: 'Multi-Agent Systems in Production',
+    blurb: "Maya has three agents that plan trips together. They work on her laptop. In this notebook you put them on a server that other people can use, and you keep them safe and cheap to run. You type every command yourself, on your own laptop first.",
+    cover: 'ma-cover',
+    examples: '05-multi-agent-systems-in-production',
+    examplesButton: "The crew's code",
+    edition: 'First edition, November 2026',
+  },
 ];
 
 export function notebook(slug: string): Notebook {

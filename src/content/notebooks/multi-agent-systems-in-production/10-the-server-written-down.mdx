@@ -1,0 +1,295 @@
+---
+number: 10
+title: "The server, written down"
+kicker: "Chapter ten"
+subtitle: "Terraform makes the machine and the cloud parts around it. Ansible sets up the software inside it. If you run them again, you get the same server."
+question: "How do you make the same server again, without clicking?"
+part: "On your own server"
+quote: {"who": "kai", "text": "If this server disappears tonight, how long does it take you to build another one, exactly the same?"}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+Maya thought about Kai's question. Chapter 8 took her an afternoon. She'd have to remember about thirty choices in the console, and the commands she typed over SSH. Some of them she'd already forgotten. Was it "V2 only" for the metadata setting? Which ports were in the security group?
+
+There's also a second problem. Next month Sam wants a test server, the same as the live one, to try new versions on. It's hard to make a second server exactly the same when the first one was made by hand.
+
+So Maya writes the server down as code. This is called **infrastructure as code**. The code goes in Git, next to the crew. Like any other code, people can review it, and Git keeps every version of it. And you can run it again whenever you need another server.
+
+Two tools share the work:
+
+<Sketch name="ma-ch10-1" caption={"Terraform makes the things the cloud provides. Ansible sets up what goes inside the machine. Both can be run again and again."} />
+
+<Note>
+
+We checked both files with the tools themselves: `terraform validate` with Terraform 1.17.2 and AWS provider 6, and `ansible-playbook --syntax-check` with ansible-core 2.22. We didn't run them against an AWS account while writing, so their output from a real run is described in words.
+
+</Note>
+
+## Terraform: the machine and the parts around it
+
+**Terraform** reads files that describe cloud **resources**. It compares them with what exists. Then it makes, changes or deletes things until they match. If you've read [Notebook #4](../../kubernetes-from-the-beginning/01-why-would-botley-need-kubernetes/), you've seen this idea before. You write down what you want, and a tool makes it happen.
+
+The crew's file is `deploy/terraform/main.tf`. Here's the security group from Chapter 8, as code:
+
+```hcl
+resource "aws_security_group" "crew" {      # a resource: its type, and a name for it in this file
+  name        = "crew"
+  description = "Botley's crew"
+
+  ingress {
+    description = "SSH from my IP only"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.my_ip]               # a variable: you give it when you run Terraform
+  }
+  ingress {
+    description = "HTTPS"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]              # from anywhere
+  }
+  ...
+}
+```
+
+And the machine:
+
+```hcl
+data "aws_ssm_parameter" "ubuntu" {          # look something up, don't make it
+  name = "/aws/service/canonical/ubuntu/server/26.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
+}
+
+resource "aws_instance" "crew" {
+  ami                    = data.aws_ssm_parameter.ubuntu.value   # the newest Ubuntu 26.04 image
+  instance_type          = var.instance_type
+  key_name               = aws_key_pair.crew.key_name
+  vpc_security_group_ids = [aws_security_group.crew.id]           # the security group above
+  iam_instance_profile   = aws_iam_instance_profile.crew.name     # the role that reads one secret
+
+  root_block_device {
+    volume_size = 20
+    volume_type = "gp3"
+  }
+  metadata_options {
+    http_tokens = "required"                 # the "V2 only" setting Maya couldn't remember
+  }
+  tags = { Name = "crew" }
+}
+```
+
+`aws_security_group.crew.id` is a **reference**. The machine needs the security group's id, and nobody knows that id until AWS makes the group. Terraform sees the reference, so it makes the security group first.
+
+The `data` block asks AWS for the newest Ubuntu 26.04 image. Canonical, the company behind Ubuntu, publishes its image ids under that name, so you don't copy a long `ami-` number that's different in every region.
+
+The rest of the file has the key pair, the IAM role and its one permission, and the Elastic IP. Seven resources in all.
+
+## Running it
+
+You need the AWS CLI set up with your own access (`aws configure`, or `aws sso login`), and Terraform installed.
+
+```bash
+cd deploy/terraform
+terraform init                                  # download the AWS provider
+terraform plan  -var="my_ip=$(curl -s https://checkip.amazonaws.com)/32"
+terraform apply -var="my_ip=$(curl -s https://checkip.amazonaws.com)/32"
+```
+
+`init` downloads the **provider**, the plugin that knows how to talk to AWS.
+
+`plan` doesn't change anything. It lists every resource it would make, with a `+` in front, and ends with a count of what it would add, change and destroy. Read the plan every time. If it says "destroy 1", you can stop before anything is deleted.
+
+`apply` shows the plan again, asks you to type `yes`, then makes everything. At the end it prints the outputs from the file:
+
+```hcl
+output "ip" {
+  value = aws_eip.crew.public_ip
+}
+```
+
+Run `terraform apply` a second time without changing anything, and the plan says there's nothing to do. Change `instance_type` to `t3.medium` and run it again, and the plan shows one change, to the machine.
+
+When you've finished practising:
+
+```bash
+terraform destroy
+```
+
+Everything Terraform made is deleted, in the right order. The Elastic IP is released too, so it stops costing money.
+
+## State
+
+Terraform remembers what it made in a file called `terraform.tfstate`, next to `main.tf`. That's how it knows that `aws_instance.crew` is the machine with id `i-0abc...`, and not some other machine in the account.
+
+<Careful title="Watch it!">
+
+The state file can contain secrets, such as passwords that resources were made with. Don't commit it to Git. When more than one person runs Terraform, keep the state in a shared, locked place instead, such as an S3 bucket with the `backend "s3"` setting, so two people can't change things at the same time.
+
+That's also why the crew's secret is **not** in `main.tf`. If Terraform made the secret, its value would end up in the state file. You make it once by hand (Chapter 8, Step 1), and Terraform only gives the role permission to read it.
+
+</Careful>
+
+## Ansible: what goes inside
+
+Terraform made an empty Ubuntu machine. **Ansible** sets it up. It logs in over SSH, and runs **tasks** described in a **playbook**. Each task says what should be true, such as "the docker.io package is installed", and Ansible only acts when it isn't.
+
+The list of servers is the **inventory**, `deploy/ansible/inventory.ini`:
+
+```ini
+[crew]
+203.0.113.10 ansible_user=ubuntu
+```
+
+And here's part of `deploy/ansible/playbook.yml`:
+
+```yaml
+- name: Set up the crew's server
+  hosts: crew
+  become: true                         # use sudo
+  tasks:
+    - name: Install Docker, Docker Compose, Nginx and the AWS command line (Ubuntu's own packages)
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2, nginx, awscli, curl, jq]
+        update_cache: true
+
+    - name: Read the crew's secrets from Secrets Manager (using the server's IAM role)
+      ansible.builtin.command: >
+        aws secretsmanager get-secret-value --region {{ region }}
+        --secret-id {{ secret_name }} --query SecretString --output text
+      register: secret                 # keep the output for the next task
+      changed_when: false              # reading changes nothing
+      no_log: true                     # keep the secrets out of Ansible's output
+
+    - name: Write the .env file from the secrets
+      ansible.builtin.copy:
+        dest: /opt/crew/.env
+        owner: ubuntu
+        mode: "0600"
+        content: |
+          IMAGE={{ image }}
+          {% for name, value in (secret.stdout | from_json).items() %}
+          {{ name }}={{ value }}
+          {% endfor %}
+      no_log: true
+    ...
+    - name: Get an HTTPS certificate (only if there isn't one yet)
+      ansible.builtin.command: >
+        /snap/bin/certbot --nginx -d {{ domain }} --non-interactive --agree-tos -m {{ email }} --redirect
+      args:
+        creates: /etc/letsencrypt/live/{{ domain }}   # skip this task if the certificate exists
+```
+
+Steps 5 to 8 from Chapter 8 are all in there, in the same order. You can check the playbook and list its tasks without touching any server:
+
+```bash
+cd deploy/ansible
+ansible-playbook -i inventory.ini playbook.yml --syntax-check
+ansible-playbook -i inventory.ini playbook.yml --list-tasks
+```
+
+```text
+playbook: playbook.yml
+
+  play #1 (crew): Set up the crew's server	TAGS: []
+    tasks:
+      Install Docker, Docker Compose, Nginx and the AWS command line (Ubuntu's own packages)	TAGS: []
+      Let the ubuntu user run docker	TAGS: []
+      Install Certbot	TAGS: []
+      Make the crew's folder	TAGS: []
+      Copy the server's compose file	TAGS: []
+      Read the crew's secrets from Secrets Manager (using the server's IAM role)	TAGS: []
+      Write the .env file from the secrets	TAGS: []
+      Start the crew	TAGS: []
+      Copy the Nginx settings, with your domain name in them	TAGS: []
+      Use the crew's Nginx settings instead of the default page	TAGS: []
+      Remove the default Nginx page	TAGS: []
+      Apply the Nginx changes now, before Certbot looks at them	TAGS: []
+      Get an HTTPS certificate (only if there isn't one yet)	TAGS: []
+```
+
+Then run it for real, with your name and image:
+
+```bash
+ansible-playbook -i inventory.ini playbook.yml \
+  -e domain=crew.wayfarer.example -e email=you@example.com -e image=yourname/crew:1.0
+```
+
+Ansible prints each task with `ok` (already true, nothing done) or `changed` (it did something), and a summary at the end, the **play recap**. The first time, most tasks say `changed`. Run it again straight away, and almost everything says `ok`.
+
+The word for this is **idempotent**. If you run the playbook once or ten times, the server ends up the same. So it's safe to run a playbook on a server that's already working.
+
+<Think title="Brain power">
+
+The task "Copy the Nginx settings" has `force: false`, so it only copies the file if it isn't there yet. Why? What would happen the second time the playbook runs, without it? (Look at what Certbot does to that file.)
+
+</Think>
+
+## A new server, start to finish
+
+With both files, Maya can answer Kai's question:
+
+```bash
+terraform apply -var="my_ip=..."                 # about two minutes
+# point the DNS name at the new Elastic IP
+ansible-playbook -i inventory.ini playbook.yml -e ...   # about five minutes
+```
+
+For Sam's test server, Maya runs the same files with a different name and size.
+
+<FaceOff title={"Fireside chat: Terraform and Ansible"} left={"Terraform"} right={"Ansible"} lines={[["L", "I make the machine, the firewall, the address and the role. I keep a record of all of it."], ["R", "And then you hand me an empty machine."], ["L", "An empty machine with exactly the right settings."], ["R", "I put Docker on it, and Nginx, and the crew, and the certificate. Over SSH, like a person would."], ["L", "Could you make the machine too?"], ["R", "I could. But you're better at remembering what exists, and at deleting it all cleanly."]]} />
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"What's OpenTofu?"}>
+
+It's an open-source copy (a fork) of Terraform, looked after by the Linux Foundation. It was made after Terraform's license changed in 2023. It reads the same files and uses the same providers. So this chapter's `main.tf` works with `tofu` instead of `terraform` for everything it uses. In newer features, the two are slowly becoming different.
+
+</QA>
+
+<QA q={"AWS has CloudFormation. Why Terraform?"}>
+
+CloudFormation only works on AWS. Terraform works on AWS, Google Cloud, Azure, Cloudflare, GitHub and many more, with the same language. If your company is AWS-only and already uses CloudFormation or the CDK, those are fine too.
+
+</QA>
+
+<QA q={"Couldn't Terraform run the setup commands when the machine starts?"}>
+
+Yes, with `user_data`: a script that **cloud-init** runs on the machine's first start. That's good for small setups. But it only runs once. When it fails, you have to log in and read its log to find out why. You can run Ansible again whenever you like, and it shows you each step.
+
+</QA>
+
+<QA q={"Does Chapter 9's pipeline run Terraform too?"}>
+
+It could. Many teams run `terraform plan` on every pull request, so people can review it, and `terraform apply` after the merge. At first, keep it separate from deploying the crew. You change the server far less often than the code.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. `terraform plan` says `Plan: 0 to add, 1 to change, 0 to destroy`. Is that safe to apply? What should you check? <Blank />
+2. A teammate deleted `terraform.tfstate` by mistake, then ran `terraform apply`. What do you think Terraform tries to do? <Blank />
+3. Why is the crew's secret made by hand, and not in `main.tf`? <Blank />
+4. What does "idempotent" mean for the playbook? Which `args:` setting makes the Certbot task idempotent? <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- With **infrastructure as code**, the server is written down in files. You can review the files, keep them in Git, and use them to make the server again.
+- **Terraform** makes cloud **resources**: the machine, security group, Elastic IP and role. `plan` shows what will change, `apply` does it, and `destroy` removes it all.
+- Terraform keeps a **state** file. Don't commit it, and keep secrets out of Terraform so they don't end up in it.
+- **Ansible** sets up the inside of the machine over SSH, with tasks in a **playbook**.
+- Good playbooks are **idempotent**. When you run one again, it only changes what's missing.
+
+</Takeaways>

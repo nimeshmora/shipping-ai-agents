@@ -1,0 +1,284 @@
+---
+number: 7
+title: "One image, four containers"
+kicker: "Chapter seven"
+subtitle: "Pack the crew and everything it needs into an image, then start the API, the worker, Redis and Postgres together with one command."
+question: "How do you package the crew so it runs the same everywhere?"
+part: "Pack it"
+quote: {"who": "kai", "text": "Write me a list of everything I need to install on the server to run this. Versions too."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+Maya started writing Kai's list. Python 3.14, because that's what Ubuntu 26.04 has, but her laptop has 3.11. The `python3-venv` package. Nine Python libraries at exact versions. Redis 8.10. Postgres 18 for testing. Three processes to start, in the right order, with the right settings.
+
+Halfway down the page she stopped. Each item on the list could end up a little different on the server than on her laptop. Kai had seen this problem many times. He suggested something else: put the crew and everything it needs into one package, and run that package everywhere.
+
+That package is a **container image**. If you haven't met containers before, [Notebook #1, Chapter 4](../../shipping-ai-agents/04-pack-it-up/) explains the idea in a few pages. This chapter shows you how to do it.
+
+## The Dockerfile
+
+A **Dockerfile** is the recipe for an image. The crew's is short:
+
+```dockerfile
+FROM python:3.14-slim                      # start from an image that already has Python 3.14
+
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1   # print logs at once; don't write .pyc files
+WORKDIR /app                               # the folder everything below happens in
+
+COPY requirements.txt .                    # first only the list of libraries...
+RUN pip install --no-cache-dir -r requirements.txt   # ...and install them
+
+COPY crew/ crew/                           # then the crew's own code
+COPY app.py worker.py run.py ./
+
+RUN useradd --create-home crew             # don't run as root inside the container
+USER crew
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]   # what runs when it starts
+```
+
+Two lines need some explanation.
+
+`--host 0.0.0.0`: in Chapter 3 you saw that `127.0.0.1` means "only this machine". Inside a container, "this machine" is the container itself, so `127.0.0.1` would block everything outside the container. That includes the requests Docker passes in. Inside a container, the crew listens on all addresses. The server's own network rules decide who can reach it (Chapter 8).
+
+`HEALTHCHECK`: Docker calls `/health` from Chapter 4 every 30 seconds, and marks the container healthy or unhealthy.
+
+Build it:
+
+```bash
+docker build -t crew:1.0 .           # -t: name it "crew", version "1.0". The dot: build from this folder.
+docker images crew:1.0
+```
+
+```text
+crew:1.0 267MB
+```
+
+The image is 267 MB, and it has everything the crew needs. Run the command-line crew from it, with nothing installed on your laptop except Docker:
+
+```bash
+docker run --rm crew:1.0 python run.py "Plan 2 days in Rome"
+```
+
+```text
+Here is your 2-day trip to Rome. Fly with AZ205 from London for 74 euros. Stay at Albergo Sole for 88 euros a night. ...
+
+(3 finder steps, 744 tokens in, 135 out, $0.0057, 1.7 s)
+```
+
+## Why the libraries go in first
+
+Change one line in `run.py`, and build again:
+
+```text
+#6 [2/7] WORKDIR /app
+#6 CACHED
+#7 [3/7] COPY requirements.txt .
+#7 CACHED
+#8 [4/7] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+#9 [5/7] COPY crew/ crew/
+#9 CACHED
+#10 [6/7] COPY app.py worker.py run.py ./
+#10 DONE 0.1s
+```
+
+Each line of the Dockerfile makes a **layer**. Docker keeps every layer. When something a layer depends on changes, Docker builds that layer again, and every layer after it. `requirements.txt` didn't change, so the slow `pip install` layer came from the **cache**. Only the copy of `run.py` was redone.
+
+<Think title="Brain power">
+
+What would happen to build times if the Dockerfile copied all the code first, with `COPY . .`, and then ran `pip install`?
+
+</Think>
+
+## What must stay out
+
+`COPY` copies files from your folder into the image. The `.dockerignore` file lists what it must never copy:
+
+```text
+.venv
+__pycache__
+*.pyc
+.env
+deploy
+evals/results
+```
+
+<Careful title="Watch it!">
+
+Without `.env` in `.dockerignore`, a `COPY . .` puts your API keys into the image. Anybody who can download the image can read them, and you can't take them out of the image's old layers afterwards. Images are copied to registries, laptops and build servers. Settings and keys go in when the container **starts**, never when the image is **built**.
+
+</Careful>
+
+## Four containers, one file
+
+The crew needs four things running: the API, the worker, Redis and Postgres. You could start each with a long `docker run` command. **Docker Compose** lets you write them all down in one file, `compose.yaml`, and start them together. Here is most of the file:
+
+```yaml
+services:
+  api:
+    build: .                               # build the image from the Dockerfile here
+    image: ${IMAGE:-crew:1.0}
+    ports:
+      - "${API_PORT:-8000}:8000"           # your laptop's port 8000 → the container's port 8000
+    env_file: .env                         # settings and keys, from a file that isn't in Git
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://crew:crew-password@postgres:5432/crew}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres: { condition: service_healthy }   # don't start until Postgres is ready
+      redis: { condition: service_healthy }
+    restart: unless-stopped                # start it again if it crashes
+
+  worker:
+    image: ${IMAGE:-crew:1.0}              # the same image as the API...
+    command: ["celery", "-A", "worker", "worker", "--loglevel=info", "--concurrency=2"]   # ...a different command
+    healthcheck:                           # the worker has no web server, so ask Celery
+      test: ["CMD-SHELL", "celery -A worker inspect ping -d celery@$$HOSTNAME --timeout 5"]
+    ...
+
+  redis:
+    image: redis:8.10
+    ...
+
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18
+    volumes:
+      - pgdata:/var/lib/postgresql         # keep the database's files in a named volume
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro   # make the tables on first start
+    ...
+
+volumes:
+  pgdata:
+```
+
+Look at `REDIS_URL: redis://redis:6379/0`. In Chapter 5 it was `localhost`. Each container is like a small separate machine, with its own localhost, so the API can't reach Redis at `localhost` any more. Instead, Compose gives each service a name on a private network, and DNS (Chapter 3) inside that network turns `redis` into the Redis container's address.
+
+<Sketch name="ma-ch07-1" caption={"One image, run twice with different commands, plus Redis and Postgres. They find each other by name on Compose's private network. Only the API's port is opened to your laptop."} />
+
+## Start it
+
+Stop everything from Chapters 4 to 6 first (Ctrl+C in each terminal, and `docker rm -f redis crew-db`). Then:
+
+```bash
+cp .env.example .env               # then edit .env if you like
+docker compose up -d --build       # -d: run in the background
+docker compose ps
+```
+
+```text
+SERVICE    STATUS                    PORTS
+api        Up 7 seconds (healthy)    0.0.0.0:8000->8000/tcp
+postgres   Up 35 seconds (healthy)   5432/tcp
+redis      Up 35 seconds (healthy)   6379/tcp
+worker     Up 7 seconds (healthy)    8000/tcp
+```
+
+Four containers, all healthy. Only the API has a port open to your laptop (`0.0.0.0:8000->8000`). Redis and Postgres are only reachable from the other containers. Postgres and Redis started first, and the API and worker waited until they were healthy.
+
+Everything from Chapters 4 to 6 works the same way: `/chat`, `/chat/stream`, `/jobs`. To see what a container printed:
+
+```bash
+docker compose logs api --tail 3
+```
+
+```text
+api-1  | INFO:     127.0.0.1:58086 - "GET /health HTTP/1.1" 200 OK
+api-1  | {"event": "crew_run", "crew_version": "1.0", "model": "pretend", "steps": 3, "tokens_in": 745, "tokens_out": 146, "cost_usd": 0.0059, "seconds": 2.11, "stopped": null}
+api-1  | INFO:     192.168.65.1:55712 - "POST /chat HTTP/1.1" 200 OK
+```
+
+(The first line is Docker's own health check, calling from inside the container.)
+
+## Stopping, and what's kept
+
+```bash
+docker compose down        # stop and remove the containers
+docker compose up -d
+```
+
+Ask the crew to carry on a conversation from before `down`, and it still knows it. `down` removes the containers. But Postgres keeps its files in a **volume** called `pgdata`, and `down` doesn't remove volumes. This is the idea from Chapter 6. The containers are stateless, and the state is kept in a place that stays after they're removed.
+
+<Careful title="Watch it!">
+
+`docker compose down -v` also deletes the volumes. On your laptop, that's how you start again with an empty database. On a server with real data, it deletes everything. On the crew's server, this doesn't matter in the same way, because the database is on Supabase. But be careful anywhere there's a volume.
+
+</Careful>
+
+## Share the image
+
+The server needs the image too. You could build it again there. But then you can't be sure it's the same as the image on your laptop. Instead, you put the image in a **registry**, a place that stores images, and the server downloads exactly the one you built. **Docker Hub** is the best-known registry, and its free plan includes one private repository.
+
+```bash
+docker login                                   # once; use an access token, not your password
+docker tag crew:1.0 yourname/crew:1.0          # the name on Docker Hub: your user name, then the image
+docker push yourname/crew:1.0
+```
+
+<Careful title="Watch it!">
+
+A Mac with Apple silicon builds images for ARM processors. Most cloud servers, including the EC2 machines in Chapter 8, use x86 processors. An ARM image on an x86 server fails with `exec format error`. Build for the server: `docker buildx build --platform linux/amd64 -t yourname/crew:1.0 --push .` From Chapter 9, GitHub builds the image for you, on x86, so you won't need this any more.
+
+</Careful>
+
+Give each image a real version, like `1.0` or the Git commit id. Avoid `latest`: when something breaks, "latest" doesn't tell you which version it was, and you can't go back to it.
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"What's the difference between an image and a container?"}>
+
+The image is the package: files and settings, which don't change. A container is the image running, with its own processes and a thin writable layer on top. One image can run as many containers. The crew's image runs as two: the API and the worker.
+
+</QA>
+
+<QA q={"Why use the same image for the API and the worker?"}>
+
+They're the same code, with the same libraries, and they must always be the same version. With one image and two commands, you can't update one and forget the other.
+
+</QA>
+
+<QA q={"Do I still need systemd from Chapter 2?"}>
+
+Docker itself is a systemd service, so systemd starts Docker when the server starts, and Docker starts the containers that have `restart: unless-stopped`. You don't need a unit file for the crew any more.
+
+</QA>
+
+<QA q={"Isn't this what Kubernetes is for?"}>
+
+Kubernetes runs containers across many machines. Compose runs them on one. One machine is enough for the crew for now, and much simpler. [Notebook #4](../../kubernetes-from-the-beginning/) is about Kubernetes, if you need it later.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. Maya changes only `crew/agents.py` and builds again. Which layers come from the cache? <Blank />
+2. In `compose.yaml`, the API uses `postgres:5432`. Why not `localhost:5432`? <Blank />
+3. `docker compose ps` shows the API `(unhealthy)`. Where do you look first? <Blank />
+4. After `docker compose down`, are the conversations still there? After `docker compose down -v`? <Blank />
+5. Why must `.env` be in `.dockerignore`? <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- An **image** holds the crew and everything it needs. A **Dockerfile** is its recipe. The same image runs everywhere.
+- Put things that change rarely (the libraries) before things that change often (your code), so the **layer cache** makes builds fast.
+- Keys never go in an image. `.dockerignore` keeps `.env` out, and settings arrive when the container starts.
+- **Docker Compose** starts the API, the worker, Redis and Postgres from one file. Services find each other by name.
+- A **volume** keeps data when containers are removed. `down -v` deletes it.
+- Push images to a **registry** with a real version tag, built for the server's processor.
+
+</Takeaways>

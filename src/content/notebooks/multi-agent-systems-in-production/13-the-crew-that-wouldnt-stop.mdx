@@ -1,0 +1,271 @@
+---
+number: 13
+title: "The crew that wouldn't stop"
+kicker: "Chapter thirteen"
+subtitle: "An agent decides for itself when it has finished, and sometimes it never does. Limits stop work that runs on too long. Timeouts and retries deal with failures. A person approves anything that spends money."
+question: "How do you stop runaway agents and unsafe actions?"
+part: "Make it safe"
+quote: {"who": "sam", "text": "Why did one question cost us four dollars this morning?"}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+import TestDrive from '../../../components/TestDrive.astro';
+
+One morning, the flight search service that the finder uses had a problem. It started to send back empty lists. The finder tried again with other dates. Then it tried again, and again. With a real model, each try is a model call. Each model call reads everything that came before it, so each one costs a little more than the one before.
+
+No program crashed. Each request kept going until something stopped it. This makes the problem hard to see. From the outside, the crew just looks busy.
+
+You saw this in Chapter 1, with Atlantis. In this chapter you'll see what stopped it. You'll also see some other things that go wrong when a crew runs for real users.
+
+## Three limits, checked before every step
+
+`crew/agents.py` has three limits for each request:
+
+```python
+MAX_STEPS = int(os.environ.get("MAX_STEPS", "8"))              # finder steps for one request
+MAX_COST_USD = float(os.environ.get("MAX_COST_USD", "0.50"))   # model spend for one request
+MAX_SECONDS = float(os.environ.get("MAX_SECONDS", "120"))      # time for one request
+```
+
+The finder's loop checks them before each step. It doesn't wait until the step is done:
+
+```python
+while True:
+    stop = over_a_limit(steps, usage, started)       # check first...
+    if stop:
+        yield {"type": "stopped", "reason": stop}
+        yield finish(trace, "", usage, steps, started, stopped=stop)
+        return
+    steps += 1
+    reply = brain.think_finder(brief, results, usage, finder_messages)   # ...then pay for the step
+```
+
+Each limit catches a different problem. Try them with Atlantis, which has no flights:
+
+```bash
+python run.py "Plan 4 days in Atlantis"                         # the step limit
+MAX_COST_USD=0.01 python run.py "Plan 4 days in Atlantis"       # the money limit
+```
+
+```text
+[stopped] The finder took 8 steps, and the limit is 8.
+[stopped] This request has cost $0.0106, and the limit is $0.01.
+```
+
+And the time limit, when a tool or the model is slow (here, with each finder step slowed down to 0.3 seconds and `MAX_SECONDS=1`):
+
+```text
+[stopped] This request has run for 1.2 seconds, and the limit is 1.
+```
+
+<Think title="Brain power">
+
+The money limit stopped the crew at $0.0106, a little over $0.01. Why can a request always go a little over its money limit, however you write the check?
+
+</Think>
+
+<Careful title="Watch it!">
+
+Don't trust the model to stop itself. You can write "give up after three tries" in its instructions, and that helps. But the limits that protect your bill must be in your own code. The model can't change your code. A prompt injection can't change it either.
+
+</Careful>
+
+You need all three limits, because each one catches something the others miss. The step limit catches loops. The money limit catches steps that each cost a lot, like reading a huge document. The time limit catches a slow tool, when the steps and the money still look fine.
+
+## When the model doesn't answer
+
+Model APIs sometimes fail. The API may be busy (`429`), or it may have a problem (`500` or `529`). Or the connection may hang, and nothing comes back. Here is what the crew does.
+
+**Time out.** Don't wait forever. `crew/brain.py` gives each model call 60 seconds:
+
+```python
+anthropic.Anthropic(timeout=float(os.environ.get("MODEL_TIMEOUT_SECONDS", "60")))
+```
+
+**Retry a few times, and wait between tries.** Anthropic's SDK, like most model SDKs, already retries a failed call twice. It waits longer before each new try. This is called **exponential backoff**. It fixes most short problems.
+
+**Then give up, and tell the user.** If three tries fail, the problem is probably not a short one. More retries send more requests to a service that already has trouble. They also keep the user waiting.
+
+<Careful title="Watch it!">
+
+Retries multiply the number of calls. Think of a request with 3 agents and 8 steps, where each model call can be tried up to 3 times (the first try and two retries). It can make many more calls than you'd guess. That's another reason why the money limit counts every call, and retries too.
+
+</Careful>
+
+## When the worker dies
+
+Background jobs from Chapter 5 can fail in another way. The worker can stop halfway through a job. A deploy can stop it. It can run out of memory. Or its machine can go away. What happens to the job then?
+
+Two settings in `worker.py` decide that:
+
+```python
+task_acks_late=True,
+broker_transport_options={"visibility_timeout": int(os.environ.get("JOB_REDELIVER_AFTER_SECONDS", "600"))},
+```
+
+A worker **acknowledges** a job to tell Redis "this one's taken care of, remove it". Normally, Celery acknowledges as soon as the job starts. With `task_acks_late=True`, it acknowledges when the job finishes. If the worker dies before that, the job was never acknowledged, so Redis still has it.
+
+With Redis, a job that wasn't acknowledged goes back on the queue after the **visibility timeout**. Celery's default is one hour. The crew sets it to 600 seconds. That's longer than the job's hard time limit of 360 seconds. So a slow job is never given to a second worker while the first worker is still working on it.
+
+<TestDrive>
+
+Kill a worker in the middle of a job. The files are in `labs/ch13-worker`. In this lab the writer is slow. It writes one word a second, so a job takes most of a minute. The visibility timeout is 20 seconds, so you don't have to wait ten minutes.
+
+```bash
+cd examples/05-multi-agent-systems-in-production/labs/ch13-worker
+docker compose up -d --build --wait
+curl -s -X POST localhost:8000/jobs -H "X-API-Key: pretend-key-maya" \
+  -H "Content-Type: application/json" -d '{"message": "Plan 3 days in Lisbon"}'
+```
+
+Copy the `job_id`. Wait five seconds, so that the worker has started the job. Then kill the worker, and start it again:
+
+```bash
+curl -s localhost:8000/jobs/<job id> -H "X-API-Key: pretend-key-maya"
+docker compose kill worker
+docker compose start worker
+```
+
+```text
+{"state":"STARTED"}
+ Container ch13-worker-worker-1  Killed
+ Container ch13-worker-worker-1  Started
+```
+
+Ask about the job every few seconds. We killed the worker at 21:45:16:
+
+```text
+21:45:17 STARTED
+21:45:22 STARTED
+...
+21:47:36 STARTED
+21:47:41 SUCCESS
+```
+
+And the worker's log shows the job arriving twice:
+
+```bash
+docker compose logs worker | grep plan_trip
+```
+
+```text
+[2026-11-15 16:15:09,121: INFO/MainProcess] Task plan_trip[686ff1d2-...] received
+[2026-11-15 16:16:49,247: INFO/MainProcess] Task plan_trip[686ff1d2-...] received
+[2026-11-15 16:17:40,755: INFO/ForkPoolWorker-1] Task plan_trip[686ff1d2-...] succeeded in 51.49296131599999s: ...
+```
+
+(The times in the log are in UTC.) The job was lost when the worker died. Then it came back by itself. Look at two more things.
+
+First, the job came back about 90 seconds after the crash, but the timeout was 20 seconds. Redis doesn't keep a timer for each job. Celery checks for late jobs every now and then. So the visibility timeout is the shortest time you'll wait. The real wait can be longer.
+
+Second, for all that time the API said `STARTED`, but no worker was working on the job. The state only shows what the worker last reported. If a job stays `STARTED` for much longer than jobs usually take, its worker has probably died. The metrics in Chapter 14 can watch for this.
+
+When you've finished, run `docker compose down`.
+
+</TestDrive>
+
+<Careful title="Watch it!">
+
+A job that can run twice must be safe to run twice. If a trip is planned twice, it costs a little money and nothing else. If a hotel is booked twice, that's a real problem. This is one more reason why bookings never happen inside jobs. You'll see how bookings work next.
+
+</Careful>
+
+## Things that can't be undone
+
+Searching does no harm. If the finder searches for the wrong thing, you search again. Booking is different. It spends a real person's money, and you can't always undo it. OWASP calls this danger **Excessive Agency** (LLM06). It means an agent is allowed to do more than it should, and nobody checks.
+
+So in the crew, some tools need a person's approval before they run. In `crew/tools.py`:
+
+```python
+# Tools that change something in the world. The crew stops and asks a person before using them.
+NEEDS_APPROVAL = {"book_hotel"}
+```
+
+When the finder asks for one of these tools, the crew doesn't run it. It writes down what the finder wanted, and goes on with the plan:
+
+```bash
+curl -X POST localhost:8000/chat -H "X-API-Key: pretend-key-maya" -H "Content-Type: application/json" \
+  -d '{"message": "Book a hotel for 2 nights in Rome"}'
+```
+
+```json
+{"plan":"Here is your 2-day trip to Rome. Fly with AZ205 from London for 74 euros. Stay at Albergo Sole for 88 euros a night. Day 1: walk the old town. Day 2: a museum in the morning, the river at sunset. I've asked a person to approve the booking.","needs_approval":{"tool":"book_hotel","input":{"hotel":"Albergo Sole","nights":2}},"approval_id":"368d55b7-646f-44ac-a272-897f9f3e7d02", ...}
+```
+
+Nothing is booked yet. The web page shows Maya what the finder wants to do, and a button. When she presses the button, the page sends:
+
+```bash
+curl -X POST localhost:8000/approvals/368d55b7-646f-44ac-a272-897f9f3e7d02 \
+  -H "X-API-Key: pretend-key-maya" -H "Content-Type: application/json" -d '{"decision": "approve"}'
+```
+
+```json
+{"status":"approved","result":{"hotel":"Albergo Sole","nights":2,"reference":"WF-BFC0F2"}}
+```
+
+`book_hotel` runs only now. Press the button again:
+
+```json
+{"detail":"This was already approved."}
+```
+
+That's a `409`. The approval was used once, and it can't be used again. So if Maya clicks twice, she still books only one room.
+
+This is called **human in the loop**. The agents do the slow work of finding and comparing. A person makes the decision that spends money.
+
+<Sketch name="ma-ch13-1" caption={"The finder keeps taking steps until a limit stops it. The one tool that spends money waits for a person."} />
+
+<Geek>
+
+The approval is stored in the `approvals` table from Chapter 6. The row holds the user it belongs to, the tool, the tool's input and the status. `POST /approvals/{id}` first checks the owner, so Sam can't approve Maya's booking. Then it checks that the status is still `waiting`. Then it runs the tool with exactly the input that was stored, and saves the result. So after the person has seen the booking, the model can't change it.
+
+</Geek>
+
+<FaceOff title={"Fireside chat: the finder and the step limit"} left={"The finder"} right={"The step limit"} lines={[["L", "I was about to find a flight to Atlantis. One more try."], ["R", "You said that seven tries ago."], ["L", "Maybe the dates were wrong. I'm being careful."], ["R", "You're costing money. I don't care why you want another step. I just count."], ["L", "What if there's a real reason for more steps?"], ["R", "Then a person raises my number on purpose, and watches the bill."]]} />
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"How do I pick the numbers for the limits?"}>
+
+Use your logs (Chapter 14). Look at how many steps, how much money and how much time normal requests use. Set each limit well above the biggest normal request. Then watch how often requests are stopped. If good requests get stopped, raise the limit. If no request is ever stopped, the limit may be too high to protect you.
+
+</QA>
+
+<QA q={"Should the whole crew stop when a limit is hit, or just the finder?"}>
+
+In this crew, the whole crew stops and tells the user what happened. A trip plan written from half the facts can be worse than no plan. Some apps do it another way. They let the writer use what was found, and say clearly what's missing. Both ways are fine, as long as you chose one on purpose.
+
+</QA>
+
+<QA q={"Which other tools would need approval?"}>
+
+Any tool that spends money, sends a message to someone outside, deletes data, or changes something that's hard to change back. Also any tool that reads private data the user shouldn't see. If you're not sure, think about the worst thing that could happen if a prompt injection made the agent call it.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. The step limit is 8, but one request cost $3. Which limit was missing, and what might have happened? <Blank />
+2. A deploy restarts the worker in the middle of a job. With `task_acks_late=True`, what happens to the job? How long until it runs again? <Blank />
+3. Why does the crew record the booking and wait, instead of asking the user "are you sure?" and booking straight away? <Blank />
+4. Someone sends `{"decision": "approve"}` twice for the same approval. What do they get the second time, and why does that matter? <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- Agents decide when they have finished, and sometimes they never do. Put **limits** on steps, money and time in your own code, and check them **before** each step.
+- Give every model call a **timeout**. Retry a few times with **backoff**, then give up and tell the user.
+- With `task_acks_late`, a job whose worker dies goes back on the queue after the **visibility timeout**. Jobs that might run twice must be safe to run twice.
+- Tools that spend money or can't be undone need a person's **approval**. Store what will be done. After approval, run exactly that, and only once.
+
+</Takeaways>

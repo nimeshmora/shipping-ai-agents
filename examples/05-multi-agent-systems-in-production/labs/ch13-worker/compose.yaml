@@ -1,0 +1,46 @@
+# Chapter 13 test drive: kill a worker in the middle of a job, and watch the job come back.
+# The writer is slow here (1 second a word), so a job takes about 40 seconds,
+# and a job whose worker died goes back on the queue after 20 seconds instead of 600.
+# The commands are in the chapter, and in labs/README.md.
+
+services:
+  api:
+    build: ../../crew
+    image: crew:1.0
+    ports: ["8000:8000"]
+    environment:
+      CREW_API_KEYS: maya:pretend-key-maya
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://crew:crew-password@postgres:5432/crew
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  worker:
+    image: crew:1.0
+    command: ["celery", "-A", "worker", "worker", "--loglevel=info", "--concurrency=1"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://crew:crew-password@postgres:5432/crew
+      PRETEND_DELAY: "1"
+      JOB_REDELIVER_AFTER_SECONDS: "20"
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A worker inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 30s
+      start_period: 20s
+    depends_on: [api]
+
+  redis:
+    image: redis:8.10
+
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_USER: crew
+      POSTGRES_PASSWORD: crew-password
+      POSTGRES_DB: crew
+    volumes:
+      - ../../crew/sql/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "crew", "-d", "crew"]
+      interval: 3s
+      start_period: 60s

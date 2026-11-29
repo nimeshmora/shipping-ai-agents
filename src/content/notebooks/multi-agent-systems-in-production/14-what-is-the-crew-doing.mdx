@@ -1,0 +1,220 @@
+---
+number: 14
+title: "What is the crew doing?"
+kicker: "Chapter fourteen"
+subtitle: "The crew writes one line of JSON for every request. You can turn its numbers into graphs. A trace shows every agent, tool and model call inside one request."
+question: "How do you see inside every request, and what it cost?"
+part: "Watch it run"
+quote: {"who": "sam", "text": "What did the crew cost last week? Which questions cost the most? And why was Tuesday slow?"}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+Maya couldn't answer any of Sam's three questions. The crew was running, and nobody had complained. But she didn't know what it cost. She didn't know what it was doing, or if it was getting slower.
+
+When you run something in production, you need to answer questions like Sam's without guessing. This is called **observability**. It comes from three kinds of record:
+
+| | What it is | Answers questions like |
+|---|---|---|
+| **Logs** | A line for each thing that happened | "What happened to Sam's request at 10:41?" |
+| **Metrics** | Numbers counted or averaged over time | "How many requests an hour? How much did Tuesday cost?" |
+| **Traces** | The story of one request, step by step | "Why did this request take 40 seconds, and which agent spent the money?" |
+
+The crew already writes the first kind. You've been looking at it since Chapter 4.
+
+## One line for every request
+
+At the end of every request, `crew/agents.py` prints one line of JSON:
+
+```python
+print(json.dumps({"event": "crew_run", **{k: v for k, v in done.items() if k not in ("type", "plan", "needs_approval")}}))
+```
+
+Five requests through the API, one after another:
+
+```text
+{"event": "crew_run", "crew_version": "1.0", "model": "pretend", "steps": 3, "tokens_in": 745, "tokens_out": 146, "cost_usd": 0.0059, "seconds": 2.24, "stopped": null}
+{"event": "crew_run", "crew_version": "1.0", "model": "pretend", "steps": 3, "tokens_in": 744, "tokens_out": 136, "cost_usd": 0.005696, "seconds": 1.79, "stopped": null}
+{"event": "crew_run", "crew_version": "1.0", "model": "pretend", "steps": 8, "tokens_in": 2145, "tokens_out": 204, "cost_usd": 0.01266, "seconds": 0.0, "stopped": "The finder took 8 steps, and the limit is 8."}
+{"event": "crew_run", "crew_version": "1.0", "model": "pretend", "steps": 3, "tokens_in": 745, "tokens_out": 147, "cost_usd": 0.00592, "seconds": 2.22, "stopped": null}
+{"event": "crew_run", "crew_version": "1.0", "model": "pretend", "steps": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0, "seconds": 0.0, "stopped": "The message looks like an attempt to change the crew's instructions."}
+```
+
+This is a **structured log**. Every line has the same fields, written so that a program can read them. A line like `Done in 2.24s, cost was about half a cent` is easy for people to read, but hard for programs. JSON is easy for both.
+
+Because it's JSON, you can answer questions with `jq`. On the server, the crew's logs come from `docker compose logs`:
+
+```bash
+docker compose logs api --no-log-prefix | grep crew_run \
+  | jq -s '{requests: length, cost_usd: (map(.cost_usd) | add), stopped: map(select(.stopped != null)) | length, slowest_seconds: (map(.seconds) | max)}'
+```
+
+```json
+{
+  "requests": 5,
+  "cost_usd": 0.030176,
+  "stopped": 2,
+  "slowest_seconds": 2.24
+}
+```
+
+<Think title="Brain power">
+
+Look at the five lines again. Which request cost the most? What did the user get for it?
+
+</Think>
+
+The Atlantis request cost more than twice as much as any trip plan, and its user got nothing. Without the log, you wouldn't know this. Now that you know, you might set the step limit to 5. Or you might tell the finder to give up after two empty searches.
+
+<Careful title="Watch it!">
+
+The log line leaves out the message and the plan. Logs are kept for months. They are copied to other systems, and many people read them. People type all sorts of things into a trip planner, such as names, health conditions or passport numbers. Log what you need to run the system. Keep people's words out of the log, unless you have a good reason and a rule for how long you keep them.
+
+</Careful>
+
+## Logs on the server
+
+`docker compose logs` only shows what this machine has kept. If the machine goes away, the logs go with it. So send the logs to a service that keeps them and can search them.
+
+On EC2, Docker can send each container's output straight to **CloudWatch Logs**, AWS's log service, by adding this to each service in `compose.yaml`:
+
+```yaml
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: us-east-1
+        awslogs-group: crew
+        awslogs-create-group: "true"
+```
+
+(The server's IAM role then also needs permission to write logs: `logs:CreateLogGroup`, `logs:CreateLogStream` and `logs:PutLogEvents`.)
+
+CloudWatch **Logs Insights** reads the JSON fields for you. So you can answer Sam's first question with one query:
+
+```text
+filter event = "crew_run"
+| stats count(*) as requests, sum(cost_usd) as cost, avg(seconds) as avg_seconds by bin(1d)
+```
+
+This gives you the cost and the number of requests for each day. On the other clouds, you don't need any setup. Cloud Run sends container output to Google's **Cloud Logging**. Container Apps sends it to Azure's **Log Analytics**. Both can query JSON fields in the same way.
+
+## Numbers to watch
+
+**Metrics** are numbers over time. You draw them as graphs. You set **alarms** that tell someone when a number goes wrong. For a crew of agents, have these from the first day:
+
+| Metric | Why |
+|---|---|
+| Requests, and errors (`5xx`) | Is anybody using it? Is it broken? |
+| Time per request: the typical one, and the slowest 1 in 20 | People notice slow requests. The average hides them. |
+| Cost per day, and per request | Agents can cost a lot without anyone noticing. Put an alarm on the daily total. |
+| Steps per request | If it jumps, agents are looping or having trouble. |
+| Requests stopped by a limit or a check | It can mean attacks, bugs, or limits that are too low. |
+| Jobs waiting in the queue | More waiting than usual means you need more workers. |
+
+All of these except the last one come from the `crew_run` line. CloudWatch can turn a log field into a metric with a **metric filter**. Then you can put an alarm on it, such as "tell Kai if the cost today goes over $20".
+
+## Inside one request: traces
+
+Logs and metrics tell you that the Tuesday request took 40 seconds. They don't tell you why. It could be Botley, the third finder step, a slow tool or the writer.
+
+A **trace** records every part of one request. For each part, it records when it started, how long it took, what went in and what came out. Each part is called a **span**. Spans sit inside other spans, in the same way as the crew's work:
+
+<Sketch name="ma-ch14-1" caption={"One trace for one request. The crew span holds everything. Each agent's model call and each tool call is a span inside it, with its own time, tokens and cost."} />
+
+The crew sends traces to **Langfuse**. Langfuse is an open-source tool made for this kind of app. You can use Langfuse Cloud, or run it yourself. The free Hobby plan of Langfuse Cloud has 50,000 units a month, and keeps them for 30 days. To run Langfuse yourself, you need Postgres, ClickHouse, Redis and S3-style storage. So use the cloud while you learn.
+
+Turn it on with three settings:
+
+```bash
+LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_SECRET_KEY=sk-lf-...
+LANGFUSE_BASE_URL=https://cloud.langfuse.com     # or your region's, or your own server's
+```
+
+If these settings are missing, the crew works as before, and sends nothing. The code is in `crew/tracing.py`:
+
+```python
+@contextmanager
+def span(name, kind, input=None, usage=None):
+    """kind is "agent", "generation" (a model call) or "tool"."""
+    if not ON:                        # no Langfuse keys: do nothing
+        yield _Nothing()
+        return
+    extra = {"model": brain.model_name()} if kind == "generation" else {}
+    before = (usage.tokens_in, usage.tokens_out) if usage else None
+    with langfuse().start_as_current_observation(name=name, as_type=kind, input=input, **extra) as s:
+        yield s
+        if usage:                     # record the tokens and cost of this call only
+            record_usage(s, usage.tokens_in - before[0], usage.tokens_out - before[1])
+```
+
+And in `crew/agents.py`, each piece of work is wrapped in a span:
+
+```python
+with span("crew", "agent", {"message": message}) as trace:
+    with span("botley", "generation", {"message": message}, usage) as s:
+        brief = brain.think_lead(message, history, usage)
+        s.update(output=brief)
+    ...
+        with span(reply.tool, "tool", reply.tool_input) as s:
+            result = tools.TOOLS[reply.tool](**reply.tool_input)
+            s.update(output=result)
+```
+
+Each `with` starts inside the one around it, so the spans make a tree. In Langfuse, each request shows up as one trace. The trace is `crew`, and inside it are `botley`, `finder step 1`, `search_flights` and so on. Each span shows its time. Each model call also shows its tokens and cost. Langfuse adds up those costs for each trace, each day and each user.
+
+<Note>
+
+We checked this with Langfuse's Python SDK, version 5.2. We pointed it at a small program on a laptop, which wrote down everything that arrived. Every span was sent: `crew`, `botley`, three `finder step` spans, `search_flights`, `search_hotels` and `writer`, with the tokens and cost of each model call. The Langfuse SDK is built on **OpenTelemetry**, which is an open standard for traces. So you can send the same spans to other tools too.
+
+</Note>
+
+<FaceOff title={"Fireside chat: the log line and the trace"} left={"Log line"} right={"Trace"} lines={[["L", "I'm one line. I don't cost much to keep, and I'm quick to search and easy to add up."], ["R", "I tell the whole story of one request. I show every agent and every tool, in order."], ["L", "Sam's bill comes from adding me up."], ["R", "And when the bill doubles, you open me to see which agent did it."], ["L", "So people start with me."], ["R", "Then they come to me, after you've told them something is wrong."]]} />
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Is it safe to send people's messages to Langfuse?"}>
+
+Treat Langfuse like any other place that stores user data. The messages are in each trace's `input` and `output`. Langfuse can hide fields before they're sent, and you choose how long data is kept. If you run Langfuse yourself, the data never leaves your systems. Make this decision before you switch tracing on.
+
+</QA>
+
+<QA q={"Does tracing slow the crew down?"}>
+
+Only a very little. The SDK keeps spans in memory, and sends them in batches in the background. That's why `run.py` calls `tracing.flush()` before it exits. Without it, a short program might finish before the last batch is sent.
+
+</QA>
+
+<QA q={"What about health? Isn't that observability too?"}>
+
+Yes. `/health` from Chapter 4 is the simplest kind. It tells you if the crew is working right now. Also add a check from outside, using a monitoring service. It calls `https://crew.wayfarer.example/health` every minute, and tells someone when it fails. It catches problems the crew can't report itself, like the server being switched off.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. Write a `jq` command that shows only the `crew_run` lines where `stopped` isn't null. <Blank />
+2. The average request takes 3 seconds, but people say the crew is slow. What number should you look at? <Blank />
+3. Which would you open first, a log, a metric or a trace, for each of these: "the bill doubled this week", "Sam's request at 10:41 failed", "one request took 90 seconds"? <Blank />
+4. Why doesn't the `crew_run` line include the message or the plan? <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- **Observability** means you can answer questions about the running system without guessing. It comes from **logs**, **metrics** and **traces**.
+- Log one **structured** JSON line per request, with tokens, cost, steps, time and why it stopped. Leave people's words out.
+- Send logs to CloudWatch Logs, Cloud Logging or Log Analytics, and query the JSON fields.
+- Watch requests, errors, slow requests, cost per day, steps per request and stopped requests. Put alarms on cost.
+- A **trace** shows every agent, tool and model call in one request as **spans**. The crew sends them to **Langfuse** when its keys are set.
+
+</Takeaways>

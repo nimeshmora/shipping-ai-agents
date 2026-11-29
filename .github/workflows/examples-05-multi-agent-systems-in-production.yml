@@ -1,0 +1,30 @@
+name: "Examples: Notebook #5, Multi-Agent Systems in Production"
+
+# Runs the notebook's test.sh: the whole crew in Docker Compose, with a check for each chapter.
+on:
+  pull_request:
+    paths:
+      - "examples/05-multi-agent-systems-in-production/**"
+      - ".github/workflows/examples-05-multi-agent-systems-in-production.yml"
+  push:
+    branches: [main]
+    paths:
+      - "examples/05-multi-agent-systems-in-production/**"
+  schedule:
+    - cron: "0 4 1 * *"   # 04:00 UTC on the 1st of each month, to catch tools that changed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: examples/05-multi-agent-systems-in-production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run every chapter
+        run: ./test.sh

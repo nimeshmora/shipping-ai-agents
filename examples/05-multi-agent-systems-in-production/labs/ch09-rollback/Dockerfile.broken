@@ -1,0 +1,4 @@
+# Chapter 9 test drive: a version 1.1 that crashes as soon as it starts.
+# Somebody typed a word where a number should be.
+FROM crew:1.0
+ENV MAX_STEPS=eight

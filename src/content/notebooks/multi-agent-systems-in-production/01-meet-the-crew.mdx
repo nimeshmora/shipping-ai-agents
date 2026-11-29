@@ -1,0 +1,219 @@
+---
+number: 1
+title: "Meet the crew"
+kicker: "Chapter one"
+subtitle: "Botley now works with two other agents. Before you deploy a team of agents, you need to see how the team works on a laptop."
+question: "What is a multi-agent system, and what does deploying one involve?"
+part: "Before you deploy anything"
+quote: {"who": "sam", "text": "The sales team wants the crew next month. All 200 of them."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+Maya works at Wayfarer Travel. A while ago she built Botley, an agent that plans trips. Since then Botley has got two helpers, and the three of them plan trips together. Maya calls them the crew.
+
+The crew runs on Maya's laptop. It works. Now Sam wants the 200 people in the sales team to use it, from their own computers, starting next month.
+
+Maya has never put a program on a server. Most people who build agents haven't done it either.
+
+<YourTurn title="Sharpen your pencil">
+
+The crew works on Maya's laptop when Maya uses it. Write down what could be different when 200 people use it from their own computers.
+
+1. <Blank />
+2. <Blank />
+3. <Blank />
+4. <Blank />
+
+<Hand>
+
+There's no single right list. Keep yours. You'll check it at the end of the chapter.
+
+</Hand>
+
+</YourTurn>
+
+## Run the crew
+
+Get the code and run the crew once. You need Python 3.11 or newer.
+
+```bash
+git clone https://github.com/nimeshmora/shipping-ai-agents.git
+cd shipping-ai-agents/examples/05-multi-agent-systems-in-production/crew
+python3 -m venv .venv            # a private folder for this project's Python libraries
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python run.py "Plan 3 days in Lisbon"
+```
+
+```text
+[botley] Trip to Lisbon, 3 days. Jobs for the crew: flights, hotels.
+[finder] used search_flights {'to': 'Lisbon', 'try': 1}: found 1
+[finder] used search_hotels {'city': 'Lisbon'}: found 1
+Here is your 3-day trip to Lisbon. Fly with TP1351 from London for 89 euros. Stay at Casa do Rio for 95 euros a night. Day 1: walk the old town. Day 2: a museum in the morning, the river at sunset. Day 3: a slow morning, and a day trip.
+
+(3 finder steps, 745 tokens in, 146 out, $0.0059, 2.15 s)
+```
+
+Three agents worked on that answer. Look at the start of each line.
+
+**Botley** is the lead. He read the message and decided what the crew had to do: find flights, find a hotel.
+
+**The finder** used tools. A **tool** is a normal function that an agent may ask to run. The finder asked for `search_flights` first, then `search_hotels`. Each of those was one **step**.
+
+**The writer** took what the finder found and wrote the plan. On your screen, the plan appeared a few words at a time.
+
+The last line says what the request used. **Tokens** are the pieces of text a model reads and writes. Models are paid for by the token, so this line is also the bill: about half a US cent.
+
+<Sketch name="ma-ch01-1" caption={"One message, three agents. Botley decides, the finder uses tools step by step, and the writer turns the results into a plan."} />
+
+## What makes it a multi-agent system
+
+Open `crew/agents.py`. Here is the important part, with the details taken out:
+
+```python
+def run_crew(message, history=()):
+    brief = brain.think_lead(message, history, usage)        # 1. Botley decides what to do
+
+    while True:                                              # 2. the finder works in steps
+        reply = brain.think_finder(brief, results, usage, finder_messages)
+        if not reply.tool:                                   #    no more tools needed: stop
+            break
+        result = tools.TOOLS[reply.tool](**reply.tool_input) #    run the tool it asked for
+        results.append(...)
+
+    for sentence in brain.think_writer(brief, findings, ...):  # 3. the writer writes
+        yield {"type": "text", "text": sentence}
+```
+
+Each agent is a model with its own instructions, and sometimes its own tools. Botley only plans. The finder only searches. The writer only writes. A **multi-agent system** is several agents like this, each with its own job, passing work to each other.
+
+You could put all of it in one big agent with one long set of instructions. Teams split the work because a small job is easier to test and easier to fix. A small job can also use a cheaper model, if a cheaper model is good enough for it.
+
+<Think title="Brain power">
+
+Look at the `while True` loop again. The finder decides when it has finished. What happens if it never decides that?
+
+</Think>
+
+Try it. Atlantis isn't in the finder's list of cities:
+
+```bash
+python run.py "Plan 4 days in Atlantis"
+```
+
+```text
+[botley] Trip to Atlantis, 4 days. Jobs for the crew: flights, hotels.
+[finder] used search_flights {'to': 'Atlantis', 'try': 1}: found 0
+[finder] used search_flights {'to': 'Atlantis', 'try': 2}: found 0
+[finder] used search_flights {'to': 'Atlantis', 'try': 3}: found 0
+[finder] used search_flights {'to': 'Atlantis', 'try': 4}: found 0
+[finder] used search_flights {'to': 'Atlantis', 'try': 5}: found 0
+[finder] used search_flights {'to': 'Atlantis', 'try': 6}: found 0
+[finder] used search_flights {'to': 'Atlantis', 'try': 7}: found 0
+[finder] used search_flights {'to': 'Atlantis', 'try': 8}: found 0
+[stopped] The finder took 8 steps, and the limit is 8.
+```
+
+The finder kept trying. Something outside it stopped it after eight steps. Every step is a model call, and every model call costs money. Chapter 13 is about that limit, and the other limits a crew needs.
+
+## The pretend model
+
+You didn't need an API key for any of that. The crew uses a **pretend model** unless you tell it otherwise. It answers with simple rules instead of a real neural network. It costs nothing, and it gives the same answer every time. This makes it useful for learning and for tests.
+
+The pretend model still counts tokens and cost as if it were Claude Opus 5.5. So the numbers you see look like real ones.
+
+To use a real model, set two environment variables before you run the crew:
+
+```bash
+export MODEL=claude
+export ANTHROPIC_API_KEY=sk-ant-...    # your own key
+python run.py "Plan 3 days in Lisbon"
+```
+
+The plan will use different words every time, and the cost line will be real money. Everything in this notebook works with both models.
+
+<Note>
+
+An **environment variable** is a named setting that a program reads when it starts, such as `MODEL=claude`. You'll see them in almost every chapter. They let you give a program its settings without changing its code.
+
+</Note>
+
+## What changes in production
+
+**Production** means the version that real people use. For the crew, that means the sales team. This table shows what is different from Maya's laptop:
+
+| | On Maya's laptop | In production |
+|---|---|---|
+| **Who asks** | Maya, one question at a time | 200 people, sometimes many at once |
+| **How they ask** | `python run.py` in a terminal | From a web page or another program, over the internet |
+| **Where it runs** | Her laptop, while it's open | A server that is always on |
+| **When it crashes** | She runs it again | Nobody notices, unless something starts it again for you |
+| **Conversations** | Forgotten when it stops | Kept, so people can carry on later |
+| **Updates** | She edits the code | A new version goes out without anyone losing their work |
+| **Attacks** | Nobody attacks her laptop | Somebody will try to trick the crew |
+| **Cost** | A few cents a day | Can grow fast, and somebody has to pay |
+| **Is it good?** | She reads the answers | Too many answers to read. You need to measure. |
+
+Each row is one part of this notebook.
+
+<Sketch name="ma-ch01-2" caption={"The road from Maya's laptop to production. Each stop is a few chapters."} />
+
+<Careful title="Watch it!">
+
+Deploying means more than copying code to a server. Say the crew is on a server, but it crashes at night, or leaks a secret, or spends $500 on one question. It is deployed, but it isn't ready for production. This notebook covers both jobs. You'll get the crew onto a server, and you'll make it safe to leave there.
+
+</Careful>
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"I've never written Python. Can I still follow this notebook?"}>
+
+Yes. You'll read some Python, always with notes next to it, and you'll change a few settings. You won't write the crew yourself. The skills in this notebook, like setting up servers and containers, are the same in any language an agent is written in.
+
+</QA>
+
+<QA q={"Why three agents? Wouldn't one agent be simpler?"}>
+
+For a crew this small, one agent would work too. The crew is split so that you can see what changes when there are several agents. There are more model calls for each question. There are more places where a loop can go wrong. And when something breaks, there are more steps to follow to find out what happened. Real multi-agent systems have these problems.
+
+</QA>
+
+<QA q={"Is the pretend model cheating?"}>
+
+It's a stand-in for a real model, and the notebook tells you so wherever that matters. This notebook is about everything around the model. That part works the same with a real model: the API, the containers, the server, the limits and the measuring.
+
+</QA>
+
+<QA q={"Which cloud does this notebook use?"}>
+
+The crew runs on a server on AWS in Chapters 8 to 10. In Chapter 11 it moves to Google Cloud Run, AWS ECS Fargate and Azure Container Apps, so you see all three big clouds.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn>
+
+1. In the Lisbon run, which agent used the tools? <Blank />
+2. What stopped the finder in the Atlantis run? <Blank />
+3. Name two things that are different in production from Maya's laptop. Compare them with your list from the start of the chapter. <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- A **multi-agent system** is several agents, each with its own job, passing work to each other.
+- In the crew, Botley decides, the finder uses **tools** step by step, and the writer writes.
+- Every step is a model call, and every model call costs money. A loop with no limit can keep going.
+- The crew uses a **pretend model** by default. `MODEL=claude` switches to a real one.
+- **Production** means real people use the crew over the internet, sometimes at the same time, on a server that's always on. The rest of this notebook gets the crew there.
+
+</Takeaways>

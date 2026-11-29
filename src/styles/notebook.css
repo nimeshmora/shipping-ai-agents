@@ -56,6 +56,8 @@ li{margin-bottom:0.2083rem}
 .take ul{list-style:none;padding-left:0;column-count:2;column-gap:1.5rem}
 .take li{padding-left:1.167rem;position:relative;break-inside:avoid;margin-bottom:0.4167rem}
 .take li:before{content:"";position:absolute;left:0;top:0.4167rem;width:0.5833rem;height:0.5833rem;background:var(--ink)}
+.fbox.drive{border-color:var(--green)}
+.fbox.drive .fh{background:var(--sg);border-color:var(--green)}
 .fbox.geek{border-color:var(--muted)}
 .fbox.geek .fh{background:var(--soft);border-color:var(--muted)}
 pre{font-family:var(--f-mono);font-size:0.7rem;line-height:1.45;background:var(--soft);border:1px solid var(--rule);border-radius:4px;padding:0.6667rem 0.8333rem;margin:0.3333rem 0 0.5rem;white-space:pre-wrap}

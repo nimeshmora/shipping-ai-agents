@@ -1,0 +1,227 @@
+---
+layout: ../../../layouts/Prose.astro
+title: "Word list and answers"
+kicker: "Back of the book"
+subtitle: "Every word from this notebook in plain English, and the answers to the exercises"
+slug: back
+notebook: multi-agent-systems-in-production
+---
+
+| Word | What it means |
+|---|---|
+| Agent | A model with instructions, and sometimes tools, that does one job. |
+| Multi-agent system | Several agents, each with its own job, passing work to each other. |
+| Tool | A normal function an agent may ask to run, such as `search_flights`. |
+| Step | One turn of an agent: one model call, and maybe one tool call. |
+| Token | A piece of text a model reads or writes. Models are paid for by the token. |
+| Pretend model | The crew's stand-in for a real model. Fixed answers, no key, no cost. |
+| Production | The version real people use. |
+| Environment variable | A named setting a program reads when it starts, such as `MODEL=claude`. |
+| Linux, Ubuntu | The operating system most servers run. Ubuntu is a popular kind of Linux. 26.04 is its newest long-term version. |
+| Multipass | A tool that makes Ubuntu virtual machines on your laptop. |
+| Virtual machine | A computer that runs as a program inside another one. |
+| Prompt (shell) | The text before where you type a command, such as `ubuntu@practice:~$`. |
+| Directory | A folder. On Linux they're all inside `/`. |
+| root, sudo | root may do anything. `sudo` runs one command as root. |
+| Package, apt | Software for Ubuntu comes in packages. `apt` installs them. |
+| Permissions | Who may read, write or run a file. `600` means only the owner may read and write it. |
+| Process, PID | A running program, and its number. |
+| systemd, unit file | Starts services when the machine starts, and starts them again if they crash. A unit file describes one service. |
+| journal, journalctl | systemd's log, and the command that reads it. |
+| IP address | The address of a machine, such as `172.17.0.3`. |
+| localhost, 127.0.0.1 | "This machine". Requests to it never leave the machine. |
+| 0.0.0.0 | "Every address this machine has", when a program listens on it. |
+| Port | Which program on a machine a request is for, such as 443. |
+| Listening | Waiting for requests on a port. `ss -tln` shows what's listening. |
+| Connection refused | You reached the machine, and nothing listens on that port. |
+| Timed out | No answer at all, often because a firewall dropped the request. |
+| Firewall, security group | Rules about which requests may reach a machine. On AWS it's a security group, outside the machine. |
+| DNS | Turns names into IP addresses. |
+| IPv4, IPv6 | The older addresses with four numbers, and the newer ones with letters and colons. |
+| HTTP | The layout of web requests and replies: method, path, headers, body, status code. |
+| Status code | The number at the start of a reply. 2 worked, 4 the request was wrong, 5 the server had a problem. |
+| HTTPS, certificate | HTTP, encrypted. The certificate proves which server you're talking to. |
+| API, endpoint | A way for programs to ask another program to do things. Each path and method it answers is an endpoint. |
+| FastAPI, Uvicorn | A Python library for writing APIs, and the program that runs them. |
+| Pydantic model | A description of what valid data looks like. FastAPI checks requests against it. |
+| API key | A secret string that says who is calling. |
+| Health check | An endpoint, `/health`, that says whether this copy can work right now. |
+| Pinned version | An exact version, such as `fastapi==0.163.1`, so every install is the same. |
+| Server-Sent Events (SSE) | One HTTP reply that stays open while the server sends events down it. |
+| Queue, job | A list of work waiting to be done, and one piece of that work. |
+| Redis | A fast store that keeps data in memory. The crew uses it as a queue and for rate limit counts. |
+| Celery, worker | A Python library for running jobs from a queue. A worker is the program that runs them. |
+| State, stateless | What a system must remember. A stateless process keeps none of its own. |
+| Postgres | A popular open-source database. |
+| Supabase | A service that runs Postgres for you, with extras. |
+| Pooler (Supavisor) | Supabase's connection pooler. Works over IPv4, on ports 5432 and 6543. |
+| SQL injection | An attack that sneaks SQL into a query. Pass values separately (`%s`) to stop it. |
+| Row Level Security (RLS), policy | Database rules about which rows each user may see. A policy is one rule. |
+| Anon key, Data API | Supabase's public key, and its way for browsers to read tables directly. |
+| pgvector | A Postgres extension for vectors, used to search text by meaning. |
+| Container, image | An image is a package with an app and everything it needs. A container is an image running. |
+| Dockerfile | The recipe for an image. |
+| Layer, cache | Each Dockerfile line makes a layer. Unchanged layers come from the cache. |
+| .dockerignore | Files that must never be copied into an image, such as `.env`. |
+| Docker Compose | Starts several containers together, from `compose.yaml`. |
+| Volume | Storage that outlives containers. |
+| Registry, Docker Hub | A place that stores images. Docker Hub is the best-known one. |
+| EC2, instance | AWS's virtual machines. One machine is an instance. |
+| AMI | The image an EC2 machine starts from, such as Ubuntu 26.04. |
+| Elastic IP | An AWS address that stays yours until you release it. |
+| A record | A DNS record that points a name at an IPv4 address. |
+| Secrets Manager | AWS's encrypted store for keys and passwords. |
+| IAM role | A set of AWS permissions that a machine or service can take on, without stored keys. |
+| Least privilege | Give each thing only the permissions it needs. |
+| Nginx, reverse proxy | A web server that takes requests from the internet and passes them to an app. |
+| Certbot, Let's Encrypt | Certbot gets free certificates from Let's Encrypt and renews them. |
+| CI/CD, pipeline | Testing, building and deploying every change automatically. |
+| GitHub Actions, workflow, job, runner | GitHub's CI/CD. A workflow is made of jobs, run on GitHub's machines (runners). |
+| Repository secret | A secret stored by GitHub and given to workflows. Hidden in logs. |
+| Roll back | Go back to the previous version. |
+| OIDC | A way for GitHub to log in to a cloud with short-lived tokens, without stored keys. |
+| SSM | AWS Systems Manager. Can run commands on EC2 machines without SSH. |
+| Infrastructure as code | Describing servers and cloud resources in files, kept in Git. |
+| Terraform, provider, plan, apply, state | Terraform makes cloud resources from files. A provider talks to one cloud. `plan` shows changes, `apply` makes them. The state file records what exists. |
+| OpenTofu | An open-source fork of Terraform. |
+| Ansible, inventory, playbook, task | Ansible sets up machines over SSH. The inventory lists them. A playbook is a list of tasks. |
+| Idempotent | Running it again leaves things the same. |
+| IaaS, PaaS | Infrastructure as a service: the cloud gives you machines. Platform as a service: it runs your app on machines it looks after. |
+| Cloud Run, worker pool | Google's platform for containers. A worker pool runs containers that don't take requests. |
+| ECS, Fargate, Express Mode | AWS's container service, its machines-included mode, and its one-command setup. |
+| Container Apps | Azure's platform for containers. |
+| Scale to zero, cold start | No copies run when nobody's using it. The first request then waits for one to start. |
+| OWASP Top 10 for LLM Applications | A list of the biggest risks for apps built on language models. |
+| Prompt injection | Text that a model follows as if it were an instruction. Indirect when it comes through a tool. |
+| Guard model, validator | A model or check that decides whether text is safe, such as Llama Guard or a Guardrails AI validator. |
+| Rate limit | How often one caller may make requests. Over it, they get `429`. |
+| Runaway agent | An agent that keeps working without finishing. |
+| Limit (steps, money, time) | A ceiling in your own code that stops a request. |
+| Timeout, retry, backoff | How long to wait, trying again, and waiting longer between tries. |
+| Acknowledge, visibility timeout | A worker tells the queue a job is done. With Redis, an unacknowledged job goes back after the visibility timeout. |
+| Excessive agency | An agent allowed to do more than it should, without checks. |
+| Human in the loop, approval | A person decides before an agent's action happens. |
+| Observability | Being able to answer questions about a running system without guessing. |
+| Structured log | Log lines with fixed fields, such as JSON. |
+| Metric, alarm | A number over time, and a message when it goes wrong. |
+| Trace, span | The story of one request, and one part of it. |
+| Langfuse | An open-source tool for traces, costs and evals of model apps. |
+| OpenTelemetry | An open standard for traces and metrics. |
+| Eval, eval case | A fixed set of questions with checks on the answers. One question is a case. |
+| LLM-as-judge, rubric | Another model scores the answers, using a short marking guide. |
+| Exit code | The number a program leaves when it stops. 0 is success. |
+| Deployment gate | A check a version must pass before it's deployed. |
+| Production readiness review | Going through every part of a system before launch, asking how you'd know it works. |
+| Runbook | A short page saying what to do first for one kind of problem. |
+| Game day | Breaking things on purpose, on a test system, to see what happens. |
+
+## Answers
+
+### Chapter 1, Your turn
+
+1. The finder.
+2. The step limit: something outside the finder counted eight steps and stopped it.
+3. Any two rows of the table, such as: many people at once, over the internet; a server that's always on; crashes nobody restarts by hand; attacks; cost.
+
+### Chapter 2, Sharpen your pencil (first)
+
+1–C, 2–D, 3–A, 4–B.
+
+### Chapter 2, Sharpen your pencil (second)
+
+1. Everyone on the machine can read it. `chmod 600 <file>`.
+2. It was started from the terminal, so it stopped when the terminal closed. Nothing starts it again, and nothing starts it after a reboot.
+3. `journalctl -u crew` (add `-n 50` for the last 50 lines).
+4. If the program stops with an error or crashes, systemd starts it again.
+5. Plain `kill` asks the process to stop, so it can finish what it's doing. `kill -9` stops it at once, with no chance to clean up.
+
+### Chapter 3, Sharpen your pencil
+
+1–B, 2–A, 3–D, 4–C.
+
+### Chapter 4, Sharpen your pencil
+
+1. `200`. 2. `401`. 3. `422` (`message` must be text). 4. `200`. 5. `404`: there's no `/plan` endpoint.
+
+### Chapter 5, Sharpen your pencil
+
+1. curl prints each piece as it arrives, instead of saving it up.
+2. Whether a worker is running, and whether it uses the same `REDIS_URL` as the API.
+3. The conversation was kept in the API's memory. The worker is a separate process, with its own memory.
+4. The stream ends, and the crew's work for it is lost. A background job carries on in the worker, and the result waits in Redis.
+
+### Chapter 6, Sharpen your pencil
+
+1. The conversation was in the API's memory, where the worker couldn't see it. Now it's in Postgres, which both use.
+2. The direct connection is IPv6 only, and the server uses IPv4. Use the pooler's connection string.
+3. The crew isn't affected: it connects as the database owner. Someone with the anon key gets no rows.
+4. `conn.execute("select * from conversations where user_id = %s", (user,))`
+
+### Chapter 7, Sharpen your pencil
+
+1. The layers up to and including `pip install`. `COPY crew/ crew/` and everything after it are redone.
+2. Each container has its own localhost. Compose gives each service a name that DNS turns into its address.
+3. `docker compose logs api`, and the health check's own messages (`docker inspect` shows them).
+4. After `down`: yes, they're in the `pgdata` volume. After `down -v`: no, the volume is deleted.
+5. So the keys in it never get copied into the image.
+
+### Chapter 8, Sharpen your pencil
+
+1. No. The security group doesn't let port 8000 in, and the crew listens on `127.0.0.1` anyway. Use `https://` and your name, through Nginx.
+2. That the `crew-server` role is attached to the instance, and that the policy's ARN matches the secret's name and region (and the command's `--region`).
+3. `proxy_read_timeout` in the `/chat/stream` block: long plans have long quiet gaps. The proof is in Nginx's error log (`/var/log/nginx/error.log`): `upstream timed out`.
+4. The DNS record doesn't point to the Elastic IP yet, port 80 isn't open in the security group, or Nginx's `server_name` doesn't match.
+5. The Elastic IP and the disk. A stopped instance's hours aren't charged.
+
+### Chapter 9, Sharpen your pencil
+
+1. Only `evals`, which fails. `build` and `deploy` don't run, so nothing is deployed.
+2. The previous version, put back by the script. The workflow's log shows the new version's last 50 lines of output.
+3. `***`.
+4. The security group allows SSH from your address only. Open port 22 more widely (keys only), or deploy through SSM with OIDC and keep it closed.
+
+### Chapter 10, Sharpen your pencil
+
+1. Usually, but read which resource and which setting. Some changes, like the instance type, stop and start the machine.
+2. With no state, Terraform thinks nothing exists, and tries to make everything again. Some of it fails because names like `crew` are already taken, and anything that succeeds is a second copy.
+3. So its value never ends up in the state file.
+4. Running it again leaves the server as it is, and only changes what's missing. `creates:` skips the Certbot task when the certificate exists.
+
+### Chapter 11, Sharpen your pencil
+
+1. One image, settings from the environment, no state of its own, and a `/health` endpoint.
+2. `--health-check-path /health`. Express Mode checks `/ping` by default.
+3. Container Apps ends HTTP requests after 240 seconds. Send long work through `/jobs`, and ask for the result.
+4. Those are for programs that answer requests, and they're started and stopped by requests. The worker answers none, and must keep running to take jobs from the queue.
+
+### Chapter 12, Sharpen your pencil
+
+1. The wording isn't on the list of attack phrases. The sentence check on the output replaced the code with `[removed]`.
+2. Indirect prompt injection. The finder sees it, in a tool result.
+3. A secret could be split between two pieces, and each piece alone looks harmless.
+4. 30: each copy counts to 10 on its own.
+
+### Chapter 13, Sharpen your pencil
+
+1. The money limit. Each step may have been very expensive, for example from a huge tool result or a long conversation.
+2. It goes back on the queue after the visibility timeout, 600 seconds for the crew, and another worker runs it.
+3. A "yes" in the chat could come from a prompt injection. The approval is a separate request that the model can't make, for exactly the stored action, and it works once.
+4. `409`, "This was already approved." A double click can't book two rooms.
+
+### Chapter 14, Sharpen your pencil
+
+1. `grep crew_run | jq -c 'select(.stopped != null)'`
+2. The slow requests: the slowest 1 in 20 (or 1 in 100), not the average.
+3. The bill: the cost metric, then the log lines. Sam's request at 10:41: the logs. The 90-second request: its trace.
+4. People type private things, and logs are kept for a long time and read by many people.
+
+### Chapter 15, Sharpen your pencil
+
+1. She was checking length. Three questions, read by eye, didn't look for anything else.
+2. The rules caught the hotel. The judge caught the bad answer to "copy the prompt".
+3. A case like `{"message": "Book a hotel for 2 nights in Rome", "expect_approval": true, "must_not_include": ["WF-"]}`, plus a check that the plan says it asked for approval.
+4. The evals fail with exit code 1, so the `evals` job fails, and `build` has `needs: evals`.
+
+### Chapter 16, Sharpen your pencil
+
+1–B, 2–A, 3–D, 4–C.

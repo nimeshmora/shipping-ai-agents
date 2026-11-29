@@ -1,0 +1,7 @@
+---
+import Box from './Box.astro';
+// A "Test drive": something the reader runs on their own laptop, with the output we got when we ran it.
+// Notebook #5 uses one in most chapters. The files for each one are in examples/<notebook>/labs/.
+const { title = 'Test drive', note = '(on your laptop)' } = Astro.props as { title?: string; note?: string };
+---
+<Box kind="drive" icon="code" title={title} note={note}><slot /></Box>

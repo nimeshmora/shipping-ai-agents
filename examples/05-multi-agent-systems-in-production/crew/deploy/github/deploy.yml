@@ -1,0 +1,78 @@
+# Chapter 9 (and the gate from Chapter 15). Copy this file to .github/workflows/deploy.yml in your own repository.
+#
+# On every push to main, it:
+#   1. runs the evals. If the crew isn't good enough, it stops here.
+#   2. builds the image and pushes it to Docker Hub, tagged with the commit's id.
+#   3. logs in to the server over SSH, starts the new image, and checks /health.
+#
+# Repository secrets it needs (Settings > Secrets and variables > Actions):
+#   DOCKERHUB_USERNAME, DOCKERHUB_TOKEN   a Docker Hub access token, not your password
+#   SERVER_HOST                           the server's Elastic IP or name
+#   SERVER_SSH_KEY                        a private key that may log in as ubuntu on the server
+
+name: Test, build and deploy the crew
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt
+      - name: Run the evals (the gate)
+        run: python evals/run_evals.py --gate
+
+  build:
+    needs: evals                     # no build unless the evals passed
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: name
+        run: echo "image=${{ secrets.DOCKERHUB_USERNAME }}/crew:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          push: true
+          tags: ${{ steps.name.outputs.image }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production          # you can make GitHub wait for a person to approve this job
+    steps:
+      - uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ubuntu
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/crew
+            OLD=$(grep '^IMAGE=' .env | cut -d= -f2)
+            sed -i "s#^IMAGE=.*#IMAGE=${{ needs.build.outputs.image }}#" .env
+            docker compose pull
+            docker compose up -d
+            for i in $(seq 1 20); do
+              curl -fs localhost:8000/health && exit 0
+              sleep 3
+            done
+            echo "The new version isn't healthy. Going back to $OLD" >&2
+            docker compose logs --tail=50 api
+            sed -i "s#^IMAGE=.*#IMAGE=$OLD#" .env
+            docker compose up -d
+            exit 1

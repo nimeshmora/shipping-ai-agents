@@ -1,0 +1,40 @@
+# Chapter 8 test drive: the crew behind Nginx, on your laptop.
+#
+#   docker compose up -d --build
+#   python3 ../stream_times.py http://localhost:8080/chat/stream    # Nginx with the book's settings
+#
+#   PRETEND_DELAY=5 docker compose up -d api                         # a slow model: 5 seconds a word
+#   python3 ../stream_times.py http://localhost:8080/chat/stream    # the book's Nginx waits up to 300 s
+#   python3 ../stream_times.py http://localhost:8081/chat/stream    # this one gives up after 3 s
+#   docker compose down
+
+services:
+  api:
+    build: ../../crew
+    image: crew:1.0
+    environment:
+      CREW_API_KEYS: maya:pretend-key-maya
+      REDIS_URL: redis://redis:6379/0
+      PRETEND_DELAY: ${PRETEND_DELAY:-0.04}   # seconds between the writer's words
+
+  redis:
+    image: redis:8.10
+
+  # The crew's own Nginx settings, exactly as on the server. Only the address of the API changes.
+  nginx-good:
+    image: nginx:1.28
+    ports: ["8080:80"]
+    volumes:
+      - ../../crew/deploy/nginx/crew.conf:/etc/nginx/templates/crew.conf.template:ro
+    environment:
+      NGINX_ENVSUBST_FILTER: "^NOTHING$"   # don't touch the $ signs in the file
+    command: ["sh", "-c", "sed 's#127.0.0.1:8000#api:8000#' /etc/nginx/templates/crew.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
+    depends_on: [api]
+
+  # An Nginx that gives up if the crew is quiet for more than 3 seconds.
+  nginx-impatient:
+    image: nginx:1.28
+    ports: ["8081:80"]
+    volumes:
+      - ./impatient.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [api]

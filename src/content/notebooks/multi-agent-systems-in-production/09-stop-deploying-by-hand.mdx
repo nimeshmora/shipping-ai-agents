@@ -1,0 +1,272 @@
+---
+number: 9
+title: "Stop deploying by hand"
+kicker: "Chapter nine"
+subtitle: "Every push to main tests the crew, builds the image, puts it on the server and checks it's healthy. If it isn't, the old version comes back by itself."
+question: "How does a push to GitHub become a new version on the server?"
+part: "On your own server"
+quote: {"who": "kai", "text": "Write down every command you typed to deploy version 1.1, in order. Then a computer can type them for you."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+import TestDrive from '../../../components/TestDrive.astro';
+
+The crew has been on the server for a week. Maya has changed it twice. Each time she built the image on her laptop, pushed it, logged in to the server, changed `IMAGE` in `.env`, ran `docker compose up -d`, and checked `/health`.
+
+The second time, she built the image on her Mac and forgot `--platform linux/amd64`. The server couldn't run it, and the crew was down for twenty minutes while she worked out why.
+
+Her steps were right. But a person did them, and people make mistakes. They skip a step when they're busy, or do it a little differently each time. A computer does the same steps in the same way every time.
+
+## CI and CD
+
+**CI**, continuous integration, means every change is tested and built automatically, as soon as it's pushed. **CD**, continuous delivery or deployment, means a change that passes goes to the server automatically too. Together they're often called a **pipeline**.
+
+The crew's pipeline runs on **GitHub Actions**, which is built into GitHub. You describe it in a YAML file in `.github/workflows/`, and GitHub runs it on its own machines, called **runners**.
+
+<Sketch name="ma-ch09-1" caption={"Every push to main goes through the same steps. If the evals fail, nothing is built. If the new version isn't healthy, the old one comes back."} />
+
+## The workflow
+
+The file is `deploy/github/deploy.yml` in the crew's folder. To use it, copy the crew into a repository of your own, and put the file at `.github/workflows/deploy.yml`. It has three **jobs**. This is the first one:
+
+```yaml
+name: Test, build and deploy the crew
+
+on:
+  push:
+    branches: [main]          # run on every push to main
+  workflow_dispatch:          # and when you press "Run workflow" on GitHub
+
+permissions:
+  contents: read              # this workflow can read the code, and nothing else
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest    # a fresh Ubuntu machine from GitHub, every time
+    steps:
+      - uses: actions/checkout@v7          # get the code
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt
+      - name: Run the evals (the gate)
+        run: python evals/run_evals.py --gate
+```
+
+`uses:` runs an **action**, a ready-made step someone else wrote. `run:` runs a command. If any step fails, the job fails. The evals are a set of test questions for the crew. Chapter 15 explains them. In this chapter, you only need to know that `--gate` makes the command fail when the crew isn't good enough.
+
+The second job builds the image:
+
+```yaml
+  build:
+    needs: evals                     # don't even start unless the evals passed
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: name
+        run: echo "image=${{ secrets.DOCKERHUB_USERNAME }}/crew:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          push: true
+          tags: ${{ steps.name.outputs.image }}
+```
+
+`needs: evals` is the gate. A crew that fails its evals is never built, so it can't be deployed.
+
+The image's tag is `github.sha`, the id of the Git commit, such as `yourname/crew:3f9c2a1e...`. So you can always tell which code an image was built from. When something goes wrong, you know which commit to look at.
+
+GitHub's runners are x86 machines, the same kind as the server, so the `--platform` mistake can't happen any more.
+
+## Secrets
+
+`${{ secrets.DOCKERHUB_TOKEN }}` is a **repository secret**. You add it on GitHub under **Settings > Secrets and variables > Actions**. GitHub stores it encrypted, gives it to the workflow when it runs, and hides it in the logs. If a step prints it, the log shows `***` instead.
+
+The workflow needs four:
+
+| Secret | What it is |
+|---|---|
+| `DOCKERHUB_USERNAME` | Your Docker Hub user name. |
+| `DOCKERHUB_TOKEN` | A Docker Hub **access token** (Account settings > Personal access tokens). Not your password. |
+| `SERVER_HOST` | The server's Elastic IP, from Chapter 8. |
+| `SERVER_SSH_KEY` | A private key that may log in to the server. Make a new one just for this. |
+
+Make the deploy key on your laptop, and give the public half to the server:
+
+```bash
+ssh-keygen -t ed25519 -f crew-deploy -N "" -C "github deploy"     # two files: crew-deploy and crew-deploy.pub
+ssh-copy-id -i crew-deploy.pub -o IdentityFile=crew.pem ubuntu@203.0.113.10
+```
+
+Paste the contents of `crew-deploy` (the private half) into the `SERVER_SSH_KEY` secret, then delete the file from your laptop.
+
+## The deploy job
+
+```yaml
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production          # you can make GitHub wait for a person to approve this job
+    steps:
+      - uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ubuntu
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/crew
+            OLD=$(grep '^IMAGE=' .env | cut -d= -f2)                                 # remember the running version
+            sed -i "s#^IMAGE=.*#IMAGE=${{ needs.build.outputs.image }}#" .env        # switch to the new one
+            docker compose pull
+            docker compose up -d
+            for i in $(seq 1 20); do                                                  # up to a minute
+              curl -fs localhost:8000/health && exit 0                                # healthy: done
+              sleep 3
+            done
+            echo "The new version isn't healthy. Going back to $OLD" >&2
+            docker compose logs --tail=50 api
+            sed -i "s#^IMAGE=.*#IMAGE=$OLD#" .env                                     # switch back
+            docker compose up -d
+            exit 1                                                                    # and mark the run as failed
+```
+
+These are the same steps Maya did by hand. Only the end is new. `curl -f` fails when `/health` doesn't answer `200`. If it never does, the script puts the old image back, and the workflow fails, so GitHub tells you.
+
+<TestDrive>
+
+You can try the rollback without a server. The files are in `labs/ch09-rollback`. `compose.yaml` is the server's compose file from Chapter 8. `deploy.sh` is the deploy job's script. And `Dockerfile.broken` makes a version 1.1 that crashes when it starts, because someone typed `MAX_STEPS=eight`.
+
+Start version 1.0 (you need the `crew:1.0` image from Chapter 7):
+
+```bash
+cd examples/05-multi-agent-systems-in-production/labs/ch09-rollback
+cp env.example .env
+docker compose up -d
+docker build -t crew:1.1 -f Dockerfile.broken .
+./deploy.sh crew:1.1
+```
+
+```text
+ Container ch09-rollback-api-1  Started
+The new version isn't healthy. Going back to crew:1.0
+api-1  |     from crew.agents import VERSION, run_crew
+api-1  |   File "/app/crew/agents.py", line 20, in <module>
+api-1  |     MAX_STEPS = int(os.environ.get("MAX_STEPS", "8"))
+api-1  | ValueError: invalid literal for int() with base 10: 'eight'
+ Container ch09-rollback-api-1  Started
+```
+
+Wait a few seconds, and ask:
+
+```bash
+curl localhost:8000/health
+grep IMAGE .env
+```
+
+```text
+{"status":"ok","crew_version":"1.0","model":"pretend","checks":{"store":"ok (memory)","redis":"ok"}}
+IMAGE=crew:1.0
+```
+
+Version 1.0 is back, and the log shows why 1.1 failed. Run `docker compose down` when you're done.
+
+</TestDrive>
+
+
+<Think title="Brain power">
+
+While the new container starts, for a few seconds, neither version is answering. People using the crew at that moment get an error. How could you avoid that gap? (Think about running two copies.)
+
+</Think>
+
+<Careful title="Watch it!">
+
+In Chapter 8, the security group lets SSH in from **your** IP address only. GitHub's runners use many other addresses, and the addresses change. So this workflow can't log in until you open port 22 to more addresses. Then anyone on the internet can try to log in. Allowing keys only, with password logins switched off (the default on Ubuntu cloud images), makes this much safer. There is also a way to deploy with port 22 closed. It's in the Geek corner below.
+
+</Careful>
+
+<Geek>
+
+**Deploying without SSH.** AWS Systems Manager (SSM) can run commands on an EC2 machine through an agent that's already installed on Ubuntu's AWS images. Port 22 can then stay closed. The server's IAM role needs the `AmazonSSMManagedInstanceCore` policy.
+
+GitHub logs in to AWS without any stored keys, using **OIDC**. GitHub gives each run a short-lived signed token. AWS swaps the token for temporary credentials for a role. You set up that role so that it trusts your repository.
+
+```yaml
+permissions:
+  id-token: write          # let this run ask GitHub for an OIDC token
+  contents: read
+...
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/crew-github-deploy
+          aws-region: us-east-1
+      - run: |
+          aws ssm send-command --instance-ids i-0123456789abcdef0 \
+            --document-name AWS-RunShellScript \
+            --parameters 'commands=["cd /opt/crew && ..."]'
+```
+
+The role's trust policy says which repository and branch may use it, for example `repo:yourname/crew:ref:refs/heads/main`. GitHub's guide "Configuring OpenID Connect in Amazon Web Services" shows how to set it up.
+
+</Geek>
+
+## Asking a person first
+
+`environment: production` connects the deploy job to an **environment** on GitHub (**Settings > Environments**). There you can add **required reviewers**. Then the run stops before the deploy job, and waits until one of them presses Approve. The evals and the build run straight away. A person decides when the new version goes live. Many teams start like that, and remove the wait once they trust the pipeline.
+
+<FaceOff title={"Fireside chat: Maya and the pipeline"} left={"Maya"} right={"The pipeline"} lines={[["L", "I know the steps. I've done them ten times."], ["R", "I've done them ten times too. Exactly the same way each time."], ["L", "I can tell when something looks wrong."], ["R", "So can I, if you tell me what to check. /health and the evals are those checks."], ["L", "And when you're not sure?"], ["R", "I put the old version back and tell you. You decide what happens next."]]} />
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Do pull requests run this too?"}>
+
+Not this file. It only runs on pushes to `main`. Most teams add a second, smaller workflow that runs the evals and builds the image on every pull request, without deploying. Then a change is checked before it's merged.
+
+</QA>
+
+<QA q={"I use GitLab, not GitHub. Does this still apply?"}>
+
+Yes. GitLab CI uses a `.gitlab-ci.yml` file with jobs and stages, and secrets called CI/CD variables. The steps are the same: test, build, push, deploy, check, roll back.
+
+</QA>
+
+<QA q={"Why not always use the tag `main` or `latest`, and pull it?"}>
+
+Because each new image takes that name, and the old image loses it. Then you have no name to go back to. With the commit id as the tag, every version keeps its own name for as long as it's in the registry.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. The evals fail on a push. Which jobs run? Is anything deployed? <Blank />
+2. The deploy job says "The new version isn't healthy". What's running on the server now? Where do you look to find out why? <Blank />
+3. A teammate prints `${{ secrets.DOCKERHUB_TOKEN }}` in a step, to check it's set. What appears in the log? <Blank />
+4. Why can't the deploy job SSH to the server with the security group from Chapter 8? Give two ways to fix it. <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- With **CI/CD**, every push is tested, built and deployed automatically, in the same way every time.
+- A **GitHub Actions** workflow has **jobs** made of steps. `needs:` makes one job wait for another, which is how the evals gate the build.
+- Tag images with the **commit id**, so every version keeps its name and you can go back to it.
+- Keys go in **repository secrets**, never in the workflow file.
+- Check `/health` after every deploy, and **roll back** automatically if it fails.
+- An **environment** with required reviewers lets a person approve each deploy. **OIDC** and SSM let you deploy without stored AWS keys or an open SSH port.
+
+</Takeaways>

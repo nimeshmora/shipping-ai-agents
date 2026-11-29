@@ -1,0 +1,362 @@
+---
+number: 8
+title: "A server of your own"
+kicker: "Chapter eight"
+subtitle: "An EC2 machine on AWS, with a firewall, an address that doesn't change, keys kept in Secrets Manager, and Nginx with HTTPS."
+question: "How do you put the crew on a cloud server, with HTTPS?"
+part: "On your own server"
+quote: {"who": "kai", "text": "Here's an AWS account to practise in. Delete what you make when you're done."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+import TestDrive from '../../../components/TestDrive.astro';
+
+The crew runs in four containers on Maya's laptop. Now it goes on a real server, on Amazon's cloud, AWS. This chapter uses what you learned in the earlier chapters: Linux and systemd (2), ports and DNS (3), the API and its health check (4), Supabase (6), and the image on Docker Hub (7).
+
+You'll do it by hand this time, in the AWS console and over SSH, so you can see each part. Chapter 10 writes the same steps down as code.
+
+<Sketch name="ma-ch08-1" caption={"What you'll build in this chapter. Only ports 80 and 443 are open to the world. The crew itself listens on 127.0.0.1, behind Nginx."} />
+
+<Note>
+
+We checked the commands and settings in this chapter against the AWS, Ubuntu, Nginx and Certbot documentation in November 2026, and ran the Nginx settings in front of the crew on a laptop. We didn't run it in an AWS account while writing, so the AWS console screens are described, not shown. They change often. If a button has moved, the name of the setting usually hasn't.
+
+</Note>
+
+## What it costs
+
+| | Price (us-east-1, November 2026) | For a month |
+|---|---|---|
+| EC2 `t3.small` (2 vCPUs, 2 GiB of memory) | $0.0208 an hour | about $15 |
+| A public IPv4 address (the Elastic IP) | $0.005 an hour, in use or not | about $3.60 |
+| 20 GB disk (gp3) | | under $2 |
+| One secret in Secrets Manager | $0.40 a month, plus $0.05 for 10,000 reads | about $0.40 |
+
+New AWS accounts get up to $200 of credits on the Free plan, which lasts six months or until the credits are used. That's more than enough for this chapter.
+
+## Step 1: put the keys in Secrets Manager
+
+The crew needs `CREW_API_KEYS`, `DATABASE_URL` and the other settings from `.env`. You could copy `.env` to the server. But then the keys sit in a file, on a disk, and in your laptop's shell history and Downloads folder. **AWS Secrets Manager** keeps them encrypted, records every time something reads them, and lets you say exactly who may.
+
+Write the settings as JSON in a file, make the secret, and delete the file:
+
+```json
+{
+  "CREW_API_KEYS": "maya:<a long random key>,sam:<another one>",
+  "DATABASE_URL": "postgresql://postgres.<project>:<password>@<pooler host>:5432/postgres",
+  "MODEL": "pretend",
+  "RATE_LIMIT": "10/minute"
+}
+```
+
+```bash
+aws secretsmanager create-secret --name crew/production --secret-string file://crew-secret.json
+rm crew-secret.json
+```
+
+(This uses the **AWS CLI**, AWS's command-line tool, on your laptop. You can also make the secret in the console: Secrets Manager > Store a new secret > Other type of secret.)
+
+`DATABASE_URL` is the Supabase **pooler** string from Chapter 6. The direct one won't work from EC2, which uses IPv4.
+
+## Step 2: a role that may read one secret
+
+The server will need to read that secret. You don't give it AWS keys for that. You give it an **IAM role**: a set of permissions that a machine can take on, without any key stored on it. In the console, under IAM > Roles > Create role, choose **AWS service** and **EC2**, name it `crew-server`, and give it this permission (as an inline policy):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "secretsmanager:GetSecretValue",
+    "Resource": "arn:aws:secretsmanager:us-east-1:*:secret:crew/production-*"
+  }]
+}
+```
+
+It may read one secret, and do nothing else. (The `-*` at the end is there because AWS adds six random characters to every secret's name.) This is **least privilege**: give each thing only the permissions it needs.
+
+## Step 3: start the machine
+
+In the EC2 console, choose **Launch instance**:
+
+| Setting | Choose |
+|---|---|
+| Name | `crew` |
+| Image (AMI) | **Ubuntu Server 26.04 LTS**, 64-bit (x86), from Canonical |
+| Instance type | `t3.small` |
+| Key pair | Create one called `crew`, type ED25519. Your browser downloads `crew.pem`. |
+| Network settings, security group | Allow SSH from **My IP**. Allow HTTP and HTTPS from anywhere. |
+| Storage | 20 GiB, gp3 |
+| Advanced details, IAM instance profile | `crew-server` |
+| Advanced details, metadata version | **V2 only (token required)** |
+
+The **security group** is the firewall from Chapter 3. It sits outside the machine. It drops anything that isn't allowed, and sends no reply. That's why blocked requests time out, instead of being refused. Port 8000 isn't on the list, and doesn't need to be.
+
+<Careful title="Watch it!">
+
+`crew.pem` is the only key that can log in to the server. AWS doesn't keep a copy. Move it somewhere safe, and run `chmod 400 crew.pem` (Chapter 2): `ssh` refuses keys that other users can read.
+
+</Careful>
+
+## Step 4: an address that stays
+
+A new machine gets a public address that changes whenever it's stopped and started. An **Elastic IP** is an address that's yours until you give it back. In EC2 > Elastic IPs, choose **Allocate Elastic IP address**, then **Associate** it with the `crew` machine. This notebook uses `203.0.113.10` as an example. Yours will be different.
+
+Then, wherever your domain name is managed, add a DNS **A record**: `crew.wayfarer.example` → `203.0.113.10`. Certbot needs a real name in Step 8. Check it with `dig +short crew.wayfarer.example` (Chapter 3). New records can take a few minutes to show up.
+
+## Step 5: log in and install what the crew needs
+
+```bash
+ssh -i crew.pem ubuntu@203.0.113.10
+```
+
+You're on the server, at the same kind of prompt as in Chapter 2. Ubuntu 26.04 has everything the crew needs as its own packages:
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2 nginx awscli jq
+sudo usermod -aG docker ubuntu         # let the ubuntu user run docker without sudo
+exit                                   # log out and in again, so that takes effect
+```
+
+That installs Docker 29.1, Docker Compose 2.40, Nginx 1.28 and the AWS CLI. systemd starts Docker and Nginx, and starts them again whenever the machine starts.
+
+## Step 6: start the crew
+
+The server uses a smaller compose file, `deploy/server/compose.yaml`. It has no Postgres, because the database is Supabase, and no `build:`, because the image comes from Docker Hub:
+
+```yaml
+services:
+  api:
+    image: ${IMAGE}                   # from .env, such as yourname/crew:1.0
+    ports:
+      - "127.0.0.1:8000:8000"         # only this machine can reach the API. Nginx will.
+    env_file: .env
+    ...
+  worker:
+    image: ${IMAGE}
+    ...
+  redis:
+    image: redis:8.10
+    ...
+```
+
+`127.0.0.1:8000:8000` uses the idea from Chapter 3. Even if someone opened port 8000 in the security group by mistake, nothing would answer there from outside.
+
+Copy the file up from your laptop, then make `.env` on the server from the secret:
+
+```bash
+# on your laptop, in the crew folder (crew.conf is for Step 7)
+scp -i crew.pem deploy/server/compose.yaml deploy/nginx/crew.conf ubuntu@203.0.113.10:
+
+# on the server
+sudo mkdir -p /opt/crew && sudo chown ubuntu /opt/crew && mv compose.yaml /opt/crew/
+cd /opt/crew
+aws secretsmanager get-secret-value --region us-east-1 --secret-id crew/production \
+  --query SecretString --output text | jq -r 'to_entries[] | "\(.key)=\(.value)"' > .env
+echo "IMAGE=yourname/crew:1.0" >> .env
+chmod 600 .env
+docker compose up -d
+curl localhost:8000/health
+```
+
+The `aws` command worked without any keys on the server. It asked the machine's metadata service for the `crew-server` role's temporary credentials, and the role allowed it to read that one secret.
+
+`jq` turns the secret's JSON into `NAME=value` lines, one per setting. The result is the same `.env` you had on your laptop, readable only by `ubuntu`. If `/health` says `ok (postgres)` and `ok` for Redis, the crew is running on the server, connected to Supabase.
+
+## Step 7: Nginx in front
+
+**Nginx** is a web server. It's often put in front of other programs. Used this way, it's called a **reverse proxy**: it takes requests from the internet and passes them to the crew. Nginx handles HTTPS and refuses requests that are too big. The crew itself isn't on the internet at all.
+
+The crew's settings are in `deploy/nginx/crew.conf`:
+
+```nginx
+server {
+    listen 80;
+    server_name crew.example.com;                # change this to your own name
+    client_max_body_size 64k;                    # messages are small. Refuse anything bigger.
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;        # pass requests to the crew
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;   # who really sent it
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /chat/stream {                      # the streaming endpoint from Chapter 5
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_buffering off;                     # pass each event on at once
+        proxy_cache off;
+        proxy_read_timeout 300s;
+    }
+}
+```
+
+On the server, put your own name in it, turn it on, and turn off Nginx's welcome page:
+
+```bash
+cd ~
+sed -i 's/crew.example.com/crew.wayfarer.example/' crew.conf
+sudo cp crew.conf /etc/nginx/sites-available/crew
+sudo ln -s /etc/nginx/sites-available/crew /etc/nginx/sites-enabled/crew
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t                         # check the settings before using them
+sudo systemctl reload nginx
+```
+
+```text
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+```
+
+Now, from your laptop, `curl http://crew.wayfarer.example/health` reaches the crew, through the security group, Nginx and the `127.0.0.1` port.
+
+## The streaming settings, and what they're for
+
+Look again at the `/chat/stream` block. Two of its lines are about time and buffers.
+
+`proxy_read_timeout` is how long Nginx waits between two pieces of a reply before it gives up. The default is 60 seconds. With a real model, the writer can be quiet for a while between sentences. FastAPI sends a `: ping` line every 15 seconds when there's nothing else to send, which keeps the wait short. 300 seconds leaves a lot of extra time.
+
+`proxy_buffering off` tells Nginx to pass each piece on as soon as it arrives, instead of collecting it in its buffers first. You'll often read that without it, Nginx holds back the whole stream. We tried that, and with Nginx 1.28 it didn't: the events still arrived one by one, because FastAPI also sends a header, `X-Accel-Buffering: no`, and because Nginx passes on what it has when nothing more is coming. We keep the line anyway. It's the setting made for streaming, and it means the crew doesn't depend on a header that other apps don't send.
+
+`proxy_http_version 1.1` is needed because Nginx 1.28, the version Ubuntu 26.04 has, otherwise talks to the app with HTTP/1.0.
+
+<TestDrive>
+
+The files are in `labs/ch08-nginx`. They start the crew behind two copies of Nginx on your laptop: one with the crew's own `crew.conf`, on port 8080, and an impatient one with `proxy_read_timeout 3s`, on port 8081. `stream_times.py` prints when each event arrived.
+
+```bash
+cd examples/05-multi-agent-systems-in-production/labs/ch08-nginx
+docker compose up -d --build
+python3 ../stream_times.py http://localhost:8080/chat/stream
+```
+
+```text
+ 1.52s  event: start
+ 1.53s  event: step
+ 1.53s  event: tool
+ 1.59s  event: tool
+ 1.89s  event: text
+ 2.33s  event: text
+ 2.72s  event: text
+ 3.05s  event: text
+ 3.73s  event: text
+ 3.76s  event: done
+```
+
+Each event arrives on its own. Now make the model slow, five seconds for each word, so the writer is quiet for half a minute between sentences, and try the impatient Nginx:
+
+```bash
+PRETEND_DELAY=5 docker compose up -d api
+python3 ../stream_times.py http://localhost:8081/chat/stream
+docker compose logs nginx-impatient | grep "timed out"
+```
+
+```text
+ 0.19s  event: start
+ 0.20s  event: step
+ 0.20s  event: tool
+ 0.20s  event: tool
+nginx-impatient-1  | ... upstream timed out (110: Connection timed out) while reading upstream ...
+```
+
+The stream stops after the tools. There's no plan, no `done` event, and no error on the page. Only Nginx's log says what happened. The same slow crew through the crew's own Nginx, on port 8080:
+
+```text
+ 0.12s  event: start
+ 0.12s  event: step
+ 0.12s  event: tool
+ 0.12s  event: tool
+35.16s  event: text
+75.19s  event: text
+```
+
+The events are slow, but they still arrive. Press Ctrl+C when you've seen enough, and `docker compose down` to stop everything.
+
+</TestDrive>
+
+## Step 8: HTTPS
+
+**Certbot** gets a free certificate from **Let's Encrypt**, adds the HTTPS settings to Nginx, and renews the certificate before it runs out. Its makers recommend installing it as a **snap**, Ubuntu's other kind of package:
+
+```bash
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
+sudo certbot --nginx -d crew.wayfarer.example
+```
+
+Certbot asks for an email address and for you to agree to the terms. Then Let's Encrypt checks that you control the name, by asking for a file over port 80. That's why port 80 must be open. Certbot then adds `listen 443 ssl` and the certificate's paths to `/etc/nginx/sites-available/crew`, and makes port 80 redirect to HTTPS.
+
+```bash
+curl https://crew.wayfarer.example/health
+sudo certbot renew --dry-run          # check that renewing will work
+```
+
+Let's Encrypt certificates last 90 days today. This will get shorter: the default becomes 64 days from February 2027, and 45 days from February 2028. Certbot's snap installs a systemd timer that renews certificates for you, so the dates don't matter as long as renewing works. That's what `--dry-run` checks.
+
+<Careful title="Watch it!">
+
+When you've finished practising, delete what you made, or it keeps costing money: terminate the instance, **release** the Elastic IP (an address you keep but don't use is still charged), delete the security group, and delete the secret (Secrets Manager keeps it for at least 7 days before it's really gone). Chapter 10 does all of it with one command.
+
+</Careful>
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Uvicorn can do HTTPS by itself. Why add Nginx?"}>
+
+Nginx is made to take requests straight from the internet. It renews certificates through Certbot without restarting the crew, refuses huge or slow requests before they reach Python, and can serve more than one app on the same machine. And when you add a second copy of the crew, it can share requests between them.
+
+</QA>
+
+<QA q={"What happens if the server dies?"}>
+
+The conversations are safe in Supabase, and the keys in Secrets Manager. You'd start a new machine and do this chapter again. That takes a while by hand, which is why Chapter 10 writes the steps down as code.
+
+</QA>
+
+<QA q={"Why one big server, and not several small ones?"}>
+
+One is enough for 200 people using the crew now and then, and much simpler. When one isn't enough, you'll want a platform that adds servers for you. That's Chapter 11.
+
+</QA>
+
+<QA q={"Is t3.small big enough?"}>
+
+For the crew with the pretend model or a model API, yes: the agents mostly wait for the model, and that uses almost no CPU. 2 GiB of memory fits the API, two worker processes and Redis. Watch the numbers (Chapter 14), and change the instance type if they say so.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. From your laptop, `curl http://203.0.113.10:8000/health` times out. Is something broken? <Blank />
+2. `aws secretsmanager get-secret-value` on the server says `AccessDeniedException`. Name two things to check. <Blank />
+3. Through the server, long trip plans stop halfway, with no error. Short ones are fine. Which Nginx setting do you look at, and where do you find the proof? <Blank />
+4. `sudo certbot --nginx -d crew.wayfarer.example` fails to check the name. Give two possible reasons. <Blank />
+5. Which of these cost money while the machine is stopped: the instance, the Elastic IP, the disk? <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- An **EC2** machine runs Ubuntu 26.04. A **security group** lets in SSH from your address, and HTTP and HTTPS from everyone. Nothing else.
+- An **Elastic IP** keeps the address the same. A DNS **A record** points your name at it.
+- Keys live in **Secrets Manager**. An **IAM role** lets the server read that one secret, with no keys stored on it.
+- The crew listens on `127.0.0.1:8000`. **Nginx** is the only way in, as a **reverse proxy**.
+- For streaming, give Nginx a long enough `proxy_read_timeout`, turn buffering off, and use `proxy_http_version 1.1`. A stream that's cut just stops, and only Nginx's log says why.
+- **Certbot** gets free Let's Encrypt certificates and renews them. Test renewing with `--dry-run`.
+- Delete everything after practising. A public IPv4 address costs money even when nothing uses it.
+
+</Takeaways>

@@ -1,0 +1,252 @@
+---
+number: 4
+title: "Giving the crew an API"
+kicker: "Chapter four"
+subtitle: "The sales team won't type commands into a terminal. Their web page needs a way to ask the crew questions, and to know who is asking."
+question: "How do other programs talk to the crew?"
+part: "Serve it"
+quote: {"who": "sam", "text": "The web team needs a URL they can call. But only our own people should be able to call it."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+Wayfarer's web team is building a page for the sales team, with a box to type a trip request into. When someone presses Send, the page has to pass the question to the crew and show the answer.
+
+`python run.py` can't do that. The page needs an **API**: a way for one program to ask another program to do something, over HTTP, with the requests and replies in an agreed layout. You saw HTTP requests and replies in Chapter 3. An API is a set of them, written down.
+
+The crew's API is in `app.py`. It's built with **FastAPI**, a popular Python library for writing APIs, and run by **Uvicorn**, the program that listens on a port and passes requests to FastAPI.
+
+## Start the API
+
+On your laptop, in the `crew` folder, with the `.venv` from Chapter 1 active:
+
+```bash
+export CREW_API_KEYS="maya:pretend-key-maya,sam:pretend-key-sam"
+uvicorn app:app --port 8000
+```
+
+```text
+INFO:     Started server process [18271]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+```
+
+`app:app` means "in the file `app.py`, use the thing called `app`". Leave this terminal running, and open a second one for the commands below.
+
+Open [http://localhost:8000/docs](http://localhost:8000/docs) in your browser. FastAPI writes this page for you, from the code. It lists every **endpoint** (each path and method the API answers), what to send, and what comes back. If you send this link to the web team, they have most of what they need.
+
+## Ask the crew
+
+```bash
+curl -X POST localhost:8000/chat \
+  -H "X-API-Key: pretend-key-maya" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Plan 3 days in Lisbon"}'
+```
+
+```json
+{"conversation_id":"d713a815-58ba-45cd-8597-e9fa14d80a00","plan":"Here is your 3-day trip to Lisbon. Fly with TP1351 from London for 89 euros. Stay at Casa do Rio for 95 euros a night. Day 1: walk the old town. Day 2: a museum in the morning, the river at sunset. Day 3: a slow morning, and a day trip.","crew_version":"1.0","model":"pretend","steps":3,"tokens_in":745,"tokens_out":146,"cost_usd":0.0059,"seconds":2.13,"stopped":null,"needs_approval":null}
+```
+
+Look at the parts of the curl command:
+
+| Part | What it does |
+|---|---|
+| `-X POST` | The method. `POST` means "here is some data, do something with it". |
+| `localhost:8000/chat` | Which endpoint. |
+| `-H "X-API-Key: ..."` | A header with the API key. It says who is asking. |
+| `-H "Content-Type: application/json"` | A header that says the body is JSON. |
+| `-d '{"message": ...}'` | The body: the question, as JSON. |
+
+The reply is JSON too. The web page only needs `plan`, but the other parts are useful too. You'll use `cost_usd` and `steps` in Chapters 13 and 14, and `conversation_id` in Chapter 6.
+
+This is the endpoint in `app.py`:
+
+```python
+class Question(BaseModel):                      # what a request to /chat must look like
+    message: str = Field(min_length=1, max_length=4000)
+    conversation_id: str | None = None          # optional
+
+@app.post("/chat")                              # POST requests to /chat come here
+@limiter.limit(RATE_LIMIT)                      # Chapter 12
+def chat(request: Request, q: Question, user: str = Depends(caller)):
+    cid, history = open_conversation(q, user)
+    done = None
+    for event in run_crew(q.message, history):  # the same crew as run.py
+        if event["type"] == "done":
+            done = event
+    save_turn(cid, user, q.message, done)
+    return {"conversation_id": cid, **done}     # FastAPI turns this into JSON
+```
+
+The crew itself didn't change. `run_crew` is the same function that `run.py` calls. The API is only a new way to call it.
+
+## Checking what comes in
+
+`Question` is a **Pydantic model**: a description of what a valid request looks like. FastAPI checks every request against it before your code runs. Send an empty message:
+
+```bash
+curl -X POST localhost:8000/chat -H "X-API-Key: pretend-key-maya" \
+  -H "Content-Type: application/json" -d '{"message": ""}'
+```
+
+```json
+{"detail":[{"type":"string_too_short","loc":["body","message"],"msg":"String should have at least 1 character","input":"","ctx":{"min_length":1}}]}
+```
+
+Or spell `message` wrong:
+
+```bash
+curl -X POST localhost:8000/chat -H "X-API-Key: pretend-key-maya" \
+  -H "Content-Type: application/json" -d '{"mesage": "Plan 3 days in Lisbon"}'
+```
+
+```json
+{"detail":[{"type":"missing","loc":["body","message"],"msg":"Field required","input":{"mesage":"Plan 3 days in Lisbon"}}]}
+```
+
+Both come back with status `422`, which means "I understood the request, but the data in it is wrong". The crew never ran, so no model calls were paid for.
+
+<Think title="Brain power">
+
+`max_length=4000` stops very long messages before any agent sees them. Why might someone send a 200,000-character message to the crew? Think about money as well as attacks.
+
+</Think>
+
+## Who is asking?
+
+Without a key:
+
+```bash
+curl -i -X POST localhost:8000/chat -H "Content-Type: application/json" \
+  -d '{"message": "Plan 3 days in Lisbon"}'
+```
+
+```text
+HTTP/1.1 401 Unauthorized
+...
+{"detail":"Missing or wrong API key. Send it in the X-API-Key header."}
+```
+
+`401` means "I don't know who you are". The check is in `caller()`:
+
+```python
+def caller(key: str | None = Depends(key_header)):        # reads the X-API-Key header
+    for known, name in API_KEYS.items():                   # from CREW_API_KEYS
+        if key and secrets.compare_digest(key, known):
+            return name                                    # "maya" or "sam"
+    raise HTTPException(status_code=401, detail="Missing or wrong API key. ...")
+```
+
+`CREW_API_KEYS` holds pairs of a name and a key. A request with Maya's key is from `maya`. That name follows the request into the crew, and Chapter 6 uses it to keep Maya's conversations away from Sam.
+
+`Depends(caller)` in the `/chat` line means "run `caller` first, and give its answer to `chat` as `user`". Every endpoint that needs a key has it. `/health` doesn't.
+
+<Careful title="Watch it!">
+
+Treat API keys like passwords. Keep them out of code, out of Git, out of chat messages, and out of URLs (web servers write URLs into their logs). `pretend-key-maya` is fine for your laptop. For real keys, make long random ones, such as the output of `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`, and keep them in a secret store. Chapter 8 shows how.
+
+</Careful>
+
+<Geek>
+
+Why `secrets.compare_digest(key, known)` and not `key == known`? `==` stops at the first character that's different, so a wrong key that starts right takes a tiny bit longer to reject. Someone sending millions of guesses could measure that and find the key one character at a time. `compare_digest` takes the same time however much of the key is right.
+
+</Geek>
+
+## A page that says "I'm fine"
+
+```bash
+curl localhost:8000/health
+```
+
+```json
+{"status":"ok","crew_version":"1.0","model":"pretend","checks":{"store":"ok (memory)"}}
+```
+
+A **health check** endpoint answers one question: can this copy of the crew do its work right now? It checks the things the crew needs. Right now that's only where it keeps conversations. In later chapters it also checks the database and Redis, and answers `503` if one of them is down.
+
+You'll use it many times in this notebook. Docker uses it to mark a container healthy (Chapter 7). The deploy script uses it to decide whether a new version worked or must be rolled back (Chapter 9). Cloud platforms use it to decide whether to send users to a copy (Chapter 11).
+
+<FaceOff title={"Fireside chat: /chat and /health"} left={"/chat"} right={"/health"} lines={[["L", "I do the real work. I run three agents and their tools, and I write a whole trip plan."], ["R", "I answer in a few milliseconds and cost nothing."], ["L", "Nobody wants to know you're fine. They want trips."], ["R", "The deploy script asks me before it lets anybody near you. If I say 503, the new version goes back."], ["L", "So you protect me."], ["R", "On a bad day, I protect the users from you."]]} />
+
+## Pin your versions
+
+Look at `requirements.txt`:
+
+```text
+fastapi==0.163.1
+uvicorn[standard]==0.54.0
+pydantic==2.14.3
+...
+```
+
+`==` means exactly this version. Without it, `pip install` gets whatever is newest that day, and the server you set up next month may get a different FastAPI from the one you tested with. If that breaks something, the cause isn't in your own code, so it's very hard to find. Pin every version, and only change a version when you mean to.
+
+## How long does a request take?
+
+Time a request:
+
+```bash
+time curl -s -o /dev/null -X POST localhost:8000/chat -H "X-API-Key: pretend-key-maya" \
+  -H "Content-Type: application/json" -d '{"message": "Plan 7 days in Tokyo"}'
+```
+
+```text
+real	0m2.19s
+```
+
+Two seconds, with the pretend model. With a real model, three agents and several tool steps, it's often 20 to 60 seconds. For all that time, the person looking at the web page sees nothing. Chapter 5 fixes this.
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Why is the key in a header, and not in the JSON body?"}>
+
+The key says who sent the request. It isn't part of the question. Headers are read before the body, so the API can refuse a request without reading the body at all. Every endpoint can use the same header.
+
+</QA>
+
+<QA q={"Is one API key per person how real apps do it?"}>
+
+It's how many programs talk to each other. For people logging in through a web page, the page usually uses a login service, which gives each person a short-lived token instead. It works in the same way. Every request says who it's from, and the API checks this before it does any work.
+
+</QA>
+
+<QA q={"What does `--reload` do? I've seen it in tutorials."}>
+
+`uvicorn app:app --reload` restarts the API every time you save a file. That's useful on your laptop. Don't use it on a server. It watches the files and uses more memory. And on a server, the code should only change when you deploy.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+What status code does each of these get?
+
+1. A request to `/chat` with Sam's key and `{"message": "Plan 2 days in Rome"}`. <Blank />
+2. A request to `/chat` with the key `guess`. <Blank />
+3. A request to `/chat` with Maya's key and the body `{"message": 42}`. <Blank />
+4. A request to `/health` with no key. <Blank />
+5. A request to `/plan`, with Maya's key. <Blank />
+
+<Hand>
+
+Try them, then check the answers at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- An **API** lets programs ask the crew questions over HTTP. The crew's is built with **FastAPI** and run by **Uvicorn**.
+- `/docs` describes every **endpoint**, made from the code.
+- **Pydantic** models check every request before your code runs. Bad data gets `422`, and the crew doesn't run.
+- Every request that costs money needs an **API key**. No key or a wrong key gets `401`.
+- `/health` says whether this copy of the crew can work. Docker, deploy scripts and cloud platforms all use it.
+- Pin every library version in `requirements.txt`.
+
+</Takeaways>

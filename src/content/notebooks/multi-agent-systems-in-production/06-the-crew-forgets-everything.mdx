@@ -1,0 +1,271 @@
+---
+number: 6
+title: "The crew forgets everything"
+kicker: "Chapter six"
+subtitle: "Conversations go in a database, outside the crew, so that every copy of the API and every worker sees the same ones, and a restart loses nothing."
+question: "Where do conversations live when the server restarts?"
+part: "Serve it"
+quote: {"who": "sam", "text": "I asked about Oslo this morning. Now the crew says it's never heard of me."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+
+Sam planned a trip to Oslo in the morning. At lunch, Maya restarted the API to change a setting. In the afternoon, Sam sent "Actually make it 4 days", with the same `conversation_id`, and got this:
+
+```json
+{"detail":"No conversation with that id."}
+```
+
+At the end of Chapter 5 the worker had the same problem: it couldn't find a conversation that the API had just made.
+
+Both problems have the same cause. Conversations are kept in the memory of the process that made them. Memory goes when the process stops, and other processes can't see it.
+
+## Keep the state outside
+
+Anything the crew must remember, like conversations and approvals, is called **state**. To fix both problems, **keep state outside the processes**, in a place they all share. Then the API and the worker always see the same conversations. It doesn't matter if they stop, start again, crash, or run as five copies.
+
+<Sketch name="ma-ch06-1" caption={"Before: every process keeps its own conversations, and loses them when it stops. After: they all read and write one database."} />
+
+A process that keeps no state of its own is called **stateless**. Stateless processes are easy to run. You can restart them, replace them and add more of them at any time. You'll do each of these in later chapters.
+
+The shared place for the crew is **Postgres**, a popular open-source database. In production, the crew uses Postgres on **Supabase**, a service that runs Postgres for you and adds some other features. On your laptop, you use a Postgres container instead. Supabase is also Postgres, so the crew works the same way with both.
+
+## The tables
+
+`sql/schema.sql` makes three tables:
+
+```sql
+create table if not exists conversations (
+  id         uuid primary key default gen_random_uuid(),   -- a long random id
+  user_id    text not null,                                -- who owns it: "maya", "sam"
+  created_at timestamptz not null default now()
+);
+
+create table if not exists messages (
+  id              bigint generated always as identity primary key,   -- 1, 2, 3... in order
+  conversation_id uuid not null references conversations (id) on delete cascade,
+  role            text not null check (role in ('user', 'assistant')),
+  content         text not null,
+  created_at      timestamptz not null default now()
+);
+
+create table if not exists approvals ( ... );                -- Chapter 13
+```
+
+There is one row in `conversations` for each conversation, and one row in `messages` for each thing said in it. `references conversations (id)` means a message must belong to a conversation that exists. `on delete cascade` means that deleting a conversation deletes its messages too.
+
+## Try it on your laptop
+
+Start Postgres in a container, and make the tables:
+
+```bash
+docker run -d --name crew-db -p 5432:5432 \
+  -e POSTGRES_USER=crew -e POSTGRES_PASSWORD=crew-password -e POSTGRES_DB=crew \
+  pgvector/pgvector:0.8.7-pg18
+
+export DATABASE_URL=postgresql://crew:crew-password@localhost:5432/crew
+psql "$DATABASE_URL" -f sql/schema.sql
+```
+
+```text
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+```
+
+(If you don't have `psql`, run `docker exec -i crew-db psql -U crew < sql/schema.sql` instead.)
+
+`DATABASE_URL` holds everything needed to connect, in one line:
+
+```text
+postgresql://crew:crew-password@localhost:5432/crew
+             user  password      address   port database
+```
+
+Restart the API and the worker with `DATABASE_URL` set (keep `CREW_API_KEYS` and `REDIS_URL` from before). Check the health page:
+
+```bash
+curl localhost:8000/health
+```
+
+```json
+{"status":"ok","crew_version":"1.0","model":"pretend","checks":{"store":"ok (postgres)","redis":"ok"}}
+```
+
+The store says `ok (postgres)`. Now try the job from Chapter 5 again:
+
+```bash
+curl -X POST localhost:8000/jobs -H "X-API-Key: pretend-key-maya" \
+  -H "Content-Type: application/json" -d '{"message": "Plan 2 days in Oslo"}'
+curl localhost:8000/jobs/688517df-1179-495a-9cc2-e6fb680342ce -H "X-API-Key: pretend-key-maya"
+```
+
+```json
+{"job_id":"688517df-1179-495a-9cc2-e6fb680342ce","conversation_id":"942ebc59-633b-42c6-aa04-839ba91f030b","check":"/jobs/688517df-1179-495a-9cc2-e6fb680342ce"}
+{"state":"SUCCESS","plan":"Here is your 2-day trip to Oslo. Fly with SK806 from London for 112 euros. Stay at Fjord Rooms for 140 euros a night. ...","conversation_id":"942ebc59-633b-42c6-aa04-839ba91f030b", ...}
+```
+
+The worker found the conversation, because it's in the database now. Continue the conversation through `/chat`, then **restart the API**, and continue it again:
+
+```bash
+curl -X POST localhost:8000/chat -H "X-API-Key: pretend-key-maya" -H "Content-Type: application/json" \
+  -d '{"message": "Actually make it 4 days", "conversation_id": "942ebc59-633b-42c6-aa04-839ba91f030b"}'
+# stop the API with Ctrl+C, and start it again
+curl -X POST localhost:8000/chat -H "X-API-Key: pretend-key-maya" -H "Content-Type: application/json" \
+  -d '{"message": "And what about 6 days?", "conversation_id": "942ebc59-633b-42c6-aa04-839ba91f030b"}'
+```
+
+```text
+"plan":"Here is your 4-day trip to Oslo. Fly with SK806 ... Days 3 to 4: slow mornings, and one day trip."
+"plan":"Here is your 6-day trip to Oslo. Fly with SK806 ... Days 3 to 6: slow mornings, and one day trip."
+```
+
+"And what about 6 days?" doesn't say Oslo. Botley found Oslo in the earlier messages. Those messages came from the database, after a restart. Look at what's stored:
+
+```bash
+psql "$DATABASE_URL" -c "select c.user_id, m.role, left(m.content, 45) as content
+  from messages m join conversations c on c.id = m.conversation_id order by m.id;"
+```
+
+```text
+ user_id |   role    |                    content
+---------+-----------+-----------------------------------------------
+ maya    | user      | Plan 2 days in Oslo
+ maya    | assistant | Here is your 2-day trip to Oslo. Fly with SK8
+ maya    | user      | Actually make it 4 days
+ maya    | assistant | Here is your 4-day trip to Oslo. Fly with SK8
+ maya    | user      | And what about 6 days?
+ maya    | assistant | Here is your 6-day trip to Oslo. Fly with SK8
+(6 rows)
+```
+
+## Maya's conversations are Maya's
+
+What if Sam sends Maya's `conversation_id`?
+
+```bash
+curl -X POST localhost:8000/chat -H "X-API-Key: pretend-key-sam" -H "Content-Type: application/json" \
+  -d '{"message": "What did Maya plan?", "conversation_id": "942ebc59-633b-42c6-aa04-839ba91f030b"}'
+```
+
+```json
+{"detail":"No conversation with that id."}
+```
+
+The check is in `crew/store.py`:
+
+```python
+def history(self, cid, user):
+    with self.connect() as conn:
+        # The user_id check means Maya can't read Sam's conversation, even if she guesses its id.
+        if not conn.execute("select 1 from conversations where id = %s and user_id = %s",
+                            (cid, user)).fetchone():
+            return None
+        ...
+```
+
+It looks for a conversation with this id **and** this owner. Sam gets the same answer as for an id that doesn't exist. So he can't tell whether the conversation exists or not.
+
+<Careful title="Watch it!">
+
+See the `%s` in the SQL? The values go in separately, as `(cid, user)`. Never build SQL by gluing text together, as in `f"... where id = '{cid}'"`. Someone could send an id like `x' or '1'='1`, and the database would run their SQL. This is called **SQL injection**, and it's still one of the most common attacks on web apps. psycopg, the library the crew uses, keeps the values apart when you use `%s`.
+
+</Careful>
+
+## Moving to Supabase
+
+On a real server, you don't want to look after the database yourself. That means backups, updates, and disks that fill up. Supabase does this for you. Its free plan gives you two projects with a 500 MB database each. That is more than the crew needs.
+
+1. Make a project at [supabase.com](https://supabase.com). Choose a region close to where your server will be, and save the database password it asks for.
+2. In the project's **SQL Editor**, paste in `sql/schema.sql` and run it. Then do the same with `sql/supabase-rls.sql` (more about that below).
+3. Press **Connect** at the top of the project. It shows a few connection strings. Copy the one for the **pooler**, and put your password in it. That's your `DATABASE_URL`.
+
+<Careful title="Watch it!">
+
+Supabase shows a **direct connection** string first, to `db.<your-project>.supabase.co` on port 5432. That address only works over **IPv6**, unless you pay for an IPv4 add-on. Many servers and networks, including a default AWS EC2 setup, only have IPv4, and then the connection fails. Use the **pooler** (Supavisor) instead. It works over IPv4, on port 5432 in "session" mode or 6543 in "transaction" mode.
+
+</Careful>
+
+The crew opens a new connection for each piece of work, and the **pooler** shares a small number of real database connections between many short ones like these. In transaction mode, each connection can't keep **prepared statements** (queries the database has saved for reuse), so the crew turns them off:
+
+```python
+psycopg.connect(DATABASE_URL, autocommit=True, prepare_threshold=None, connect_timeout=5)
+```
+
+## Locking the tables
+
+Supabase does more than run Postgres. It can also let web pages read your tables directly through its **Data API**, using a public key called the **anon key**. Some apps need this. But if you didn't plan for it, it's a problem. Without protection, anyone with the anon key could read every conversation.
+
+The protection is **Row Level Security (RLS)**: rules, inside the database, about which rows each user may see. `sql/supabase-rls.sql` turns it on for the crew's tables:
+
+```sql
+alter table conversations enable row level security;
+alter table messages      enable row level security;
+alter table approvals     enable row level security;
+```
+
+RLS on, with no rules (called **policies**), means the Data API returns no rows from these tables to anyone. The crew's server isn't affected: it connects as the database's owner, through the pooler, and the owner isn't limited by RLS. Only the crew reads these tables, so this is what you want.
+
+<Think title="Brain power">
+
+One day the web team wants the page to read a user's old conversations straight from Supabase, without going through the crew. What would they need to add? Look at the end of `supabase-rls.sql` for a hint.
+
+</Think>
+
+<Note>
+
+Supabase also has **pgvector**, a Postgres extension that stores **vectors**: lists of numbers that describe what a piece of text means. With them, an agent can find old notes by meaning, which is how long-term memory usually works. The crew doesn't use it yet. [Notebook #1, Chapter 9](../../shipping-ai-agents/09-how-agents-remember/) explains how agent memory works.
+
+</Note>
+
+<FaceOff title={"Fireside chat: Redis and Postgres"} left={"Redis"} right={"Postgres"} lines={[["L", "I'm faster than you. I keep everything in memory."], ["R", "And if your machine restarts?"], ["L", "I can save to disk. But I'm best at things that don't matter for long. Jobs waiting for a worker, a count of requests per minute."], ["R", "I keep what matters for months. Conversations, approvals, who owns what. With rules, checks and backups."], ["L", "So we're not rivals."], ["R", "No. The crew needs both of us."]]} />
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Why not keep conversations in Redis? It's already running."}>
+
+You could, but Postgres is better for things you can't lose. It writes every change to disk before it says "done", it checks rules like "every message belongs to a conversation", and Supabase backs it up for you. Redis is built for speed, and for data you can afford to lose or rebuild.
+
+</QA>
+
+<QA q={"Is Supabase's free plan enough for production?"}>
+
+For a small team, the size is usually fine. But free projects are paused after about a week with no activity, and you have to go to the dashboard and start them again. For something people rely on, use a paid plan, which doesn't pause and keeps daily backups.
+
+</QA>
+
+<QA q={"What is the service_role key on the Supabase page?"}>
+
+It's a key for the Data API that ignores Row Level Security completely. The crew doesn't need it, because it connects to Postgres directly. If you ever use it, treat it like the database password: never in a web page, never in Git.
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+1. Why did the worker in Chapter 5 fail, and why does it work now? <Blank />
+2. The API on a cloud server can't connect to Supabase. `DATABASE_URL` uses `db.abcd.supabase.co:5432`. What's the likely problem, and the fix? <Blank />
+3. What does `alter table messages enable row level security` with no policies do to the crew? And to someone using the anon key? <Blank />
+4. Rewrite this safely: `conn.execute(f"select * from conversations where user_id = '{user}'")` <Blank />
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- A process's memory belongs to that process, and it's lost when the process stops. Keep **state** in a shared database, so the API and workers can be **stateless**.
+- The crew uses **Postgres**: a container on your laptop, **Supabase** in production. `DATABASE_URL` says where it is.
+- Check the owner on every read: Sam gets "no such conversation" for Maya's.
+- Pass values to SQL separately (`%s`), never by gluing text, to stop **SQL injection**.
+- On Supabase, connect through the **pooler** (IPv4), not the direct connection (IPv6 only).
+- Turn on **Row Level Security** for every table, so the public Data API can't read them.
+
+</Takeaways>

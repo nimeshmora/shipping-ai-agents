@@ -1,0 +1,189 @@
+---
+number: 16
+title: "Ready for launch?"
+kicker: "Chapter sixteen"
+subtitle: "Before customers use the crew, Kai and Maya go through it one part at a time. For each part, they ask how they know it works."
+question: "How do you know the crew is ready for real users?"
+part: "Watch it run"
+quote: {"who": "kai", "text": "For every part, I want to know how we'd find out it's broken, and what we'd do."}
+lastChecked: "2026-11-15"
+---
+
+import { Sketch, Sticky, Columns, Careful, Think, YourTurn, Takeaways, Geek, NoSillyQuestions, QA, FaceOff, Blank, Note, Hand } from '../../../components/index.ts';
+import TestDrive from '../../../components/TestDrive.astro';
+
+The customer crew goes live in two weeks. Kai booked an hour with Maya for a **production readiness review**. In this meeting, you go through the whole system, one part at a time, before real users arrive.
+
+Maya can't pass or fail the review. Kai has a list of questions. For each one, the answer is either "here's how" or "we don't know yet". Each "don't know yet" becomes work for the next two weeks.
+
+<Sketch name="ma-ch16-1" caption={"Kai's list. Seven of the eight questions have an answer. The last one is about people, and code can't answer it."} />
+
+## Kai's questions
+
+<YourTurn title="Sharpen your pencil">
+
+Before you read Maya's answers, try to answer the questions yourself. For each question, write down how the crew answers it, and which chapter it came from.
+
+</YourTurn>
+
+| Question | Maya's answer | Chapter |
+|---|---|---|
+| Who can call the crew? | Only requests with an API key. Each key has a name, so we know whose each request is. | 4 |
+| What if someone sends rubbish? | Pydantic refuses it with `422` before any agent runs. Messages over 4,000 characters are refused. | 4 |
+| How do people see progress? | The stream sends each step as it happens. Long jobs go through the queue. | 5 |
+| Where do conversations live? | In Supabase. The API and the workers don't store anything themselves. | 6 |
+| Can one user read another's? | No. Every read checks the owner, and RLS is on for every table. | 6 |
+| Is what we test what we run? | Yes. The pipeline builds one image, once, and tags it with the commit. The versions inside are pinned. | 7, 9 |
+| Where are the keys? | In Secrets Manager. The server reads them using its role. They're not in Git, in images or in the pipeline file. | 8 |
+| What can reach the server? | Ports 80 and 443 from anywhere, and SSH from one address. The crew can only be reached through Nginx. | 3, 8 |
+| How does a change go live? | We push to main. The pipeline runs the evals, builds, deploys and checks health. If the health check fails, it rolls back. | 9 |
+| Could we rebuild the server? | Yes, with Terraform and Ansible, in about ten minutes. | 10 |
+| What if customers come in waves? | The customer crew runs on a managed platform that adds and removes copies. | 11 |
+| What stops attacks? | Checks on the input, checks on each sentence of the output, a rate limit for each key, and no secrets in prompts. | 12 |
+| What stops a runaway crew? | Limits on steps, money and time, checked before every step. | 13 |
+| What stops it spending real money by mistake? | Bookings wait for a person, and each approval works only once. | 13 |
+| How would we know it's slow, broken or expensive? | One JSON log line for each request, with metrics and alarms made from it. And a trace of every request in Langfuse. | 14 |
+| How do we know a change is better? | The evals run as a gate in the pipeline. | 15 |
+
+All sixteen questions had answers. Then Kai asked three more.
+
+## The questions with no answer yet
+
+**"Who gets the call at 2 in the morning?"** Nobody had decided. If an alarm goes to an email that nobody reads, nobody will act on it. They agreed on a rota for the first month: Kai and Maya take a week each. They also made a channel where every alarm goes.
+
+**"What does that person do when it happens?"** They wrote a **runbook**. It has a short page for each kind of problem, with the first commands to run. For example:
+
+<Sticky>
+
+**The crew is down (health check failing)**<br />
+1. `curl https://crew.wayfarer.example/health`: which check fails, store or redis?<br />
+2. On the server: `docker compose ps` and `docker compose logs --tail=100 api`.<br />
+3. Was there a deploy in the last hour? Run the previous image (its tag is in the pipeline's log).<br />
+4. Is Supabase failing? Check its status page. If it is, there's nothing to fix on our side.<br />
+5. Write down what happened, for the review afterwards.
+
+</Sticky>
+
+**"Have we seen it fail?"** Every answer in the table says what should happen. But they hadn't seen most of it really happen. So they ran a **game day**. For an hour, they broke things on purpose on the test server, and watched what the crew did.
+
+<TestDrive title="Test drive: game day">
+
+You can run the same game day on your laptop, with the crew from Chapter 7 (`docker compose up -d` in the `crew` folder). Stop one part at a time. Then call `/health`, send the crew a message, and see what each one says.
+
+```bash
+docker compose stop redis
+curl -s localhost:8000/health
+curl -s -X POST localhost:8000/chat -H "X-API-Key: pretend-key-maya" \
+  -H "Content-Type: application/json" -d '{"message": "Plan me a holiday"}'
+```
+
+The first time Maya and Kai did this, they got:
+
+```text
+{"status":"failing","crew_version":"1.0","model":"pretend","checks":{"store":"ok (postgres)","redis":"failed: ConnectionError"}}
+Internal Server Error
+```
+
+The health check was right. But the chat failed too, and a chat doesn't use the job queue. The reason was the rate limit from Chapter 12, which keeps its counts in Redis. With Redis gone, the rate limiter failed, so **every** request failed. Nobody had thought of this. They found it with one command.
+
+They changed two things in `app.py`. First, while Redis is down, the rate limiter keeps its counts in each copy's own memory:
+
+```python
+limiter = Limiter(key_func=key_for_limits, storage_uri=REDIS_URL or "memory://",
+                  in_memory_fallback_enabled=True)
+```
+
+Second, `/jobs` now says clearly that the queue is down, and doesn't crash. Here is the same test again:
+
+```text
+{"status":"failing","crew_version":"1.0","model":"pretend","checks":{"store":"ok (postgres)","redis":"failed: ConnectionError"}}
+{"detail":"The job queue isn't available. Try again soon."}
+{"conversation_id":"feb55d66-...","plan":"Where would you like to go?", ...}
+```
+
+Health still says failing, which is true. But chats work now, and jobs fail with a polite `503`. Start Redis again with `docker compose start redis`. Within a few seconds, `/health` says `ok` again. You don't have to do anything else.
+
+Then they stopped the database:
+
+```bash
+docker compose stop postgres
+curl -s localhost:8000/health
+```
+
+```text
+{"status":"failing","crew_version":"1.0","model":"pretend","checks":{"store":"failed: OperationalError","redis":"ok"}}
+```
+
+Chats fail with `500` now. They expected that, because the crew can't keep conversations without its database. But a customer shouldn't have to read "Internal Server Error", so this went on the list too. Run `docker compose start postgres`, and everything is `ok` again.
+
+</TestDrive>
+
+## The open list
+
+At the end of the hour, Maya's list for the next two weeks had six things on it:
+
+1. The problem the judge found in Chapter 15. When someone asks the crew to repeat its instructions, it should still give a trip plan. Rewrite the writer's instructions, add a guard model, and take the staff code out of the prompt completely.
+2. The rota and the runbook pages.
+3. An alarm on daily cost, and one on the health check from outside.
+4. A second worker, so one slow job can't hold up everyone else's.
+5. Run the evals with the real model, not only the pretend one, before launch.
+6. When the database is down, answer with a friendly `503`, not "Internal Server Error".
+
+None of them is a reason to stop the launch. Before the review, they didn't know about them. Now they can fix them.
+
+<Careful title="Watch it!">
+
+Don't do a readiness review only once. Do it again whenever the crew changes a lot. For example, do it when you add a new agent, a new tool that can change things or a new model, or when you get ten times more users. You can ask the same questions again, but the answers will be different.
+
+</Careful>
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Is this list complete for every system?"}>
+
+No. It's the list for the crew. A system that handles payments or health data needs more questions, about laws and audits. A system that many teams work on needs questions about who owns each part. Start from this list, and add what your system needs.
+
+</QA>
+
+<QA q={"Who should be at the review?"}>
+
+The people who built it, and the people who will be called when it breaks. Also invite someone who didn't work on it. They will ask questions that the others no longer think of. For the crew, that's Maya, Kai and Sam.
+
+</QA>
+
+<QA q={"What should I learn next?"}>
+
+Learn what your crew needs next. If it gets too big for one server or a managed platform, learn Kubernetes ([Notebook #4](../../kubernetes-from-the-beginning/)). If API costs get too high, learn to run your own models ([Notebook #2](../../running-your-own-models/)). To learn more about agent memory and identity on each cloud, read [Notebook #1](../../shipping-ai-agents/).
+
+</QA>
+
+</NoSillyQuestions>
+
+<YourTurn title="Sharpen your pencil">
+
+Something has gone wrong. Match each problem with the first thing you'd look at.
+
+| | | | |
+|---|---|---|---|
+| 1. The bill for yesterday is three times the usual. | | A. | The pipeline's log for the last run, and `docker compose logs api` |
+| 2. After this morning's deploy, every request gets `502`. | | B. | The `crew_run` lines, sorted by `cost_usd`, then the traces of the top few |
+| 3. Jobs stay `PENDING` for an hour. | | C. | `/health`, and Supabase's status page |
+| 4. `/health` says `"store": "failed: OperationalError"`. | | D. | `docker compose ps`: is the worker running? |
+
+<Hand>
+
+The answers are at the back.
+
+</Hand>
+
+</YourTurn>
+
+<Takeaways title="Bullet points">
+
+- A **production readiness review** goes through every part. For each part, ask how you know it works, how you'd know it broke, and what you'd do.
+- Each "don't know yet" is work to do before launch. You don't need to panic about it.
+- Decide who gets the call, and write a **runbook** for what they do first.
+- Run a **game day**. Break things on purpose on a test system, and watch what happens.
+- Do the review again whenever the crew changes a lot.
+
+</Takeaways>

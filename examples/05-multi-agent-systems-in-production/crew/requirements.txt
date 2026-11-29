@@ -1,0 +1,10 @@
+# Chapter 4. Exact versions, so every install gets the same code.
+fastapi==0.163.1
+uvicorn[standard]==0.54.0
+pydantic==2.14.3
+slowapi==0.1.10
+celery==5.7.0
+redis==8.1.0
+psycopg[binary]==3.3.9
+langfuse==5.2.0
+anthropic==2.8.0

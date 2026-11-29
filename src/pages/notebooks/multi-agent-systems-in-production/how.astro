@@ -1,0 +1,53 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Sketch from '../../../components/Sketch.astro';
+import { url } from '../../../lib/url';
+import { allChapters, chapterHref } from '../../../lib/chapters';
+const NB = 'multi-agent-systems-in-production';
+const chapters = await allChapters(NB);
+---
+<Base title="How to use this notebook" page="how" notebook={NB}>
+  <section class="chapter">
+    <div class="ch-head"><div><div class="ch-kicker">Before we start</div><h1>How to use this notebook</h1>
+      <div class="ch-sub">This notebook is about running agents, not building them. Keep a terminal open next to it.</div></div></div>
+    <p>Many people are moving into AI work from other jobs. Some test software for a living. Some write software, but have never looked after a server. Some don't work in IT yet. Building an agent is now quite easy. But most people have never run one safely for real users. This notebook shows you how to do that.</p>
+    <p>It follows the same order as my cohort on deploying multi-agent systems. You start with a crew of agents that already works on a laptop. Each chapter takes it one step closer to production. First you serve it and pack it. Then you deploy it on a server that you look after yourself. Then you move it to platforms that look after the servers for you. Last, you make it safe and measure it.</p>
+    <Sketch name="cast4" />
+    <p class="small"><b>Maya</b> builds agents. <b>Botley</b> is the agent she built, and now he leads a crew of three. <b>Sam</b> is her boss. <b>Kai</b> runs the company's servers, and helps Maya with her first deployment.</p>
+
+    <h2>What you need</h2>
+    <ul>
+      <li>A laptop with at least 8 GB of memory. Mac, Windows or Linux all work.</li>
+      <li><b>Python</b> 3.11 or newer, for Chapters 1 to 6.</li>
+      <li><b>Multipass</b>, for a small Linux machine on your laptop in Chapters 2 and 3. Chapter 2 shows how to install it.</li>
+      <li><b>Docker</b>, from Chapter 5 on (Docker Desktop on Mac and Windows). Chapter 7 explains it properly.</li>
+      <li>The crew's code. Get it with <code>git clone https://github.com/nimeshmora/shipping-ai-agents.git</code>, then look in <code>examples/05-multi-agent-systems-in-production</code>. Its <a href="https://github.com/nimeshmora/shipping-ai-agents/tree/main/examples/05-multi-agent-systems-in-production">README</a> says which files go with which chapter.</li>
+    </ul>
+    <p>You don't need an API key. The crew uses a pretend model, which costs nothing and gives the same answer every time. You can switch to Claude with one setting when you want to.</p>
+    <p>Chapters 8 to 11 put the crew on AWS, Google Cloud and Azure. For those you need an account, and things cost money while they run. Each chapter says roughly how much, and how to delete everything afterwards.</p>
+    <p>You don't need to write Python to follow along. You need to be able to read a little of it, with the notes next to each piece of code. If the words <i>agent</i> or <i>container</i> are new, <a href={url('notebooks/shipping-ai-agents/')}>Notebook #1</a> explains them simply.</p>
+
+    <h2>Boxes you will see</h2>
+    <div class="tw"><table class="t">
+      <tr><th style="width:36%">Box</th><th>What it is for</th></tr>
+      <tr><td>Sharpen your pencil</td><td>An exercise. Do it before you read on. The answers are at the back.</td></tr>
+      <tr><td>Brain power</td><td>A question to think about. There may not be one right answer.</td></tr>
+      <tr><td>Watch it!</td><td>A mistake that almost everybody makes the first time.</td></tr>
+      <tr><td>There are no dumb questions</td><td>Questions people often want to ask but don't.</td></tr>
+      <tr><td>Fireside chat</td><td>Two parts of the system talk about each other.</td></tr>
+      <tr><td>Geek corner</td><td>A little more detail. You can skip it.</td></tr>
+      <tr><td>Bullet points</td><td>The main points of the chapter.</td></tr>
+    </table></div>
+
+    <h2>About the commands</h2>
+    <p>Every command and every piece of output in Chapters 1 to 7, and the parts of 12 to 15 that run on your laptop, were run for real in November 2026: Ubuntu 26.04 with Python 3.14, Docker Compose, Redis 8.10 and Postgres 18. Your ids and times will be different from ours. Everything else should match.</p>
+    <p>The cloud commands in Chapters 8 to 11 were checked against each provider's documentation in November 2026, and the Terraform and Ansible files were checked with <code>terraform validate</code> and <code>ansible-playbook --syntax-check</code>. We didn't run them against a real cloud account while writing. So when we show cloud output, we describe it in words. We didn't copy it. Cloud tools change often. If something doesn't match, please <a href="https://github.com/nimeshmora/shipping-ai-agents/issues/new/choose">tell us</a>.</p>
+
+    <h2>What's inside</h2>
+    <div class="tw"><table class="t">
+      <tr><th style="width:7%">#</th><th style="width:34%">Chapter</th><th>The question it answers</th></tr>
+      {chapters.map((c) => <tr><td>{c.data.number}</td><td><a href={url(chapterHref(c.id))}>{c.data.title}</a></td><td>{c.data.question}</td></tr>)}
+      <tr><td></td><td><a href={url(`notebooks/${NB}/back/`)}>Back of the book</a></td><td>Word list and exercise answers.</td></tr>
+    </table></div>
+  </section>
+</Base>

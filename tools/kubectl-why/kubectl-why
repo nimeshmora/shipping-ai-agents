@@ -104,6 +104,10 @@ def ask(text):
     except TimeoutError:
         sys.exit(f"kubectl why: no answer after {timeout} s. The model is too slow on this machine.\n"
                  "Try a smaller model, a GPU, or wait longer with KUBECTL_WHY_TIMEOUT=600.")
+    except urllib.error.HTTPError as e:
+        hint = (f"Is the model '{model}' downloaded? With Ollama: ollama pull {model}" if e.code == 404
+                else "Check KUBECTL_WHY_URL, KUBECTL_WHY_MODEL and KUBECTL_WHY_KEY.")
+        sys.exit(f"kubectl why: the model server at {url} said: HTTP {e.code} {e.reason}\n{hint}")
     except urllib.error.URLError as e:
         sys.exit(f"kubectl why: can't reach the model at {url}\n{e}\n"
                  "Is your model server running? Check KUBECTL_WHY_URL and KUBECTL_WHY_MODEL.")

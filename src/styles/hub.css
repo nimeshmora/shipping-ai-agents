@@ -570,3 +570,12 @@
 @keyframes hang-swing{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
 @media (max-width:760px){:root body .site-nav a.hang-tag{display:none}}
 @media (prefers-reduced-motion:reduce){:root body .site-nav a.hang-tag{animation:none}}
+
+/* Front-page shelf: two notebooks per row, so no card sits alone and nothing in a card breaks onto two lines */
+@media (min-width:641px){
+  :root body.hub-page .shelf:not(.shelf-all),
+  :root body.hub-page .has-rail .shelf:not(.shelf-all){grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  :root body.hub-page .shelf:not(.shelf-all) .nb-cover{display:block;width:100%;box-sizing:border-box}
+  :root body.hub-page .shelf:not(.shelf-all) .nb-cover svg{width:100%;height:190px}
+}
+:root body.hub-page .nb-links a{white-space:nowrap}

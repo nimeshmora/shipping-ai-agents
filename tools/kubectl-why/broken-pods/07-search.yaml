@@ -1,0 +1,18 @@
+# Broken on purpose: nginx listens on port 80, but the readiness check asks port 8080.
+# The pod runs, but it never becomes Ready, so a Service would never send it traffic.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: search
+  namespace: why-demo
+spec:
+  containers:
+  - name: web
+    image: nginx:1.27.5
+    ports:
+    - containerPort: 80
+    readinessProbe:
+      httpGet:
+        path: /
+        port: 8080
+      periodSeconds: 3

@@ -1,0 +1,15 @@
+# Broken on purpose: the app needs more memory than its 32Mi limit, so Kubernetes kills it (OOMKilled).
+# "tail" keeps the whole input in memory because /dev/zero has no new lines.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: report-builder
+  namespace: why-demo
+spec:
+  containers:
+  - name: builder
+    image: busybox:1.37.0
+    command: ["sh", "-c", "echo building report; head -c 200m /dev/zero | tail"]
+    resources:
+      limits:
+        memory: 32Mi

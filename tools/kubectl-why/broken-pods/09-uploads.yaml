@@ -1,0 +1,31 @@
+# Broken on purpose: the storage claim asks for a storage class called fast-ssd, which this cluster doesn't have.
+# The claim never gets a disk, so the pod waits forever (Pending).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads-data
+  namespace: why-demo
+spec:
+  storageClassName: fast-ssd
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uploads
+  namespace: why-demo
+spec:
+  containers:
+  - name: uploads
+    image: busybox:1.37.0
+    command: ["sleep", "3600"]
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: uploads-data

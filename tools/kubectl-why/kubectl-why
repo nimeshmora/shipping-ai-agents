@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""kubectl why: ask an AI model that you run yourself why a pod is broken.
+
+    kubectl why <pod>                  ask the model
+    kubectl why <pod> -n <namespace>   a pod in another namespace
+    kubectl why <pod> --show-input     only print what would be sent, don't call the model
+
+It reads three things about the pod with kubectl:
+  1. kubectl describe pod (this has the events at the bottom)
+  2. the last 40 lines of the pod's logs, and of the run before it if it restarted
+  3. kubectl describe for any storage claim (PVC) the pod uses
+Then it sends them to a chat model and prints the answer.
+
+Settings (environment variables):
+  KUBECTL_WHY_URL     where the model is, for example http://localhost:11434 (Ollama)
+                      or http://localhost:8000 (vLLM). Default: http://localhost:11434
+  KUBECTL_WHY_MODEL   the model name, for example qwen3:4b. Default: qwen3:4b
+  KUBECTL_WHY_KEY     an API key, only if your model server asks for one
+
+Logs and describe output can have passwords or tokens in them. Point this at a
+model you run yourself, not at someone else's service, unless you are fine with that.
+
+Python 3.9 or newer, nothing to pip install.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+MAX_CHARS = 12000  # keep the input small so small models can handle it
+
+SYSTEM = """You help people fix broken Kubernetes pods.
+You get the output of kubectl describe, the pod's logs and any storage claims.
+Find the one main reason the pod is not working.
+Answer in plain, simple English, in exactly this shape:
+
+Problem: <one sentence>
+Why: <one or two sentences, and quote the line from the input that shows it>
+Fix: <what to change, with a kubectl command or a YAML change if it helps>
+
+Only use what is in the input. If the input does not show the reason, say so."""
+
+
+def run(cmd):
+    """Run a kubectl command and return what it printed (or the error, so the model sees that too)."""
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    return (p.stdout or p.stderr).strip()
+
+
+def collect(pod, ns):
+    k = ["kubectl"] + (["-n", ns] if ns else [])
+    raw = run(k + ["get", "pod", pod, "-o", "json"])
+    try:
+        info = json.loads(raw)
+    except json.JSONDecodeError:
+        sys.exit(f"kubectl why: can't find pod '{pod}'.\n{raw}")
+
+    parts = ["### kubectl describe pod " + pod, run(k + ["describe", "pod", pod])]
+
+    for c in info.get("status", {}).get("containerStatuses", []):
+        name = c["name"]
+        logs = run(k + ["logs", pod, "-c", name, "--tail=40"])
+        parts += [f"### logs (container {name})", logs or "(no logs)"]
+        if c.get("restartCount", 0) > 0:
+            prev = run(k + ["logs", pod, "-c", name, "--tail=40", "--previous"])
+            parts += [f"### logs from the run before the last restart (container {name})", prev or "(no logs)"]
+
+    for v in info.get("spec", {}).get("volumes", []):
+        claim = v.get("persistentVolumeClaim", {}).get("claimName")
+        if claim:
+            parts += [f"### kubectl describe pvc {claim}", run(k + ["describe", "pvc", claim])]
+
+    text = "\n\n".join(parts)
+    if len(text) > MAX_CHARS:  # keep the start (describe) and the end (events and logs)
+        half = MAX_CHARS // 2
+        text = text[:half] + "\n\n[... cut to keep it short ...]\n\n" + text[-half:]
+    return text
+
+
+def ask(text):
+    url = os.environ.get("KUBECTL_WHY_URL", "http://localhost:11434").rstrip("/") + "/v1/chat/completions"
+    body = {
+        "model": os.environ.get("KUBECTL_WHY_MODEL", "qwen3:4b"),
+        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}],
+        "temperature": 0,
+    }
+    headers = {"Content-Type": "application/json"}
+    if os.environ.get("KUBECTL_WHY_KEY"):
+        headers["Authorization"] = "Bearer " + os.environ["KUBECTL_WHY_KEY"]
+    req = urllib.request.Request(url, json.dumps(body).encode(), headers)
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            data = json.load(r)
+    except urllib.error.URLError as e:
+        sys.exit(f"kubectl why: can't reach the model at {url}\n{e}\n"
+                 "Is your model server running? Check KUBECTL_WHY_URL and KUBECTL_WHY_MODEL.")
+    answer = data["choices"][0]["message"]["content"] or ""
+    answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.S).strip()  # some models think out loud first
+    return answer, time.time() - t0, data.get("usage", {})
+
+
+def main(argv):
+    args = [a for a in argv if not a.startswith("-")]
+    ns = None
+    if "-n" in argv or "--namespace" in argv:
+        i = argv.index("-n") if "-n" in argv else argv.index("--namespace")
+        ns = argv[i + 1]
+        args.remove(ns)
+    if len(args) != 1 or "-h" in argv or "--help" in argv:
+        print(__doc__.strip())
+        return 0 if ("-h" in argv or "--help" in argv) else 1
+
+    text = collect(args[0], ns)
+    if "--show-input" in argv:
+        print(text)
+        return 0
+
+    answer, secs, usage = ask(text)
+    print(answer)
+    extra = f", {usage['completion_tokens']} tokens" if "completion_tokens" in usage else ""
+    print(f"\n({os.environ.get('KUBECTL_WHY_MODEL', 'qwen3:4b')}, {secs:.1f} s{extra})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

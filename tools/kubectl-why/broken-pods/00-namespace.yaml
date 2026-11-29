@@ -1,0 +1,6 @@
+# All 10 broken pods go in their own namespace, so they are easy to clean up:
+#   kubectl delete namespace why-demo
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: why-demo

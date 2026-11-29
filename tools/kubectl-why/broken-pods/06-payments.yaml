@@ -1,0 +1,18 @@
+# Broken on purpose: it mounts a Secret called payments-db-password, which doesn't exist.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: payments
+  namespace: why-demo
+spec:
+  containers:
+  - name: payments
+    image: busybox:1.37.0
+    command: ["sleep", "3600"]
+    volumeMounts:
+    - name: db-password
+      mountPath: /etc/db
+  volumes:
+  - name: db-password
+    secret:
+      secretName: payments-db-password

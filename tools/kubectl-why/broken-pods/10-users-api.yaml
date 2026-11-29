@@ -1,0 +1,20 @@
+# Broken on purpose: the app stops at start because DATABASE_URL is not set.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: users-api
+  namespace: why-demo
+spec:
+  containers:
+  - name: api
+    image: busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - |
+      echo "users-api starting"
+      if [ -z "$DATABASE_URL" ]; then
+        echo "ERROR: DATABASE_URL is not set. Can't connect to the database."
+        exit 1
+      fi
+      sleep 3600

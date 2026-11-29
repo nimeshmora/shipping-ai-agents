@@ -1,0 +1,19 @@
+# Broken on purpose: the liveness check asks for /healthz, which nginx doesn't have (404).
+# Kubernetes thinks the app is stuck and restarts it again and again.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inventory
+  namespace: why-demo
+spec:
+  containers:
+  - name: web
+    image: nginx:1.27.5
+    ports:
+    - containerPort: 80
+    livenessProbe:
+      httpGet:
+        path: /healthz
+        port: 80
+      periodSeconds: 3
+      failureThreshold: 2

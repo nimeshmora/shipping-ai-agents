@@ -1,0 +1,14 @@
+# Broken on purpose: it asks for 64 CPUs. No node has that many, so it waits forever (Pending).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: video-encoder
+  namespace: why-demo
+spec:
+  containers:
+  - name: encoder
+    image: busybox:1.37.0
+    command: ["sleep", "3600"]
+    resources:
+      requests:
+        cpu: "64"

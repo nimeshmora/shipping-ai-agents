@@ -1,0 +1,14 @@
+# Broken on purpose: it reads its settings from a ConfigMap called checkout-settings, which doesn't exist.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: checkout
+  namespace: why-demo
+spec:
+  containers:
+  - name: checkout
+    image: busybox:1.37.0
+    command: ["sleep", "3600"]
+    envFrom:
+    - configMapRef:
+        name: checkout-settings

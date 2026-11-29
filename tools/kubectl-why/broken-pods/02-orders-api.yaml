@@ -1,0 +1,11 @@
+# Broken on purpose: it runs "python", but the image (busybox) has no Python in it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: orders-api
+  namespace: why-demo
+spec:
+  containers:
+  - name: api
+    image: busybox:1.37.0
+    command: ["python", "app.py"]

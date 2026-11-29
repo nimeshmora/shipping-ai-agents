@@ -16,6 +16,7 @@ Settings (environment variables):
                       or http://localhost:8000 (vLLM). Default: http://localhost:11434
   KUBECTL_WHY_MODEL   the model name, for example qwen3:4b. Default: qwen3:4b
   KUBECTL_WHY_KEY     an API key, only if your model server asks for one
+  KUBECTL_WHY_TIMEOUT how many seconds to wait for an answer. Default: 300
 
 Logs and describe output can have passwords or tokens in them. Point this at a
 model you run yourself, not at someone else's service, unless you are fine with that.
@@ -95,10 +96,14 @@ def ask(text):
     if os.environ.get("KUBECTL_WHY_KEY"):
         headers["Authorization"] = "Bearer " + os.environ["KUBECTL_WHY_KEY"]
     req = urllib.request.Request(url, json.dumps(body).encode(), headers)
+    timeout = int(os.environ.get("KUBECTL_WHY_TIMEOUT", "300"))
     t0 = time.time()
     try:
-        with urllib.request.urlopen(req, timeout=300) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.load(r)
+    except TimeoutError:
+        sys.exit(f"kubectl why: no answer after {timeout} s. The model is too slow on this machine.\n"
+                 "Try a smaller model, a GPU, or wait longer with KUBECTL_WHY_TIMEOUT=600.")
     except urllib.error.URLError as e:
         sys.exit(f"kubectl why: can't reach the model at {url}\n{e}\n"
                  "Is your model server running? Check KUBECTL_WHY_URL and KUBECTL_WHY_MODEL.")

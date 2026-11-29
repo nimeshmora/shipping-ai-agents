@@ -96,6 +96,8 @@ cd shipping-ai-agents/tools/kubectl-why
 kubectl apply -f broken-pods/
 ```
 
+If you see `serviceaccount "default" not found`, the namespace was only just made and Kubernetes isn't ready for it yet. Run the same `kubectl apply` again.
+
 Wait a minute, then look at them:
 
 ```bash

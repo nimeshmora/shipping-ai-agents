@@ -56,6 +56,10 @@ kind create cluster --name "$CLUSTER" --image "$KIND_NODE_IMAGE" >/dev/null 2>&1
 ok "cluster is up"
 
 say "The 10 broken pods"
+# Make the namespace first and wait for its "default" service account.
+# On a brand-new cluster, pods made too soon fail with: serviceaccount "default" not found.
+$K apply -f broken-pods/00-namespace.yaml >/dev/null
+retry 60 $K get serviceaccount default $NS || fail "the why-demo namespace has no default service account"
 $K apply -f broken-pods/ >/dev/null
 ok "applied"
 

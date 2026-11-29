@@ -83,8 +83,11 @@ def collect(pod, ns):
 
 def ask(text):
     url = os.environ.get("KUBECTL_WHY_URL", "http://localhost:11434").rstrip("/") + "/v1/chat/completions"
+    model = os.environ.get("KUBECTL_WHY_MODEL", "qwen3:4b")
+    if "qwen3" in model.lower():
+        text += "\n\n/no_think"  # Qwen3 thinks out loud before it answers, which is slow. This turns that off.
     body = {
-        "model": os.environ.get("KUBECTL_WHY_MODEL", "qwen3:4b"),
+        "model": model,
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}],
         "temperature": 0,
     }

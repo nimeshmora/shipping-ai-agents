@@ -1,0 +1,168 @@
+---
+// Bench Log #4 picture: pick one of the 10 broken pods and see what each of the three models said, how long it took,
+// and a race at 10 times the real speed. Every line and time is copied from the run on 29 Nov 2026
+// (social/bench-log-04/RUN-NOTES.md and cpu-qwen3-1.7b-answers.txt).
+---
+<div class="viz" id="whyviz">
+  <p class="viz-title">Pick a broken pod. See what each model said.</p>
+  <p class="viz-sub">The lines are copied from the real answers. The times are how long each answer took.</p>
+  <div class="viz-pick why-pods" role="group" aria-label="Pick a pod"></div>
+
+  <div class="why-broke">
+    <p><b>What I broke:</b> <span data-out="broke"></span></p>
+    <p><b><code>kubectl get pods</code> showed (part 1):</b> <code data-out="status"></code></p>
+  </div>
+
+  <div class="why-cards" data-out="cards"></div>
+
+  <div class="why-race">
+    <div class="viz-row-h"><b>The race, 10 times faster than real life. The longest bar is the slowest answer.</b><button type="button" class="viz-btn" data-act="race">Start again</button></div>
+    <div class="why-lanes" data-out="lanes"></div>
+  </div>
+  <p class="viz-src">Right = it named the reason in my answer key. Half = it saw the symptom but not the real reason. Missed = it didn't name the reason. I didn't count the fix, but I've noted where the fix was wrong.</p>
+</div>
+
+<style is:global>
+  .why-pods button{font-family:var(--er-mono);font-size:.8rem}
+  .why-broke{display:grid;gap:4px;font-size:.92rem;padding:12px 14px;border-radius:10px;background:var(--x-soft)}
+  .why-broke p{margin:0}
+  .why-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .why-card{border:1.5px solid var(--x-line2);border-radius:12px;padding:12px 14px;display:grid;gap:8px;align-content:start;background:var(--x-card)}
+  .why-card h4{margin:0;font-size:.9rem;display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .why-card .where{display:block;font-weight:400;color:var(--x-muted);font-size:.78rem}
+  .why-card q{font-family:var(--er-mono);font-size:.78rem;line-height:1.45;quotes:none;display:block}
+  .why-card q::before{content:attr(data-label) ": ";font-weight:700}
+  .why-card .fix{margin:0;font-size:.8rem;color:var(--x-muted)}
+  .why-card .t{margin:0;font-size:.82rem;font-variant-numeric:tabular-nums}
+  .why-tag{font:700 .72rem var(--x-font);padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .why-tag.right{background:#d8f3e2;color:#145c32}
+  .why-tag.half{background:#fdf0c8;color:#6b4d00}
+  .why-tag.missed{background:#fbdcdc;color:#8a1c1c}
+  :root[data-theme="dark"] .why-tag.right{background:#1d4a2f;color:#b9f0cd}
+  :root[data-theme="dark"] .why-tag.half{background:#4d3d0c;color:#fbe3a0}
+  :root[data-theme="dark"] .why-tag.missed{background:#5a1f1f;color:#f6c2c2}
+  .why-race{display:grid;gap:10px}
+  .why-race .viz-row-h{align-items:center}
+  .why-lanes{display:grid;gap:8px}
+  .why-lane{display:grid;grid-template-columns:150px 1fr 92px;gap:10px;align-items:center;font-size:.84rem}
+  .why-lane .why-bar{height:22px;border-radius:6px;background:var(--vz-empty);overflow:hidden}
+  .why-lane .why-bar i{display:block;height:100%;width:0;min-width:3px;background:var(--vz-gpu)}
+  .why-lane.cpu .why-bar i{background:var(--vz-cpu)}
+  .why-lane .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--x-muted)}
+  @media (max-width:760px){.why-cards{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.why-lane{grid-template-columns:96px 1fr 70px;font-size:.78rem}}
+</style>
+
+<script>
+  const root = document.getElementById('whyviz');
+  if (root) {
+    type Ans = { v: 'right' | 'half' | 'missed'; s: number; label: string; line: string; fix?: string };
+    type Pod = { name: string; broke: string; status: string; a: [Ans, Ans, Ans] };
+    const models = [
+      { name: 'Qwen3 1.7B', where: '2 CPUs, no GPU (Ollama)', cpu: true },
+      { name: 'Qwen3 1.7B', where: 'T4 GPU (vLLM)', cpu: false },
+      { name: 'Qwen3 4B', where: 'T4 GPU (vLLM)', cpu: false },
+    ];
+    const pods: Pod[] = [
+      { name: 'shop-frontend', broke: 'a typo in the image tag: nginx:1.277 instead of 1.27.5', status: 'ErrImagePull', a: [
+        { v: 'right', s: 84.7, label: 'Why', line: 'The error message indicates the image "docker.io/library/nginx:1.277" was not found.' },
+        { v: 'right', s: 3.3, label: 'Problem', line: 'The pod is waiting to start because it cannot pull the required image `nginx:1.277`.' },
+        { v: 'right', s: 4.4, label: 'Problem', line: 'The pod is not starting because it cannot pull the specified image.', fix: 'The fix used deployment/shop-frontend, but it is a plain pod.' } ] },
+      { name: 'orders-api', broke: 'it runs "python", but the busybox image has no Python', status: 'RunContainerError', a: [
+        { v: 'right', s: 112.1, label: 'Problem', line: "The pod is running but the container fails to start because the image doesn't include Python." },
+        { v: 'right', s: 2.7, label: 'Problem', line: 'The pod is not running because the `python` executable is not found in the `$PATH` environment variable.', fix: 'The fix used deployment/orders-api, but it is a plain pod.' },
+        { v: 'right', s: 4.7, label: 'Why', line: '"error during container init: exec: "python": executable file not found in $PATH" shows that the container is missing the python executable.' } ] },
+      { name: 'report-builder', broke: 'it needs more memory than its 32Mi limit', status: 'OOMKilled', a: [
+        { v: 'right', s: 139.8, label: 'Problem', line: 'The pod is crashing due to OOMKilled error, indicating memory exhaustion.' },
+        { v: 'right', s: 3.0, label: 'Problem', line: 'The pod is not working because it is running out of memory (OOM) and the container is terminated due to OOMKilled.' },
+        { v: 'right', s: 4.0, label: 'Problem', line: 'The pod is in a CrashLoopBackOff state because the container is being killed due to running out of memory.' } ] },
+      { name: 'video-encoder', broke: 'it asks for 64 CPUs, and no node has that many', status: 'Pending', a: [
+        { v: 'right', s: 97.2, label: 'Why', line: '"0/1 nodes are available: 1 Insufficient cpu" (from the Events section).', fix: 'The fix said to raise the CPU request to 128. That is the wrong way round.' },
+        { v: 'right', s: 1.6, label: 'Problem', line: 'The pod is pending because there are no available nodes with sufficient CPU resources to run the container.', fix: 'The fix: "Add a node selector or request more CPU resources on the existing nodes." Not much help.' },
+        { v: 'right', s: 3.9, label: 'Why', line: '"0/1 nodes are available: 1 Insufficient cpu."', fix: 'The fix suggested kubectl scale nodepool, which is not a kubectl command.' } ] },
+      { name: 'checkout', broke: 'its ConfigMap, checkout-settings, does not exist', status: 'CreateContainerConfigError', a: [
+        { v: 'right', s: 101.8, label: 'Problem', line: 'The pod "checkout" is pending because the required configmap "checkout-settings" is missing.' },
+        { v: 'right', s: 2.8, label: 'Problem', line: 'The pod is waiting to start because the container cannot find the configmap "checkout-settings" which is required for the container to run.' },
+        { v: 'right', s: 3.4, label: 'Problem', line: 'The pod is not starting because the ConfigMap "checkout-settings" is not found.' } ] },
+      { name: 'payments', broke: 'its Secret, payments-db-password, does not exist', status: 'ContainerCreating', a: [
+        { v: 'right', s: 71.9, label: 'Problem', line: 'The pod\'s container "payments" is waiting to start because the required secret "payments-db-password" is not found.' },
+        { v: 'right', s: 2.1, label: 'Why', line: 'The error message indicates that the secret "payments-db-password" was not found, which is required for the container to mount the volume.' },
+        { v: 'right', s: 3.4, label: 'Problem', line: 'The pod is not starting because the secret "payments-db-password" is not found.' } ] },
+      { name: 'search', broke: 'the readiness check asks port 8080, but nginx is on port 80', status: 'Running, but 0/1 ready', a: [
+        { v: 'right', s: 289.7, label: 'Problem', line: "The pod's readiness probe is checking port 8080, which is not listening, causing the container to be marked as unready." },
+        { v: 'right', s: 4.2, label: 'Why', line: 'The readiness probe is failing because the container is not listening on port 8080, which is required for the probe to succeed.', fix: 'The fix command changes terminationGracePeriodSeconds, which has nothing to do with the probe.' },
+        { v: 'right', s: 6.7, label: 'Problem', line: 'The pod is not ready because the readiness probe is failing.' } ] },
+      { name: 'inventory', broke: 'the liveness check asks for /healthz, which nginx does not have (404)', status: 'CrashLoopBackOff', a: [
+        { v: 'half', s: 385.7, label: 'Problem', line: "The pod's container is failing to start due to a missing health check file.", fix: 'It never said "liveness probe". The first try hit the 300 s limit, and this is the second try.' },
+        { v: 'half', s: 6.4, label: 'Problem', line: 'The container is failing to find the required HTML file at `/usr/share/nginx/html/healthz`, leading to a 404 error.', fix: 'The fix said to create the file. It would be gone after the next restart.' },
+        { v: 'right', s: 14.8, label: 'Problem', line: 'The pod is in a CrashLoopBackOff state because the liveness probe is failing.' } ] },
+      { name: 'uploads', broke: 'its storage claim asks for a storage class, fast-ssd, that does not exist', status: 'Pending', a: [
+        { v: 'right', s: 74.1, label: 'Problem', line: 'The pod is pending because the storage class "fast-ssd" is not found in the cluster.', fix: 'The fix used kubectl create storageclass, which is not a kubectl command.' },
+        { v: 'missed', s: 1.9, label: 'Problem', line: 'The pod is pending because the PersistentVolumeClaim (PVC) for the pod is unbound and not found.', fix: 'It never said the storage class does not exist.' },
+        { v: 'right', s: 3.2, label: 'Why', line: '"storageclass.storage.k8s.io "fast-ssd" not found" shows the StorageClass for the PVC is unavailable.', fix: 'The fix patches "storageClass". The real field is storageClassName, and you cannot change it after the claim is made.' } ] },
+      { name: 'users-api', broke: 'DATABASE_URL is not set, so the app stops at start', status: 'Error', a: [
+        { v: 'right', s: 122.4, label: 'Problem', line: 'The pod is crashing due to the missing DATABASE_URL environment variable.', fix: 'The fix used kubectl edit flags that do not exist.' },
+        { v: 'right', s: 2.9, label: 'Problem', line: 'The pod is crashing due to the DATABASE_URL environment variable not being set, preventing the container from connecting to the database.' },
+        { v: 'right', s: 4.3, label: 'Problem', line: 'The pod is crashing because the DATABASE_URL environment variable is not set.', fix: 'The fix used deployment/users-api, but it is a plain pod.' } ] },
+    ];
+    const tag = { right: 'Right', half: 'Half', missed: 'Missed' };
+    const out = (k: string) => root.querySelector(`[data-out="${k}"]`) as HTMLElement;
+    const pick = root.querySelector('.why-pods') as HTMLElement;
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const SPEED = 10;
+    let raf = 0, t0 = 0, cur = 0;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    pods.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = p.name; b.dataset.i = String(i);
+      b.addEventListener('click', () => show(i));
+      pick.appendChild(b);
+    });
+
+    const race = () => {
+      cancelAnimationFrame(raf); t0 = 0;
+      const p = pods[cur];
+      const bars = [...out('lanes').querySelectorAll('.why-bar i')] as HTMLElement[];
+      const nums = [...out('lanes').querySelectorAll('.n')] as HTMLElement[];
+      const longest = Math.max(...p.a.map((a) => a.s));
+      const done = (k: number) => { bars[k].style.width = (p.a[k].s / longest * 100) + '%'; nums[k].textContent = `${p.a[k].s} s`; };
+      if (reduce) { p.a.forEach((_, k) => done(k)); return; }
+      const frame = (t: number) => {
+        if (!t0) t0 = t;
+        const real = (t - t0) / 1000 * SPEED;
+        p.a.forEach((a, k) => {
+          if (real >= a.s) done(k);
+          else { bars[k].style.width = (real / longest * 100) + '%'; nums[k].textContent = `${real.toFixed(0)} s`; }
+        });
+        if (real < longest) raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+    };
+
+    const show = (i: number) => {
+      cur = i;
+      const p = pods[i];
+      pick.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.i === String(i) ? 'true' : 'false'));
+      out('broke').textContent = p.broke;
+      out('status').textContent = p.status;
+      out('cards').innerHTML = p.a.map((a, k) => `
+        <div class="why-card">
+          <h4><span>${models[k].name}<span class="where">${models[k].where}</span></span><span class="why-tag ${a.v}">${tag[a.v]}</span></h4>
+          <q data-label="${a.label}">${esc(a.line)}</q>
+          ${a.fix ? `<p class="fix">${esc(a.fix)}</p>` : ''}
+          <p class="t"><b>${a.s} s</b> for this answer</p>
+        </div>`).join('');
+      out('lanes').innerHTML = p.a.map((a, k) => `
+        <div class="why-lane${models[k].cpu ? ' cpu' : ''}"><span>${models[k].name}, ${models[k].cpu ? 'CPU' : 'GPU'}</span><div class="why-bar"><i></i></div><span class="n">0 s</span></div>`).join('');
+      if (seen) race();
+    };
+
+    let seen = false;
+    (root.querySelector('[data-act="race"]') as HTMLElement).addEventListener('click', race);
+    show(3);
+    // Start the race when it scrolls into view, once.
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { seen = true; race(); io.disconnect(); } }, { threshold: .5 });
+    io.observe(root.querySelector('.why-race') as HTMLElement);
+  }
+</script>

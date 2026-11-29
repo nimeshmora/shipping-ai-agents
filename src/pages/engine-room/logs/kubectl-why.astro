@@ -1,0 +1,267 @@
+---
+// Bench Log #4. Every number and every model answer on this page comes from the runs on 29 Nov 2026.
+// The raw GIFs and run notes are in social/bench-log-04/ (not published). The tool is in tools/kubectl-why/.
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/engine-room.css';
+import { url } from '../../../lib/url';
+import { KODEBOX, REPO } from '../../../lib/site';
+import { benchLogs } from '../../../lib/benchlogs';
+import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import WhyViz from '../../../components/viz/WhyViz.astro';
+
+const log = benchLogs.find((l) => l.slug === 'kubectl-why')!;
+const f = (name: string) => url(`bench-logs/04/${name}`);
+const TOOL = `${REPO}/tree/main/tools/kubectl-why`;
+const shot = (file: string, alt: string, cap?: string) => ({ file, alt, cap });
+const answer = `Problem: The pod is pending because it cannot bind to a PersistentVolumeClaim.
+Why: "storageclass.storage.k8s.io "fast-ssd" not found" shows the StorageClass for the PVC is unavailable.
+Fix: kubectl patch pvc uploads-data -n why-demo -p '{"spec":{"storageClass":"standard"}}'
+
+(Qwen/Qwen3-4B, 3.2 s, 76 tokens)`;
+const getPods = `NAME             READY   STATUS                       RESTARTS      AGE
+checkout         0/1     CreateContainerConfigError   0             64s
+inventory        0/1     CrashLoopBackOff             3 (22s ago)   64s
+orders-api       0/1     RunContainerError            3 (20s ago)   64s
+payments         0/1     ContainerCreating            0             64s
+report-builder   0/1     OOMKilled                    3 (42s ago)   64s
+search           0/1     Running                      0             64s
+shop-frontend    0/1     ErrImagePull                 0             64s
+uploads          0/1     Pending                      0             64s
+users-api        0/1     Error                        3 (38s ago)   64s
+video-encoder    0/1     Pending                      0             64s`;
+---
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/04/share.png" page="hub" where="Nimesha's GPU Corner" description="I broke 10 Kubernetes pods on purpose and asked a small AI model on my own server why each one was broken: first on 2 CPUs, then on an NVIDIA T4 inside Kubernetes. Here is what it got right, what it got wrong, and the tool so you can try it.">
+  <div slot="top" class="band hero-band">
+    <div class="wrap">
+      <section class="hero er-hero bl-hero">
+        <div class="er-hero-text">
+          <p class="eyebrow"><a href={url('engine-room/#logs')}>GPU Corner</a> / Bench Log #{log.number}</p>
+          <h1 class="hero-title">{log.title}</h1>
+          <p class="hero-sub">I broke 10 Kubernetes pods on purpose. Then I asked a small AI model, running on my own server, to tell me why. First on 2 CPUs, then on a GPU.</p>
+          <ul class="bl-kit">
+            <li>{log.date}</li>
+            <li>NVIDIA Tesla T4</li>
+            <li>kind + k3s</li>
+            <li>Ollama + vLLM</li>
+            <li>Qwen3 1.7B and 4B</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="bl">
+    <article class="bl-main">
+
+      <h2>Why I did this</h2>
+      <p>If you use Kubernetes, you've seen this: a pod that won't start, and a status like <code>CrashLoopBackOff</code> or <code>Pending</code>. The answer is nearly always in <code>kubectl describe pod</code> or the pod's logs. But there's a lot of text, and when you're new you don't know which line matters.</p>
+      <p>You could paste it all into a big AI chat. But logs often have passwords, tokens and internal names in them, and then they're on someone else's server. So I wanted to know: can a <b>small</b> model, running on <b>my own</b> server, read that text and tell me what's wrong?</p>
+      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Bench Logs #1 to #3</a> I measured speed and memory. This time I measured something you actually use: did it get the answer right?</p>
+
+      <h2>The tool: <code>kubectl why</code></h2>
+      <p>I wrote a small tool for this. You type <code>kubectl why</code> and a pod name. It reads what Kubernetes knows about that pod and asks the model for three lines: the problem, why, and a fix.</p>
+
+      <div class="bl-flow" aria-label="How kubectl why works">
+        <div class="bl-flow-step"><span class="bl-flow-ico bad" aria-hidden="true">✕</span><b>A broken pod</b><span>like <code>uploads</code>, stuck in Pending</span></div>
+        <div class="bl-flow-arrow" aria-hidden="true">→</div>
+        <div class="bl-flow-step"><span class="bl-flow-ico" aria-hidden="true">$</span><b>kubectl reads it</b><span><code>describe</code>, the logs, and the storage claim</span></div>
+        <div class="bl-flow-arrow" aria-hidden="true">→</div>
+        <div class="bl-flow-step"><span class="bl-flow-ico ai" aria-hidden="true">AI</span><b>A model on my server</b><span>Ollama on a CPU, or vLLM on a GPU</span></div>
+        <div class="bl-flow-arrow" aria-hidden="true">→</div>
+        <div class="bl-flow-step"><span class="bl-flow-ico ok" aria-hidden="true">?</span><b>Problem, Why, Fix</b><span>in plain English</span></div>
+      </div>
+
+      <p>This is a real answer from my test:</p>
+      <div class="er-term log"><pre><code><span class="ln">kubectl why uploads -n why-demo</span>{answer.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p>The problem and the reason are right: the pod asks for a storage class called <code>fast-ssd</code> that doesn't exist. But look at the fix. The real field is <code>storageClassName</code>, not <code>storageClass</code>, and you can't change it once the claim is made. Keep that in mind, because it's the main thing I learned.</p>
+      <p class="small">How it works: kubectl treats any program called <code>kubectl-something</code> on your PATH as a new command. Mine is one Python file called <code>kubectl-why</code>, so it becomes <code>kubectl why</code>. There's nothing to <code>pip install</code>. The code is in <a href={TOOL}>tools/kubectl-why</a>.</p>
+
+      <h2>The 10 broken pods</h2>
+      <p>I made 10 pods, each broken in one common way. I wrote down the right answer for each one <b>before</b> I asked any model, so I couldn't bend the scoring later.</p>
+      <div class="bl-scroll">
+        <table class="bl-table">
+          <thead><tr><th>Pod</th><th>What I broke</th><th>What that means</th></tr></thead>
+          <tbody>
+            <tr><td><code>shop-frontend</code></td><td>Image tag typo: <code>nginx:1.277</code></td><td>Kubernetes can't download an image that doesn't exist</td></tr>
+            <tr><td><code>orders-api</code></td><td>Runs <code>python</code> in a busybox image</td><td>The program isn't in the image, so the container can't start</td></tr>
+            <tr><td><code>report-builder</code></td><td>Memory limit 32Mi, uses more</td><td>Kubernetes kills it for using too much memory (OOMKilled)</td></tr>
+            <tr><td><code>video-encoder</code></td><td>Asks for 64 CPUs</td><td>No machine is big enough, so it waits forever (Pending)</td></tr>
+            <tr><td><code>checkout</code></td><td>Its ConfigMap doesn't exist</td><td>A ConfigMap holds settings. No settings, no start</td></tr>
+            <tr><td><code>payments</code></td><td>Its Secret doesn't exist</td><td>A Secret holds passwords. It can't be mounted, so it never starts</td></tr>
+            <tr><td><code>search</code></td><td>Readiness check on port 8080, app on 80</td><td>It runs, but never says "ready", so it gets no traffic</td></tr>
+            <tr><td><code>inventory</code></td><td>Liveness check on <code>/healthz</code>, which gives 404</td><td>Kubernetes thinks it's stuck and restarts it again and again</td></tr>
+            <tr><td><code>uploads</code></td><td>Storage class <code>fast-ssd</code> doesn't exist</td><td>Its disk is never made, so it waits forever (Pending)</td></tr>
+            <tr><td><code>users-api</code></td><td><code>DATABASE_URL</code> not set</td><td>The app checks for it at start and exits</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Two words from that table, in case they're new. A <b>readiness</b> check asks "can this pod take traffic yet?". A <b>liveness</b> check asks "is this pod still alive, or should I restart it?". They look alike but do very different things.</p>
+
+      <h2>Part 1: no GPU</h2>
+      <p>First I wanted to see if this works on a normal machine, because most people don't have a GPU. I made a KodeBox from the <b>Docker</b> template, Power size: 2 vCPUs, 8 GB RAM and a 30 GB disk, in US West.</p>
+      {[
+        shot('01-create-docker-kodebox.webp', 'Creating the kubectl-why-cpu server from the Docker template on the KodeKloud dashboard, Power size, from Provisioning to Running', 'Making the server.'),
+        shot('02-look-at-the-server.webp', 'Terminal: nproc shows 2, free shows 7.7Gi of memory, the disk has 24G free, Docker 29.9.3', 'What I got: 2 CPUs, 7.7 GiB of memory, Docker 29.9.3.'),
+      ].map((s) => <figure class="bl-shot"><img src={f(s.file)} width="1200" height="593" loading="lazy" alt={s.alt} />{s.cap && <figcaption>{s.cap}</figcaption>}</figure>)}
+
+      <h3>A Kubernetes cluster inside Docker</h3>
+      <p>I need a cluster to break pods in. <b>kind</b> ("Kubernetes in Docker") makes one with each node as a Docker container. I installed kind v0.33.0 and kubectl v1.37.0, then made the cluster. It took 34.8 seconds.</p>
+      <div class="er-term"><pre><code><span class="ln">curl -sLo kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64 &amp;&amp; sudo install kind /usr/local/bin/</span><span class="ln">curl -sLO https://dl.k8s.io/release/v1.37.0/bin/linux/amd64/kubectl &amp;&amp; sudo install kubectl /usr/local/bin/</span><span class="ln">time kind create cluster --name why</span></code></pre></div>
+      {[
+        shot('03-install-kind-kubectl.webp', 'Terminal: downloading kind and kubectl, then kind v0.33.0 and kubectl client v1.37.0 print their versions'),
+        shot('04-make-a-cluster.webp', 'Terminal: kind create cluster --name why, using node image kindest/node:v1.37.0, done in 0m34.849s', 'The cluster is ready in 34.8 seconds.'),
+      ].map((s) => <figure class="bl-shot"><img src={f(s.file)} width="1200" height="593" loading="lazy" alt={s.alt} />{s.cap && <figcaption>{s.cap}</figcaption>}</figure>)}
+
+      <h3>Breaking the pods</h3>
+      <p>Then I got my code onto the server and made all 10 pods with one command:</p>
+      <div class="er-term"><pre><code><span class="ln">git clone https://github.com/nimeshmora/shipping-ai-agents.git</span><span class="ln">cd shipping-ai-agents/tools/kubectl-why</span><span class="ln">kubectl apply -f broken-pods/</span></code></pre></div>
+      <p>After a minute, every one was broken the way I planned:</p>
+      <div class="er-term log"><pre><code><span class="ln">kubectl get pods -n why-demo</span>{getPods.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      {[
+        shot('05-make-10-broken-pods.webp', 'Terminal: git clone, then kubectl apply creates the why-demo namespace, ten pods and one PersistentVolumeClaim'),
+        shot('06-get-pods.webp', 'Terminal: kubectl get pods -n why-demo showing all ten pods broken with different statuses'),
+      ].map((s) => <figure class="bl-shot"><img src={f(s.file)} width="1200" height="593" loading="lazy" alt={s.alt} />{s.cap && <figcaption>{s.cap}</figcaption>}</figure>)}
+      <p>This is how you'd normally find out why. Look at the <b>Events</b> at the bottom of <code>kubectl describe</code>:</p>
+      <div class="er-term log"><pre><code><span class="ln">kubectl describe pod video-encoder -n why-demo | tail -8</span><span class="ln-plain">Warning  FailedScheduling  82s  default-scheduler  0/1 nodes are available:</span><span class="ln-plain">1 Insufficient cpu. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.</span></code></pre></div>
+      <p>"Insufficient cpu" is the answer here. The tool's job is to find that line for you and say it in plain words.</p>
+      <figure class="bl-shot"><img src={f('07-describe-one-pod.webp')} width="1200" height="593" loading="lazy" alt="Terminal: the last lines of kubectl describe pod video-encoder, with a FailedScheduling event saying 1 Insufficient cpu" /></figure>
+
+      <h3>A model on the CPU</h3>
+      <p><b>Ollama</b> is the easiest way to run a model without a GPU. I ran Ollama 0.40.19 as a Docker container, because Docker was already there, and pulled <b>Qwen3 1.7B</b>. That's an open model with 1.7 billion numbers ("parameters") in it. Ollama's copy is 4-bit, which means each number is squeezed small, so the whole model is just 1.4 GB. The download took 7.3 seconds.</p>
+      <div class="er-term"><pre><code><span class="ln">docker run -d --name ollama -p 11434:11434 -v ollama:/root/.ollama ollama/ollama:0.40.19</span><span class="ln">docker exec ollama ollama pull qwen3:1.7b</span></code></pre></div>
+      <p>My first pull failed with <code>could not connect to ollama server</code>. I had run it 3 seconds after starting Ollama, and it wasn't ready yet. Running it again worked.</p>
+      <figure class="bl-shot"><img src={f('08-ollama-and-a-small-model.webp')} width="1200" height="593" loading="lazy" alt="Terminal: docker run for ollama 0.40.19, a first pull that fails with could not connect to ollama server, then a second pull of qwen3:1.7b that finishes in 7.3 seconds" /></figure>
+      <p>Then I installed the plugin and checked what it would send, without asking the model yet:</p>
+      <div class="er-term"><pre><code><span class="ln">sudo install kubectl-why /usr/local/bin/</span><span class="ln">kubectl plugin list</span><span class="ln">kubectl why video-encoder -n why-demo --show-input</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('09-install-the-plugin.webp')} width="1200" height="593" loading="lazy" alt="Terminal: installing kubectl-why, kubectl plugin list finds it, and --show-input prints the kubectl describe text it would send" /></figure>
+
+      <h3>Asking it, on 2 CPUs</h3>
+      <p>I asked about all 10 pods in a loop and saved the answers. The first one took 84.7 seconds:</p>
+      <figure class="bl-shot"><img src={f('10-first-answer-on-cpu.webp')} width="1200" height="593" loading="lazy" alt="Terminal: the loop starts, and after 84.7 seconds the first answer says the image nginx:1.277 was not found" /></figure>
+      <p>It was right. The rest were mostly right too, but slow: between 72 and 290 seconds each. One pod, <code>inventory</code>, took longer than my tool's 5-minute limit, and the tool crashed with a messy Python error. That was my bug, so I fixed it to print a clear message and added a setting to wait longer.</p>
+      <p>Why was <code>inventory</code> so slow? It sends the model a lot more text. It keeps restarting, so it has logs from now and from before the last restart:</p>
+      <div class="er-term log"><pre><code><span class="ln-plain">video-encoder: 1533 characters sent</span><span class="ln-plain">inventory: 8724 characters sent</span></code></pre></div>
+      <p>A model has to read every word it's given before it writes the first word of the answer. On 2 CPUs, reading is slow. More to read means a longer wait.</p>
+      <p>With a 15-minute limit, <code>inventory</code> answered after 385.7 seconds. It found the 404 on <code>/healthz</code>, but it said the container was "failing to start" and never said "liveness probe". I counted it as half right.</p>
+      <figure class="bl-shot"><img src={f('11-slow-one-on-cpu.webp')} width="1200" height="593" loading="lazy" alt="Terminal: an HTTP 404 because the model setting was lost after a reconnect, the character counts for two pods, then the inventory answer after 385.7 seconds" />
+        <figcaption>The 404 at the top was me. The terminal had reconnected, my model setting was gone, and the tool asked for a model I hadn't downloaded.</figcaption></figure>
+      <p>Part 1 score: <b>9 right and 1 half right</b>, in about 25 minutes for all 10. I stopped the server.</p>
+      <figure class="bl-shot"><img src={f('12-stop-the-docker-server.webp')} width="1200" height="593" loading="lazy" alt="KodeBox dashboard: stopping the kubectl-why-cpu server, which goes from Running to Stopped" /></figure>
+
+      <h2>Part 2: on a GPU, inside Kubernetes</h2>
+      <p>Now the same thing on a GPU. I started my KodeBox from <a href={url('engine-room/logs/k8s-gpu-sharing/')}>Bench Log #3</a> again. It's the "Kubernetes on GPU" template: an NVIDIA Tesla T4 with 16 GB, 4 vCPUs, 16 GB RAM, and a one-node k3s cluster that can already hand out the GPU to pods.</p>
+      <p>This time the model runs <b>inside</b> Kubernetes, as a pod, like it would at work. The tool and the broken pods are the same.</p>
+      {[
+        shot('13-start-the-gpu-kubernetes-server.webp', 'KodeBox dashboard: starting the stopped k8s-gpu-share server, from Starting to Running'),
+        shot('14-look-at-the-gpu-cluster.webp', 'Terminal: kubectl get nodes shows controlplane Ready on v1.36.5+k3s1, only the NVIDIA device plugin pod is running, nvidia-smi shows a Tesla T4 with 0 of 15360 MiB used, 43G of disk free', 'Clean cluster, empty GPU.'),
+      ].map((s) => <figure class="bl-shot"><img src={f(s.file)} width="1200" height="593" loading="lazy" alt={s.alt} />{s.cap && <figcaption>{s.cap}</figcaption>}</figure>)}
+
+      <h3>Running the model as a pod</h3>
+      <p>On the GPU I used <b>vLLM</b> instead of Ollama. vLLM is what people use to serve a model to many users from a GPU. My script <code>serve-model.sh</code> makes two things:</p>
+      <ul>
+        <li>a <b>Deployment</b> called <code>why-model</code>: one pod running vLLM, asking Kubernetes for one GPU (<code>nvidia.com/gpu: 1</code>);</li>
+        <li>a <b>Service</b> in front of it, so other things in the cluster can reach it at one fixed address.</li>
+      </ul>
+      <div class="er-term"><pre><code><span class="ln">./gpu/serve-model.sh Qwen/Qwen3-1.7B</span></code></pre></div>
+      <p>vLLM runs the full 16-bit model, not the 4-bit one Ollama used. The pod took about 6 minutes to be ready. Most of that wasn't the download: loading the weights took 27.6 seconds, then vLLM spent 95.9 seconds getting ready, including 36.4 seconds compiling the model for this GPU. The model took 3.22 GiB of GPU memory.</p>
+      <p>You'll see <code>Cannot use FA version 2 ... compute capability &gt;= 8</code> in its log. That's fine. The T4 is too old for one fast method, so vLLM uses another one.</p>
+      <figure class="bl-shot"><img src={f('15-serve-the-model-on-the-gpu.webp')} width="1200" height="593" loading="lazy" alt="Terminal: serve-model.sh creates the why-model deployment and service, the vLLM logs show the model loading, and the pod becomes Ready" /></figure>
+      <p>One thing surprised me. <code>nvidia-smi</code> said 12,227 MiB of the GPU was used, for a model that's 3.22 GiB. That's on purpose: I told vLLM it could use 85% of the GPU, and it grabs the rest at the start for the <b>KV cache</b>, its notes on each chat (<a href={url('engine-room/logs/long-context/')}>Bench Log #2</a> is all about that). Here that was room for 74,464 tokens.</p>
+
+      <h3>Asking it, on the GPU</h3>
+      <p>To point the tool at the model, I used the Service's address inside the cluster. On a one-node cluster like this, the server itself can reach it:</p>
+      <div class="er-term"><pre><code><span class="ln">export KUBECTL_WHY_URL=http://$(kubectl get svc why-model -o jsonpath='&#123;.spec.clusterIP&#125;'):8000</span><span class="ln">export KUBECTL_WHY_MODEL=Qwen/Qwen3-1.7B</span></code></pre></div>
+      <p>I tried <code>kubectl port-forward</code> in the background first, but it stopped straight away. I didn't find out why, so I used the address instead.</p>
+      <p>Same model, same 10 pods. The whole loop took about 31 seconds. Each answer took between 1.6 and 6.4 seconds, against 72 to 386 on the CPU.</p>
+      <figure class="bl-shot"><img src={f('16-ten-answers-on-the-gpu.webp')} width="1200" height="593" loading="lazy" alt="Terminal: kubectl why on all ten pods with Qwen3-1.7B on the GPU, each answer in a few seconds" /></figure>
+      <p>But the score was a bit worse: <b>8 right, 1 half right, 1 missed</b>. It missed <code>uploads</code>: it said the storage claim was "unbound and not found" but never said why. It was half right on <code>inventory</code> again.</p>
+      <p>Don't read too much into 9 vs 8, though. The CPU run used a 4-bit copy of the model and a kind cluster. The GPU run used the full 16-bit model and k3s, so the <code>describe</code> text was a little different. And it's one run of each.</p>
+
+      <h3>A bigger model</h3>
+      <p>With a GPU, I could try a bigger model. I swapped to <b>Qwen3 4B</b> by running the script again. Kubernetes stopped the old pod and started a new one. The 4B model is 7.56 GiB on the GPU, and it was ready in 3 minutes 31 seconds.</p>
+      <figure class="bl-shot"><img src={f('17-swap-to-the-4b-model.webp')} width="1200" height="593" loading="lazy" alt="Terminal: serve-model.sh Qwen/Qwen3-4B replaces the deployment and rolls out in 3m31s; the logs show 7.56 GiB for the model and a KV cache of 25,040 tokens" /></figure>
+      <p>Score: <b>10 out of 10</b>. It was the only one that named the liveness probe as the reason <code>inventory</code> keeps restarting. Each answer took between 3.2 and 14.8 seconds, and about 53 seconds for all 10.</p>
+      <figure class="bl-shot"><img src={f('18-ten-answers-with-4b.webp')} width="1200" height="593" loading="lazy" alt="Terminal: kubectl why on all ten pods with Qwen3-4B on the GPU, ending with the uploads and users-api answers" /></figure>
+
+      <h2>All three, side by side</h2>
+      <div class="bl-scroll">
+        <table class="bl-table bl-results">
+          <thead><tr><th></th><th>Qwen3 1.7B on 2 CPUs</th><th>Qwen3 1.7B on the T4</th><th>Qwen3 4B on the T4</th></tr></thead>
+          <tbody>
+            <tr><td>Right reason</td><td>9 (+1 half)</td><td>8 (+1 half, 1 missed)</td><td>10</td></tr>
+            <tr><td>One answer took</td><td>72 to 386 s</td><td>1.6 to 6.4 s</td><td>3.2 to 14.8 s</td></tr>
+            <tr><td>All 10 took</td><td>about 25 min</td><td>about 31 s</td><td>about 53 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">I scored the reason, not the fix. The picture below notes every fix that was wrong.</p>
+
+      <WhyViz />
+
+      <h2>The fix is the risky part</h2>
+      <p>Every model was good at the <b>why</b>. All three were shaky on the <b>fix</b>, even the 4B model that got 10 out of 10:</p>
+      <ul>
+        <li>It suggested <code>kubectl scale nodepool</code>. There's no such kubectl command.</li>
+        <li>It patched <code>storageClass</code> on a claim. The field is <code>storageClassName</code>, and you can't change it after the claim is made.</li>
+        <li>It said <code>deployment/shop-frontend</code> and <code>deployment/users-api</code>. They're plain pods, so those commands fail.</li>
+      </ul>
+      <p>The small model on the CPU told me to fix "you asked for 64 CPUs and there aren't enough" by asking for 128.</p>
+      <p>So I'd use this to find the line that matters, quickly. Then I'd read the fix like a suggestion from someone new on the team, not run it blind.</p>
+
+      <h2>What I take from this</h2>
+      <ul>
+        <li>A small model you run yourself can read <code>describe</code> and logs and find the reason. Even 1.7B got most of them.</li>
+        <li>On 2 CPUs it works, but you wait 1 to 6.5 minutes per pod. On a T4 it's a few seconds, which is fast enough to use while you're fixing things.</li>
+        <li>The bigger model helped on the tricky one, the liveness probe.</li>
+        <li>Don't paste the fix without reading it.</li>
+        <li>Running the model inside Kubernetes was one Deployment and one Service. Swapping to another model was one command.</li>
+      </ul>
+
+      <h2>What this test does not tell you</h2>
+      <ul>
+        <li>10 pods is a small test, and each model ran once. With <code>temperature 0</code> the answers should be close each time, but I didn't check.</li>
+        <li>I did the scoring myself, against an answer key I wrote first. Someone else might call a "half" right or wrong.</li>
+        <li>These are common, simple problems with clear events. Real outages are often messier: two problems at once, or a cause in another pod.</li>
+        <li>The CPU and GPU runs aren't exactly the same: 4-bit vs 16-bit, Ollama vs vLLM, kind vs k3s.</li>
+        <li>I didn't try bigger models like 8B, or other model families.</li>
+      </ul>
+
+      <h2>Try it yourself</h2>
+      <p>The tool, the 10 broken pods, the answer key and the GPU script are all in <a href={TOOL}>tools/kubectl-why</a>. The README walks through both parts step by step. Part 1 works on any machine with Docker, even a laptop.</p>
+      <div class="er-term"><pre><code><span class="ln">git clone https://github.com/nimeshmora/shipping-ai-agents.git</span><span class="ln">cd shipping-ai-agents/tools/kubectl-why</span><span class="ln">kubectl apply -f broken-pods/</span><span class="ln">kubectl why video-encoder -n why-demo</span></code></pre></div>
+      <p>Try to solve a few pods yourself before you ask the model. It's good practice. Tried another model? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #4] My scores')}`}>Send me your scores</a>. I'd like to see them.</p>
+
+      <p class="bl-note">I ran this on two <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-4">KodeBox</a> servers. By the KodeBox logs, the Docker server ran from 09:19 to 10:03 and used 6 credits. The GPU server ran from 10:05 to 10:29, including 7 minutes to stop, and used 10 credits. I work at KodeKloud.</p>
+      <BenchLogSeries slug="kubectl-why" part="nav" />
+    </article>
+
+    <aside class="bl-side" aria-label="Bench Log #4 at a glance">
+      <div class="bl-card">
+        <p class="bl-card-tag">At a glance</p>
+        <ul class="bl-meter">
+          <li><span>Qwen3 4B, T4 GPU</span><b>10 / 10</b><i style="--w:100%"></i></li>
+          <li><span>Qwen3 1.7B, 2 CPUs</span><b>9 / 10</b><i style="--w:90%"></i></li>
+          <li><span>Qwen3 1.7B, T4 GPU</span><b>8 / 10</b><i style="--w:80%"></i></li>
+        </ul>
+        <p class="bl-card-foot">Pods where the model named the right reason. Half right counts as wrong. Same model, one answer: 72 to 386 s on 2 CPUs, 1.6 to 6.4 s on the T4.</p>
+      </div>
+      <BenchLogSeries slug="kubectl-why" part="list" />
+    </aside>
+  </div>
+</Base>
+
+<style is:global>
+  .bl-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:8px;align-items:stretch;margin:18px 0 22px}
+  .bl-flow-step{display:grid;gap:4px;align-content:start;padding:14px 12px;border:1.5px solid var(--x-line2);border-radius:12px;background:var(--x-card);font-size:.84rem}
+  .bl-flow-step b{font-size:.92rem}
+  .bl-flow-step span{color:var(--x-muted)}
+  .bl-flow-step .bl-flow-ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:800 .9rem var(--er-mono);color:#fff;background:#5b6472}
+  .bl-flow-ico.bad{background:#d64545}
+  .bl-flow-ico.ai{background:#2f5be0}
+  .bl-flow-ico.ok{background:#1f9254}
+  .bl-flow-arrow{align-self:center;font-size:1.3rem;color:var(--x-muted)}
+  @media (max-width:760px){
+    .bl-flow{grid-template-columns:minmax(0,1fr)}
+    .bl-flow-arrow{justify-self:center;transform:rotate(90deg)}
+  }
+</style>

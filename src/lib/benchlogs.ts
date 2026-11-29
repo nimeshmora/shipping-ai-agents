@@ -16,6 +16,20 @@ export type BenchLog = {
 
 export const benchLogs: BenchLog[] = [
   {
+    number: 4,
+    slug: 'kubectl-why',
+    title: 'Can a small AI on my own server tell me why my pod is broken?',
+    date: '29 Nov 2026',
+    finding: 'I broke 10 pods on purpose and asked Qwen3 on my own server why. 1.7B named 9 of the reasons on 2 CPUs but took up to 6.5 minutes an answer. On a T4 it took seconds, and 4B got all 10. Every model wrote some fixes that would not work.',
+    kit: ['NVIDIA Tesla T4', 'kind + k3s', 'Ollama + vLLM', 'Qwen3 1.7B and 4B'],
+    stats: [
+      { label: 'Qwen3 4B, T4 GPU', value: '10 / 10', pct: 100, tone: '' },
+      { label: 'Qwen3 1.7B, T4 GPU', value: '8 / 10', pct: 80, tone: '' },
+      { label: 'Qwen3 1.7B, 2 CPUs', value: '9 / 10', pct: 90, tone: 'cpu' },
+    ],
+    statsNote: 'Broken pods where the model named the right reason (half right counts as wrong). One run each, scored against an answer key written first.',
+  },
+  {
     number: 3,
     slug: 'k8s-gpu-sharing',
     title: 'Can four AI pods share one GPU on Kubernetes?',

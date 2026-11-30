@@ -1,0 +1,57 @@
+---
+layout: ../../../layouts/Prose.astro
+title: "Word list and answers"
+kicker: "Back of the book"
+subtitle: "Every Linux word in this notebook, in plain English, and the answers to the exercises"
+slug: back
+notebook: learn-linux-the-linux-way
+---
+
+| Word | What it means |
+|---|---|
+| Kernel | The core of Linux. It talks to the hardware and runs every other program. `uname -r` prints its version. |
+| sudo | Runs one command as root, the user who is allowed to change anything. |
+| Package | A program packed up so `apt` can install it, with a list of the other packages it needs. |
+| apt, apt-get | Ubuntu's tool for installing packages. `apt-get update` gets the latest list of packages. |
+| Recommends | Packages that a package suggests but doesn't need. `--no-install-recommends` skips them. |
+| Exit code | A number a command gives back when it ends. `0` means it worked. `echo $?` prints the last one. |
+| MiB, GiB (Mi, Gi) | Mebibyte and gibibyte. 1 MiB is 1,048,576 bytes, a bit more than 1 MB. |
+| Swap | Space on the disk that Linux uses when memory is full. Slow, but it stops programs being killed. |
+| `/etc/fstab` | The file that lists the disks and swap Linux sets up every time it starts. |
+| `chmod` | Changes who can read, write and run a file. `600` is "only the owner can read and write". |
+| Desktop environment | The programs that make a desktop: panel, windows, file manager. XFCE is one. GNOME is another. |
+| Display | A screen that programs draw on. `:1` is display 1. The `DISPLAY` variable tells programs which one to use. |
+| VNC | A way to see and use a desktop from another computer. TigerVNC is one VNC server. |
+| noVNC | A VNC viewer that runs in a web browser. |
+| websockify | Passes a browser's connection on to a VNC server, and serves the noVNC page. |
+| Port | A number that picks which program on a machine gets a connection. SSH uses 22. |
+| localhost, 127.0.0.1 | The machine itself. A program listening on 127.0.0.1 can only be reached from the same machine. |
+| `ss -ltnp` | Lists the programs listening on TCP ports, and the addresses they listen on. |
+| Daemon | A program that runs in the background, with no terminal. |
+| SSH key | A pair of files. The private half stays on your laptop. The public half goes on the server. |
+| `authorized_keys` | The file on a server that lists the public keys allowed to log in as that user. |
+| SSH tunnel | A port on your laptop that SSH connects, through an encrypted connection, to a port on (or near) the server. `ssh -L` makes one. |
+| Firewall | Rules that say which ports can be reached, and from where. |
+
+## Answers
+
+### Chapter 1, Sharpen your pencil
+
+1. On the server, start VNC, then websockify:
+
+   ```bash
+   vncserver :1 -localhost yes -geometry 1280x800 -depth 24 -SecurityTypes None --I-KNOW-THIS-IS-INSECURE
+   websockify -D --web=/usr/share/novnc/ 127.0.0.1:6080 localhost:5901
+   ```
+
+   On your Mac, open the tunnel:
+
+   ```bash
+   ssh -i ~/.ssh/kodebox_ubuntu -o IdentitiesOnly=yes -f -N -L 6080:localhost:6080 kk_user@SERVER_IP
+   ```
+
+   Start VNC first, so websockify has something to pass traffic to. You can open the tunnel at any time, but the page only works once all three are running. (Your `xstartup` file, swap and SSH key are still there. Only the running programs are gone.)
+
+2. The server's public IP changes each time it starts (the panel says so), so your old `ssh` command points at the wrong address. Or your own public IP changed, and the "Only my IP" firewall rule no longer matches you. Check both on the server panel.
+
+3. There's no single right answer. On my server, `free -h` went from 308Mi used to 462Mi.

@@ -1,0 +1,464 @@
+---
+number: 1
+title: "Giving my server a screen"
+kicker: "Experiment one"
+subtitle: "I take an Ubuntu server that only has a terminal, put a desktop on it, and open that desktop in Chrome on my Mac."
+question: "How do I log in to a Linux server with a desktop, and not only a terminal?"
+part: "Experiments"
+lastChecked: "2026-11-30"
+---
+
+import { Sketch, Shot, Careful, Think, YourTurn, Takeaways, NoSillyQuestions, QA, Note } from '../../../components/index.ts';
+import { KODEBOX } from '../../../lib/site';
+
+export const D = 'notebooks/learn-linux-the-linux-way/01';
+
+I had an Ubuntu server with nothing on it. When you open it, you get a black terminal and a `$` prompt. That's all. No windows, no mouse, no desktop.
+
+I wanted to log in to it with a desktop, like a normal computer, from Chrome on my Mac. I knew roughly what the pieces were. I hadn't put them together myself. So I did it, and I wrote down every command and every bit of output on the way.
+
+This chapter is that run, step by step. I made a recording of each step, so you can see exactly what I saw.
+
+## What I used
+
+The server was a <a href={KODEBOX}>**KodeBox**</a> server. KodeBox is KodeKloud's service where you start a server from your browser and pay with credits by the hour. Any Ubuntu 24.04 server you can SSH into will do the same job: a cloud VM, an old PC, or a VM on your laptop.
+
+The KodeBox panel told me what I had:
+
+| What | What I had |
+|---|---|
+| Image | Ubuntu 24.04 LTS |
+| Size | Starter: 2 vCPU, 1 GB RAM, 30 GB disk |
+| Price | 1 credit an hour |
+| User | `kk_user`, with sudo |
+
+1 GB of memory is small for a desktop. I kept it on purpose. If it works on 1 GB, it works on anything bigger.
+
+## Step 1: Start the server
+
+The server was stopped, so I pressed **Start server**. It said STARTING, and about a minute later RUNNING, with a public IP address.
+
+<Shot src={`${D}/01-start-ubuntu-server.webp`} alt="KodeBox dashboard: the Ubuntu 24.04 LTS server goes from Stopped to Starting to Running, and gets a public IP address" caption="Start pressed at 22:49. Running at 22:50." />
+
+Look at the log on the right before I pressed Start. It says the server was stopped because it was `Idle for 10 minutes`. Remember that. It comes back later.
+
+## Step 2: Look before you touch anything
+
+Before installing anything, I wanted to know what this machine really had. I opened the web terminal and ran this:
+
+```bash
+lsb_release -ds; uname -r; nproc; free -h; df -h /; sudo -n true && echo sudo-ok
+```
+
+That's six small commands on one line. The `;` means "then run the next one". Here is what I got:
+
+```text
+No LSB modules are available.
+Ubuntu 24.04.5 LTS
+7.0.0-1017-gcp
+2
+               total        used        free      shared  buff/cache   available
+Mem:           953Mi       308Mi       457Mi       692Ki       287Mi       645Mi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  3.2G   25G  12% /
+sudo-ok
+```
+
+Line by line:
+
+- `lsb_release -ds` prints the Linux version: **Ubuntu 24.04.5 LTS**. (Ignore "No LSB modules are available". It always says that.)
+- `uname -r` prints the kernel version. The kernel is the core of Linux, the part that talks to the hardware.
+- `nproc` counts the CPUs: **2**.
+- `free -h` shows memory. `-h` means "human readable", so you get `Mi` and `Gi` and not long numbers. **645Mi available**, and **Swap 0B**.
+- `df -h /` shows the disk. **25G free**.
+- `sudo -n true` tries sudo without asking for a password. It printed `sudo-ok`, so I can install things.
+
+<Shot src={`${D}/02-look-at-the-server.webp`} alt="Web terminal: lsb_release, uname, nproc, free and df output on the KodeBox Ubuntu server" />
+
+<Think title="Brain power">
+
+The panel said 1 GB. `free` says `953Mi`. Did I lose 47 MB somewhere?
+
+</Think>
+
+No. `Mi` means mebibyte, which is 1,048,576 bytes. A GB is 1,000,000,000 bytes. 953 × 1,048,576 is 999,292,928 bytes, which is 1 GB. Same memory, different units. You'll see `Mi` and `Gi` everywhere in Linux, so it's worth knowing.
+
+## Step 3: Give it some swap
+
+`Swap: 0B` worried me. **Swap** is space on the disk that Linux can use when memory is full. It's much slower than memory, but it's better than the alternative. With no swap, when memory runs out, Linux picks a program and kills it. A desktop on 953 MiB could easily be that program.
+
+So I made a 2 GB swap file:
+
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h
+```
+
+(I ran them joined with `&&` on one line. `&&` means "run the next one only if this one worked".)
+
+- `fallocate -l 2G /swapfile` makes an empty 2 GB file.
+- `chmod 600` lets only root read and write it. Swap can hold copies of anything that was in memory, so other users shouldn't see it.
+- `mkswap` formats the file as swap.
+- `swapon` starts using it now.
+- The `echo ... | sudo tee -a /etc/fstab` line adds the swap file to `/etc/fstab`, the list of things Linux sets up at boot. Without it, the swap is gone after a restart.
+
+```text
+Setting up swapspace version 1, size = 2 GiB (2147479552 bytes)
+no label, UUID=919a46da-373b-434e-84cf-2a6da5b005a5
+/swapfile none swap sw 0 0
+               total        used        free      shared  buff/cache   available
+Mem:           953Mi       307Mi       457Mi       692Ki       288Mi       645Mi
+Swap:          2.0Gi          0B       2.0Gi
+```
+
+`Swap: 2.0Gi`. Good.
+
+<Shot src={`${D}/03-add-swap.webp`} alt="Web terminal: making a 2 GB swap file, and free -h now shows Swap 2.0Gi" />
+
+<Careful title="Watch it!">
+
+Why `sudo tee -a /etc/fstab` and not `sudo echo '...' >> /etc/fstab`? Try the second one and you get "Permission denied". The `>>` is done by your own shell, as you, before sudo even starts. `tee` is a program, so `sudo tee` runs as root and can write the file. This catches nearly everyone once.
+
+</Careful>
+
+## How the pieces fit
+
+Before installing, here's what I was building. A Linux desktop isn't one program. It's a few, stacked up:
+
+| Piece | What it does here |
+|---|---|
+| XFCE | The desktop itself: the panel at the top, the dock, the windows, the file manager. I picked it because it's light. |
+| TigerVNC | Runs a screen that only exists in memory. XFCE draws on it. A VNC viewer can connect, see that screen and use the mouse and keyboard. It listens on port 5901. |
+| noVNC | A VNC viewer that runs in a browser tab, so I install nothing on the Mac. |
+| websockify | The browser can't talk VNC directly. websockify takes the browser's connection on port 6080 and passes it to VNC on 5901. It also serves the noVNC page. |
+| SSH tunnel | Carries port 6080 from the server to my Mac, inside an encrypted SSH connection. |
+
+<Sketch name="ll-ch01-1" caption={"Chrome on my Mac opens localhost:6080. SSH carries it to the server, where websockify hands it to VNC, and VNC shows the XFCE desktop."} />
+
+## Step 4: Install the desktop
+
+```bash
+sudo apt-get update -qq
+time sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+  xfce4 xfce4-terminal dbus-x11 fonts-dejavu-core adwaita-icon-theme > /tmp/xfce.log 2>&1
+echo exit=$?
+```
+
+A lot is going on in that line, so one piece at a time:
+
+- `apt-get update` downloads the latest list of packages. `-qq` makes it quiet.
+- `time` in front of a command tells you how long it took.
+- `DEBIAN_FRONTEND=noninteractive` stops any package from popping up a question and waiting for me.
+- `-y` answers yes to "do you want to continue?".
+- `--no-install-recommends` installs only what each package really needs, not the "nice to have" extras. On a 1 GB server, the extras matter.
+- `xfce4` is the desktop. `xfce4-terminal` is a terminal app inside it. `dbus-x11` lets desktop programs talk to each other. The last two are a font and an icon set, so things don't look broken.
+- `> /tmp/xfce.log 2>&1` sends all the output to a file, not the screen. `2>&1` means "errors go there too".
+- `echo exit=$?` prints the exit code of the last command. `0` means it worked. Anything else means it didn't.
+
+```text
+real    1m19.125s
+user    0m0.004s
+sys     0m0.012s
+exit=0
+```
+
+One minute 19 seconds, exit code 0. I ran `df -h /` again: used space went from 3.2G to 5.7G.
+
+<Shot src={`${D}/04-install-xfce-desktop.webp`} alt="Web terminal: installing xfce4 with apt-get, finished in 1m19s with exit=0, disk now 5.7G used" />
+
+## Step 5: Install VNC and noVNC
+
+```bash
+time sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+  tigervnc-standalone-server tigervnc-common tigervnc-tools novnc websockify > /tmp/vnc.log 2>&1
+echo exit=$?
+vncserver -version 2>&1 | head -2
+dpkg -l novnc websockify | tail -2 | awk '{print $2, $3}'
+```
+
+The new bits: `vncserver -version` asks TigerVNC for its version. `dpkg -l` lists installed packages, and `awk '{print $2, $3}'` keeps only the name and version columns.
+
+```text
+real    1m3.985s
+exit=0
+Xvnc TigerVNC 1.13.1 - built 2024-04-01 08:26
+novnc 1:1.3.0-2
+websockify 0.10.0+dfsg1-5build2
+```
+
+<Shot src={`${D}/05-install-vnc-and-novnc.webp`} alt="Web terminal: TigerVNC 1.13.1, novnc 1.3.0 and websockify 0.10.0 installed in 1m4s" />
+
+## Step 6: Start the desktop
+
+First, VNC needs to know what to run on its screen. It reads a small script called `~/.vnc/xstartup`. I made it with `printf`, then printed it with `cat` to check:
+
+```bash
+mkdir -p ~/.vnc
+printf '#!/bin/sh\nunset SESSION_MANAGER\nunset DBUS_SESSION_BUS_ADDRESS\nexec startxfce4\n' > ~/.vnc/xstartup
+chmod +x ~/.vnc/xstartup
+cat ~/.vnc/xstartup
+```
+
+```text
+#!/bin/sh
+unset SESSION_MANAGER
+unset DBUS_SESSION_BUS_ADDRESS
+exec startxfce4
+```
+
+- `#!/bin/sh` says "run this file with the shell".
+- The two `unset` lines clear two settings left over from my terminal session, so the desktop starts its own fresh ones.
+- `exec startxfce4` starts XFCE.
+- `chmod +x` makes the file runnable. Without it, VNC can't start it.
+
+Then I started VNC:
+
+```bash
+vncserver :1 -localhost yes -geometry 1280x800 -depth 24 -SecurityTypes None --I-KNOW-THIS-IS-INSECURE
+```
+
+```text
+/usr/bin/xauth:  file /home/kk_user/.Xauthority does not exist
+
+New Xtigervnc server 'ubuntu-24-04-lts:1 (kk_user)' on port 5901 for display :1.
+Use xtigervncviewer -SecurityTypes None :1 to connect to the VNC server.
+```
+
+- `:1` is the display number. Display 1 is port 5900 + 1 = **5901**.
+- `-localhost yes` means VNC only accepts connections from the server itself. Nobody on the internet can reach it.
+- `-geometry 1280x800 -depth 24` is the screen size and colours.
+- `-SecurityTypes None` means no VNC password. TigerVNC makes you type `--I-KNOW-THIS-IS-INSECURE` to agree. It's fine here because of `-localhost yes`: the only way in is through SSH, and SSH needs my key. SSH is the lock.
+- The `.Xauthority does not exist` line is a warning on the first run. The file gets made, and it's not a problem.
+
+Then websockify, with noVNC's web page:
+
+```bash
+websockify -D --web=/usr/share/novnc/ 127.0.0.1:6080 localhost:5901
+ss -ltnp | grep -E '5901|6080'
+```
+
+- `-D` runs it in the background (a daemon).
+- `--web=/usr/share/novnc/` serves the noVNC page from where the package put it.
+- `127.0.0.1:6080` listens on port 6080, again only on the server itself.
+- `localhost:5901` is where to send the traffic: VNC.
+- `ss -ltnp` lists programs that are listening on TCP ports (`l` listening, `t` TCP, `n` numbers, `p` show the program).
+
+```text
+LISTEN 0      100        127.0.0.1:6080      0.0.0.0:*    users:(("websockify",pid=4478,fd=3))
+LISTEN 0      5          127.0.0.1:5901      0.0.0.0:*    users:(("Xtigervnc",pid=4351,fd=8))
+LISTEN 0      5              [::1]:5901         [::]:*    users:(("Xtigervnc",pid=4351,fd=9))
+```
+
+Both are listening, and both only on `127.0.0.1` (and `::1`, the same thing in IPv6). `free -h` now said 462Mi used, up from 308Mi. So the whole desktop costs about 150 MB of memory.
+
+<Shot src={`${D}/06-start-desktop-and-novnc.webp`} alt="Web terminal: the xstartup file, vncserver starting on port 5901, websockify on 6080, and ss showing both listening on 127.0.0.1" />
+
+<Careful title="Watch it!">
+
+Never drop `-localhost yes` when you use `-SecurityTypes None`. Without it, VNC listens on every network card, and anyone who can reach port 5901 gets your desktop with no password. On KodeBox the firewall would block it anyway, but on another cloud with an open firewall it wouldn't.
+
+</Careful>
+
+## Step 7: A way in from my Mac
+
+The desktop was running, but only inside the server. From my Mac I checked whether the server answered on a few ports, with `nc -z` (it just tries to connect and says if it worked):
+
+```bash
+nc -z -G 4 SERVER_IP 6080
+```
+
+Nothing answered: not 6080, not 5901, and not 22, the SSH port. (`SERVER_IP` is the public IP on the server panel.) That's the firewall. On KodeBox the firewall starts with only ports 80 and 443 open. That's good. I don't want to open the desktop to the internet. I only want to open SSH, and only for me.
+
+First, an SSH key on my Mac. A key is a pair of files: a private half that never leaves my Mac, and a public half I can give to the server.
+
+```bash
+ssh-keygen -q -t ed25519 -N '' -C kodebox-ubuntu-desktop -f ~/.ssh/kodebox_ubuntu
+cat ~/.ssh/kodebox_ubuntu.pub
+```
+
+`-t ed25519` is the key type (modern and short). `-f` is where to save it. `-N ''` means no passphrase on the key; for a real server you'd set one. `cat` printed the public half, one line starting with `ssh-ed25519`.
+
+On the server, in the web terminal, I added that line to `~/.ssh/authorized_keys`. That file is the list of keys allowed to log in as this user:
+
+```bash
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+echo 'ssh-ed25519 AAAA...the rest of the public key... kodebox-ubuntu-desktop' >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+```
+
+The `chmod`s matter. SSH refuses to use an `authorized_keys` file that other users could change.
+
+Then in the KodeBox panel, under **Firewall**, I pressed **+ Add a custom rule**: port **22**, who can connect **Only my IP**, note "SSH tunnel for desktop".
+
+<Shot src={`${D}/07-ssh-key-and-firewall-rule.webp`} alt="Adding the public key to authorized_keys in the web terminal, then adding a firewall rule for port 22 from my IP only on the KodeBox panel" caption="I covered my home IP address in this recording." />
+
+Back on my Mac, the test. (In the commands and output from here on, I wrote `SERVER_IP` where my server's public IP was. Use the one on your server panel. It changes each time the server starts.)
+
+```bash
+ssh -i ~/.ssh/kodebox_ubuntu -o IdentitiesOnly=yes kk_user@SERVER_IP 'hostname; uptime; ss -ltn | grep -E "5901|6080"'
+```
+
+```text
+Warning: Permanently added 'SERVER_IP' (ED25519) to the list of known hosts.
+ubuntu-24-04-lts
+ 17:29:30 up 9 min,  2 users,  load average: 0.09, 0.28, 0.18
+LISTEN 0      100        127.0.0.1:6080      0.0.0.0:*
+LISTEN 0      5          127.0.0.1:5901      0.0.0.0:*
+LISTEN 0      5              [::1]:5901         [::]:*
+```
+
+It logged in with the key, ran the three commands on the server, and came back. `-i` picks the key file. `IdentitiesOnly=yes` stops SSH trying every other key I have. The "Permanently added" warning only shows the first time you connect to a server.
+
+Something I didn't expect: I had left the web terminal page by then, and VNC and websockify were still running. They were started in the background, so they don't care if the terminal closes.
+
+## Step 8: Open the tunnel and the desktop
+
+Now the tunnel:
+
+```bash
+ssh -i ~/.ssh/kodebox_ubuntu -o IdentitiesOnly=yes -f -N -L 6080:localhost:6080 kk_user@SERVER_IP
+curl -s -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" http://localhost:6080/vnc.html
+```
+
+- `-L 6080:localhost:6080` is the tunnel. It means: "port 6080 on my Mac goes to `localhost:6080` as seen from the server". On the server, `localhost:6080` is websockify.
+- `-N` means don't run any command, just hold the tunnel.
+- `-f` sends SSH to the background, so I get my terminal back.
+- `curl` fetches the noVNC page through the tunnel and prints only the status code.
+
+```text
+HTTP 200 in 1.022578s
+```
+
+200 means OK. Then in Chrome on my Mac I opened:
+
+```text
+http://localhost:6080/vnc.html?autoconnect=1&resize=remote
+```
+
+`autoconnect=1` connects without a button. `resize=remote` asks the server to match the screen size to my browser window.
+
+The first time it showed a blank grey page with only the noVNC side bar. A few seconds later the desktop was there.
+
+<Shot src={`${D}/08-open-desktop-in-mac-chrome.webp`} alt="Chrome on the Mac at localhost:6080: a blank noVNC page, then the XFCE desktop with its panel, dock and clock" />
+
+<Note>
+
+If you only see grey, wait a few seconds before you change anything. In the VNC log I could see the connection arrive at 17:30:03, and the desktop showed up right after.
+
+</Note>
+
+## Step 9: Use it
+
+I opened the terminal from the dock, inside the desktop, inside Chrome, on my Mac, and typed:
+
+```bash
+echo "Hello from my Mac, via KodeBox"; lsb_release -ds; echo $DISPLAY; free -h | head -2
+```
+
+```text
+Hello from my Mac, via KodeBox
+No LSB modules are available.
+Ubuntu 24.04.5 LTS
+:1.0
+               total        used        free      shared  buff/cache   available
+Mem:           953Mi       460Mi       104Mi       3.9Mi       509Mi       493Mi
+```
+
+`$DISPLAY` is `:1.0`. That's the VNC screen from step 6. Programs in the desktop draw on display 1 because this variable tells them to.
+
+Then I opened the file manager (Thunar). It showed my home folder and "Free space: 22.0 GiB".
+
+<Shot src={`${D}/09-use-the-desktop.webp`} alt="Inside the remote XFCE desktop in Chrome: a terminal running echo, lsb_release and free, then the Thunar file manager on /home/kk_user" />
+
+<Shot src={`${D}/desktop-in-chrome.webp`} alt="The XFCE desktop in a Chrome tab on the Mac, with a terminal and the Thunar file manager open" caption="A Linux desktop, in a Chrome tab, on a Mac." />
+
+## Step 10: Close up
+
+On the Mac I closed the tunnel. `pkill -f` finds a process by its command line and stops it:
+
+```bash
+pkill -f 'ssh .*-L 6080:localhost:6080'
+```
+
+Then I stopped the server from the KodeBox dashboard: the three dots menu, **Stop Server**, and **STOP** in the box that asks "Stop this server?". It says your files are kept.
+
+<Shot src={`${D}/10-stop-the-server.webp`} alt="KodeBox dashboard: Stop Server from the menu, the confirm box, then Stopping and Stopped in the server log" />
+
+The log says I started it at 22:49 and it stopped at 23:02. After it had fully stopped, the panel said `Used: 0 credits`.
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Why not install the normal Ubuntu desktop?"}>
+
+The normal one is GNOME, and Ubuntu recommends 4 GB of memory for its desktop. This server has 1 GB. XFCE and VNC together added about 150 MB here.
+
+</QA>
+
+<QA q={"What does --no-install-recommends really skip?"}>
+
+Packages list some things they need (dependencies) and some things that are nice to have (recommends). By default apt installs both. Run `apt-cache show xfce4` and look at the `Recommends:` line to see what you skipped.
+
+</QA>
+
+<QA q={"Why is there no web browser in my desktop?"}>
+
+Because of `--no-install-recommends`, and I didn't add one. On Ubuntu 24.04, Firefox comes as a snap, and I didn't want to load it on 1 GB. You have Chrome on your Mac anyway.
+
+</QA>
+
+<QA q={"Couldn't I use RDP instead of VNC?"}>
+
+Yes. A package called xrdp lets you connect with a Remote Desktop app. I wanted nothing to install on the Mac, so I used noVNC in the browser.
+
+</QA>
+
+<QA q={"Why not open port 6080 in the firewall and skip SSH?"}>
+
+Then anyone on the internet could open my desktop, and with `-SecurityTypes None` they wouldn't even need a password. Even with a VNC password, the traffic would be plain HTTP. The tunnel keeps it encrypted, and only my key gets in.
+
+</QA>
+
+</NoSillyQuestions>
+
+<Careful title="Watch it!">
+
+Two things will catch you the next day.
+
+The desktop doesn't come back by itself. I started VNC and websockify by hand, so after the server stops and starts, they're gone. (The swap comes back, because it's in `/etc/fstab`.)
+
+KodeBox also stops idle servers. Remember `Idle for 10 minutes` in step 1. I didn't test whether working only inside the desktop counts as being busy. If your server stops while you're in the middle of something, that's probably why. There's an **Auto-Shutdown on Idle** switch on the server panel.
+
+</Careful>
+
+<YourTurn title="Sharpen your pencil">
+
+1. You start the server again tomorrow. The desktop is gone. Write the two commands you run **on the server** to bring it back, and the command you run **on your Mac** to reach it. Which has to come first?
+
+2. After the restart, `ssh` from your Mac just hangs and then says it timed out. KodeBox says the server is Running. Name two things that could have changed since yesterday.
+
+3. Run `free -h` before and after you start `vncserver`. How much memory does your desktop use? Is it close to my 150 MB?
+
+</YourTurn>
+
+## What I didn't test
+
+- Whether using only the desktop keeps KodeBox from stopping the server as idle.
+- A web browser inside the desktop.
+- Starting the desktop at boot with a systemd service. That would fix the first "Watch it!" above, and it's a good next experiment.
+
+<Takeaways title="Bullet points">
+
+- Look at a machine before you change it: `lsb_release`, `nproc`, `free -h`, `df -h`.
+- A server with no swap kills programs when memory runs out. A swap file takes five commands, and `/etc/fstab` keeps it after a restart.
+- A Linux desktop is a few programs stacked up. Here: XFCE draws, TigerVNC holds the screen, websockify and noVNC put it in a browser.
+- `--no-install-recommends` keeps installs small.
+- Keep VNC on `localhost` and reach it with an SSH tunnel: `ssh -L 6080:localhost:6080`.
+- `ss -ltnp` shows what is listening, and on which address.
+- Programs started by hand don't come back after a restart.
+
+</Takeaways>

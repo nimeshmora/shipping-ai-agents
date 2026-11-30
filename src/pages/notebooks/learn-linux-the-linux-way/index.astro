@@ -1,0 +1,46 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Sketch from '../../../components/Sketch.astro';
+import { url } from '../../../lib/url';
+import { allChapters, chapterHref } from '../../../lib/chapters';
+import { KODEBOX } from '../../../lib/site';
+const NB = 'learn-linux-the-linux-way';
+const chapters = await allChapters(NB);
+const next = chapters.length + 1;
+---
+<Base title="Learn Linux the Linux Way" page="cover" notebook={NB} description="An illustrated notebook of real Linux experiments on a real server, with every command, every result and a recording of each step.">
+  <div class="hero-top">
+    <div>
+      <p class="kick">Notebook #5 from Ship It with Nimesha</p>
+      <h1 class="hero-title">Learn Linux<br />the Linux Way</h1>
+      <p class="hero-sub">I do a real thing on a real Linux server, and write down every command.</p>
+    </div>
+    <div class="badge">A new chapter after each experiment</div>
+  </div>
+  <div class="scene"><Sketch name="ll-cover" /></div>
+  <p class="hero-blurb">This notebook isn't finished, and it won't be. Each chapter is one experiment I did on a Linux server: what I wanted to do, every command I typed, the output I got, and a recording of each step. You can do the same experiment yourself and check that you get the same results. When I finish a new experiment, it becomes the next chapter.</p>
+  <div class="actions">
+    <a class="btn primary" href={url(`notebooks/${NB}/how/`)}>Start reading</a>
+    <a class="btn" id="resume" href={url()} hidden>Continue reading</a>
+    {chapters.length > 0 && <a class="btn" href={url(chapterHref(chapters[0].id))}>Experiment one</a>}
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="sticky">Can a server with no screen have a desktop?</div>
+    <div class="sticky r blue">Why would Linux kill my program?</div>
+    <div class="sticky green">What is listening on this port?</div>
+  </div>
+  <a class="powered" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="linux-cover">
+    <img src={url('kodebox-mark.png')} alt="KodeBox logo" width="34" height="36" />
+    <span>The servers in these experiments run on <b>KodeBox</b> by KodeKloud. You can start the same Ubuntu server from your browser and follow along.</span>
+  </a>
+  <p class="byline"><b>Nimesha Jinarajadasa</b><br />Started November 2026, and updated with each experiment</p>
+  <div class="paper index" slot="after">
+    <h2><span>What's inside</span></h2>
+    <ol>
+      {chapters.map((c) => (
+        <li><a href={url(chapterHref(c.id))}><span class="n">{c.data.number}</span><span class="t">{c.data.title}<span class="q">{c.data.question}</span></span></a></li>
+      ))}
+      <li class="soon"><span class="n">{next}</span><span class="t">The next experiment<span class="q">Coming soon. I'm working on it now.</span></span></li>
+    </ol>
+  </div>
+</Base>

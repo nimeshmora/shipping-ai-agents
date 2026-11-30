@@ -1,0 +1,7 @@
+---
+// A real screen recording or screenshot from an experiment, from public/.
+// Usage: <Shot src="notebooks/learn-linux-the-linux-way/01/01-start-ubuntu-server.webp" alt="..." caption="..." />
+import { url } from '../lib/url';
+const { src, alt, caption } = Astro.props as { src: string; alt: string; caption?: string };
+---
+<figure class="fig shot"><img src={url(src)} alt={alt} loading="lazy" decoding="async" />{caption && <figcaption class="cap">{caption}</figcaption>}</figure>

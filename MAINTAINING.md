@@ -33,6 +33,12 @@ Notebook #1's older addresses (`/chapters/…`, `/how/`, `/back/`) redirect to t
 4. If readers run code, put it in `examples/NN-<slug>/` and follow [examples/README.md](examples/README.md). Every notebook folder has a `README.md`, a `versions.env`, a `test.sh` and its own GitHub check. Then set `examples` in `src/lib/notebooks.ts` to the folder name, so the front page shows a button that links to it. Set `examplesButton` to name the example app, like "Botley's code" (the default is "Get the code").
 5. Add a row for it to the table under **The notebooks** in `README.md`. Keep it to one row: the chapters are listed on the website.
 
+## Latest band
+
+The "Latest" band under the front-page hero shows the first entry in `src/lib/latest.ts`. When you release something
+(a notebook, a chapter, a Bench Log), add a new entry at the top of that list: date, a short kind ("New chapter"),
+title, one sentence, the link and the button text. An optional sketch name shows a small picture.
+
 ## Talks board
 
 The “Where I share this in person” board on the front page (the right-hand column on wide screens) reads `src/lib/talks.ts`. Add a new talk at the top of the list,

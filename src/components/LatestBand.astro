@@ -1,0 +1,22 @@
+---
+// The "Latest" band under the front-page hero. It shows the newest entry in src/lib/latest.ts.
+import Sketch from './Sketch.astro';
+import { url } from '../lib/url';
+import { latest } from '../lib/latest';
+const l = latest[0];
+const when = l ? new Date(l.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+---
+{l && (
+  <div class="wrap latest">
+    <a class="latest-card" href={url(l.href)} aria-label={`${l.kind}: ${l.title}. ${l.cta}`}>
+      {l.cover && <span class="latest-pic" aria-hidden="true"><Sketch name={l.cover} /></span>}
+      <span class="latest-text">
+        <span class="latest-tag"><b>Latest</b><span>{l.kind}</span><time datetime={l.date}>{when}</time></span>
+        <span class="latest-title">{l.title}</span>
+        <span class="latest-line">{l.line}</span>
+      </span>
+      <span class="latest-go">{l.cta}&nbsp;<span aria-hidden="true">&rarr;</span></span>
+    </a>
+    {l.more && <a class="latest-more" href={url(l.more.href)}>{l.more.label}</a>}
+  </div>
+)}

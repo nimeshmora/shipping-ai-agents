@@ -13,11 +13,11 @@ import { KODEBOX } from '../../../lib/site';
 
 export const D = 'notebooks/learn-linux-the-linux-way/01';
 
-I had an Ubuntu server with nothing on it. When you open it, you get a black terminal and a `$` prompt. That's all. No windows, no mouse, no desktop.
+Here is an Ubuntu server with nothing on it. Open it and you get a black terminal and a `$` prompt. No windows, no mouse, no desktop.
 
-I wanted to log in to it with a desktop, like a normal computer, from Chrome on my Mac. I knew roughly what the pieces were. I hadn't put them together myself. So I did it, and I wrote down every command and every bit of output on the way.
+The job: log in to it with a desktop, like a normal computer, from Chrome on a Mac. I did jobs like this many times when I started out in tech, 10 to 12 years ago. It's small, but it touches memory, swap, packages, file permissions, ports, SSH keys and a firewall. If you're learning Linux, do it with me. If you think you already know all of this, try each step before you read my commands.
 
-This chapter is that run, step by step. I made a recording of each step, so you can see exactly what I saw.
+This chapter is the full run, step by step: every command, its real output, and a recording of each step.
 
 ## What I used
 
@@ -44,7 +44,7 @@ Look at the log on the right before I pressed Start. It says the server was stop
 
 ## Step 2: Look before you touch anything
 
-Before installing anything, I wanted to know what this machine really had. I opened the web terminal and ran this:
+Before you install anything, look at what the machine really has. I opened the web terminal and ran this:
 
 ```bash
 lsb_release -ds; uname -r; nproc; free -h; df -h /; sudo -n true && echo sudo-ok
@@ -86,7 +86,7 @@ No. `Mi` means mebibyte, which is 1,048,576 bytes. A GB is 1,000,000,000 bytes. 
 
 ## Step 3: Give it some swap
 
-`Swap: 0B` worried me. **Swap** is space on the disk that Linux can use when memory is full. It's much slower than memory, but it's better than the alternative. With no swap, when memory runs out, Linux picks a program and kills it. A desktop on 953 MiB could easily be that program.
+`Swap: 0B` is the first thing to fix. **Swap** is space on the disk that Linux can use when memory is full. It's much slower than memory, but it's better than the alternative. With no swap, when memory runs out, Linux picks a program and kills it. A desktop on 953 MiB could easily be that program.
 
 So I made a 2 GB swap file:
 
@@ -314,7 +314,7 @@ LISTEN 0      5              [::1]:5901         [::]:*
 
 It logged in with the key, ran the three commands on the server, and came back. `-i` picks the key file. `IdentitiesOnly=yes` stops SSH trying every other key I have. The "Permanently added" warning only shows the first time you connect to a server.
 
-Something I didn't expect: I had left the web terminal page by then, and VNC and websockify were still running. They were started in the background, so they don't care if the terminal closes.
+Notice that I had left the web terminal page by then, and VNC and websockify were still running. Both run in the background as daemons, so closing the terminal doesn't stop them.
 
 ## Step 8: Open the tunnel and the desktop
 
@@ -342,7 +342,7 @@ http://localhost:6080/vnc.html?autoconnect=1&resize=remote
 
 `autoconnect=1` connects without a button. `resize=remote` asks the server to match the screen size to my browser window.
 
-The first time it showed a blank grey page with only the noVNC side bar. A few seconds later the desktop was there.
+On the first load it showed a blank grey page with only the noVNC side bar. A few seconds later the desktop was there.
 
 <Shot src={`${D}/08-open-desktop-in-mac-chrome.webp`} alt="Chrome on the Mac at localhost:6080: a blank noVNC page, then the XFCE desktop with its panel, dock and clock" />
 

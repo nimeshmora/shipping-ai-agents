@@ -16,6 +16,7 @@ Written by Nimesha Jinarajadasa, with help from [contributors](https://github.co
 | 2 | [Running Your Own Models](https://nimeshmora.github.io/shipping-ai-agents/notebooks/running-your-own-models/) | Managed model services or your own GPUs? How each works, and when each one pays off. | 11 | [PDF](https://nimeshmora.github.io/shipping-ai-agents/running-your-own-models.pdf) |
 | 3 | [Inside the Machine](https://nimeshmora.github.io/shipping-ai-agents/notebooks/inside-the-machine/) | How GPUs run your agent, explained from the very beginning. | 12 | [PDF](https://nimeshmora.github.io/shipping-ai-agents/inside-the-machine.pdf) |
 | 4 | [Kubernetes from the Beginning](https://nimeshmora.github.io/shipping-ai-agents/notebooks/kubernetes-from-the-beginning/) | You learn Kubernetes by running Botley on a cluster on your own laptop, one command at a time. | 12 | [Botley's code](examples/04-kubernetes-from-the-beginning/) |
+| 5 | [Learn Linux the Linux Way](https://nimeshmora.github.io/shipping-ai-agents/notebooks/learn-linux-the-linux-way/) | Real experiments on a real Linux server, with every command and every result. A new chapter after each experiment. | 1 | |
 
 Click a notebook's name to see all its chapters. Code you run while reading is in [`examples/`](examples/), with one folder for each notebook.
 

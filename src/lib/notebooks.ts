@@ -92,6 +92,15 @@ export const notebooks: Notebook[] = [
     },
     edition: 'First edition, November 2026',
   },
+  {
+    slug: 'learn-linux-the-linux-way',
+    number: 5,
+    title: 'Learn Linux the Linux Way',
+    tagline: 'Real experiments on a real Linux server, with every command and every result.',
+    blurb: 'Each chapter is one real experiment on a Linux server: every command I typed, the output I got, and a recording of each step. The first one puts a desktop on an Ubuntu server and opens it in Chrome on a Mac. A new chapter comes each time I finish a new experiment.',
+    cover: 'll-cover',
+    edition: 'Started November 2026, and updated with each experiment',
+  },
 ];
 
 export function notebook(slug: string): Notebook {

@@ -83,6 +83,7 @@ table.t tr:nth-child(even) td{background:var(--soft)}
 .small{font-size:0.7333rem;color:var(--muted)}
 .fig{margin:0.6667rem 0 0.8333rem;break-inside:avoid}
 .fig svg{display:block;width:100%;height:auto}
+.shot img{display:block;width:100%;height:auto;border:2px solid var(--ink);border-radius:6px;background:#111}
 .cap{font-family:var(--f-hand);font-size:0.9167rem;color:var(--hand);text-align:center;margin-top:0.1667rem}
 
 /* provider cards */
@@ -174,12 +175,17 @@ pre{overflow-x:auto}
 .btn{font-family:var(--f-sans);font-weight:700;font-size:.8rem;text-decoration:none;color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:10px 16px;background:var(--paper)}
 .btn.primary{background:var(--hl)}
 .btn:hover{transform:translate(-1px,-1px);box-shadow:2px 2px 0 var(--ink)}
+.powered{display:flex;align-items:center;gap:12px;margin-top:18px;padding:10px 14px;border:2px solid var(--ink);border-radius:6px;background:var(--soft);box-shadow:3px 3px 0 var(--ink);text-decoration:none;color:var(--ink);font-family:var(--f-sans);font-size:.78rem;line-height:1.4}
+.powered img{flex:none}
+.powered:hover span{background:linear-gradient(transparent 58%,var(--hl) 58%)}
 .byline{font-family:var(--f-sans);font-size:.72rem;color:var(--muted);margin-top:18px;border-top:2px solid var(--ink);padding-top:10px}
 .byline b{color:var(--ink);font-size:.82rem}
 .index h2{margin-top:0}
 .index ol{list-style:none;padding:0;margin:0}
 .index li{border-bottom:1.5px solid var(--rule)}
 .index a{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 4px;text-decoration:none;color:var(--ink)}
+.index li.soon{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 4px;color:var(--muted);border-bottom-style:dashed}
+.index li.soon .q{color:var(--muted)}
 .index .n{font-family:var(--f-marker);font-size:1.3rem;line-height:1}
 .index .t{font-family:var(--f-sans);font-weight:700;font-size:.8rem}
 .index .q{display:block;font-family:var(--f-hand);color:var(--hand);font-size:.95rem;font-weight:400;margin-top:2px}

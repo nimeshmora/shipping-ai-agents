@@ -1,0 +1,50 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { url } from '../../../lib/url';
+import { allChapters, chapterHref } from '../../../lib/chapters';
+import { KODEBOX } from '../../../lib/site';
+const NB = 'learn-linux-the-linux-way';
+const chapters = await allChapters(NB);
+// The link to Mumshad's Linux course. While it's empty, the course name shows without a link.
+const LINUX_COURSE_URL = 'https://tidd.ly/3X5PMEE';
+---
+<Base title="How to use this notebook" page="how" notebook={NB}>
+  <section class="chapter">
+    <div class="ch-head"><div><div class="ch-kicker">Before we start</div><h1>How to use this notebook</h1>
+      <div class="ch-sub">Each chapter is one real experiment. Do it yourself, on a real server.</div></div></div>
+
+    <h2>Why this notebook</h2>
+    <p>I don't think you learn Linux by reading a book from page one. I don't think you learn it by only watching videos either. You learn it when you want to get something done on a real machine, you try, it doesn't work, and you find out why.</p>
+    <p>Courses do help. A good course takes you through the basics in order, and gives you labs to practise on. If you want one, try {LINUX_COURSE_URL ? <a href={LINUX_COURSE_URL}>Mumshad Mannambeth's Linux Basics course</a> : "Mumshad Mannambeth's Linux Basics course"} on KodeKloud. But the commands I really remember are the ones I needed for something real.</p>
+    <p>So this notebook works differently from my others. Each chapter is one experiment I did on a real Linux server. I write down what I wanted to do, every command I typed, the output I got, and the things that surprised me. There's a screen recording of each step, so you can see exactly what I saw. When I finish a new experiment, it becomes a new chapter.</p>
+    <p>The first experiment was small. I had an Ubuntu server with only a terminal, and I wanted a desktop on it that I could use from Chrome on my Mac. To get there I had to deal with memory, swap, packages, file permissions, ports, SSH keys and a firewall. Do Chapter 1 yourself, and I think you'll agree with me: this is how Linux sticks.</p>
+
+    <h2>What you need</h2>
+    <ul>
+      <li>A Linux server you can log in to. I use <a href={KODEBOX}><b>KodeBox</b></a>, where you start a server from your browser and pay with credits by the hour. Any Ubuntu server works: a cloud VM, an old PC, or a VM on your laptop.</li>
+      <li>A laptop with a terminal and a web browser. I use a Mac. Windows and Linux are fine too. Each chapter says if anything is different.</li>
+      <li>No Linux experience. If a command is new, the chapter says what it does.</li>
+    </ul>
+
+    <h2>Boxes you will see</h2>
+    <div class="tw"><table class="t">
+      <tr><th style="width:36%">Box</th><th>What it is for</th></tr>
+      <tr><td>Sharpen your pencil</td><td>An exercise. Do it before you read on. The answers are at the back.</td></tr>
+      <tr><td>Brain power</td><td>A question to think about before I give my answer.</td></tr>
+      <tr><td>Watch it!</td><td>Something that caught me, or catches almost everybody the first time.</td></tr>
+      <tr><td>There are no dumb questions</td><td>Questions people often want to ask but don't.</td></tr>
+      <tr><td>Bullet points</td><td>The main points of the chapter.</td></tr>
+    </table></div>
+
+    <h2>About the commands</h2>
+    <p>Every command and every piece of output in this notebook comes from a real run, and each chapter says the date and the versions. Your IP addresses, process numbers and times will be different from mine. Everything else should match. If it doesn't, please <a href="https://github.com/nimeshmora/shipping-ai-agents/issues/new/choose">tell me</a>.</p>
+
+    <h2>What's inside</h2>
+    <div class="tw"><table class="t">
+      <tr><th style="width:7%">#</th><th style="width:34%">Experiment</th><th>The question it answers</th></tr>
+      {chapters.map((c) => <tr><td>{c.data.number}</td><td><a href={url(chapterHref(c.id))}>{c.data.title}</a></td><td>{c.data.question}</td></tr>)}
+      <tr><td>{chapters.length + 1}</td><td>The next experiment</td><td>Coming soon. I'm working on it now.</td></tr>
+      <tr><td></td><td><a href={url(`notebooks/${NB}/back/`)}>Back of the book</a></td><td>Word list and exercise answers.</td></tr>
+    </table></div>
+  </section>
+</Base>

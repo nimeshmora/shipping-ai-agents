@@ -16,3 +16,4 @@ export { default as Blank } from './Blank.astro';
 export { default as Note } from './Note.astro';
 export { default as Hand } from './Hand.astro';
 export { default as GoDeeper } from './GoDeeper.astro';
+export { default as Shot } from './Shot.astro';

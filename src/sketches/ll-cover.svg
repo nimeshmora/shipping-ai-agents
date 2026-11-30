@@ -1,0 +1,43 @@
+<svg viewBox='0 0 640 460'>
+<defs><marker id='llc-a' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0 0 L10 5 L0 10' fill='none' stroke='#23406e' stroke-width='2'/></marker></defs>
+<path d='M10 404 q160 -5 310 0 t310 0' fill='none' stroke='#1b1b1b' stroke-width='2.4'/>
+<!-- the server -->
+<g stroke='#1b1b1b' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'>
+<rect x='40' y='150' width='170' height='250' rx='6' fill='#f5f6f3'/>
+<rect x='54' y='166' width='142' height='30' rx='3' fill='#fff'/><rect x='54' y='204' width='142' height='30' rx='3' fill='#fff'/><rect x='54' y='242' width='142' height='30' rx='3' fill='#fff'/>
+<circle cx='180' cy='181' r='4' fill='#7cc46a'/><circle cx='180' cy='219' r='4' fill='#7cc46a'/><circle cx='180' cy='257' r='4' fill='#f5c400'/>
+</g>
+<text class='hb' x='125' y='310' font-size='18' text-anchor='middle'>my server</text>
+<text class='h' x='125' y='332' font-size='13' text-anchor='middle'>no screen,</text>
+<text class='h' x='125' y='348' font-size='13' text-anchor='middle'>only a terminal</text>
+<!-- terminal window floating above -->
+<g stroke='#1b1b1b' stroke-width='2.4' stroke-linejoin='round'>
+<rect x='30' y='40' width='250' height='92' rx='6' fill='#1b1b1b'/>
+</g>
+<text class='m' x='44' y='68' font-size='12' font-family='ui-monospace,Menlo,monospace' style='fill:#7cc46a'>kk_user@ubuntu:~$ free -h</text>
+<text class='m' x='44' y='88' font-size='12' font-family='ui-monospace,Menlo,monospace' style='fill:#e8e8e8'>Mem:  953Mi  308Mi</text>
+<text class='m' x='44' y='108' font-size='12' font-family='ui-monospace,Menlo,monospace' style='fill:#7cc46a'>kk_user@ubuntu:~$ _</text>
+<!-- tunnel -->
+<path d='M214 300 C 290 300, 300 250, 372 250' fill='none' stroke='#23406e' stroke-width='2.4' stroke-dasharray='7 6' marker-end='url(#llc-a)'/>
+<text class='h' x='262' y='318' font-size='14'>ssh tunnel</text>
+<!-- the laptop with a desktop on it -->
+<g stroke='#1b1b1b' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'>
+<rect x='380' y='150' width='230' height='150' rx='6' fill='#fff'/>
+<rect x='392' y='162' width='206' height='126' rx='2' fill='#1f2a44'/>
+<rect x='392' y='162' width='206' height='12' fill='#f5f6f3' stroke-width='1.2'/>
+<rect x='404' y='184' width='94' height='64' rx='2' fill='#111' stroke-width='1.4'/>
+<rect x='470' y='204' width='112' height='72' rx='2' fill='#f5f6f3' stroke-width='1.4'/>
+<rect x='470' y='204' width='112' height='10' fill='#d9ecff' stroke-width='1.2'/>
+<rect x='478' y='224' width='16' height='13' fill='#5b8fd6' stroke-width='1'/><rect x='500' y='224' width='16' height='13' fill='#5b8fd6' stroke-width='1'/><rect x='522' y='224' width='16' height='13' fill='#5b8fd6' stroke-width='1'/>
+<path d='M362 300 h266 l-14 26 h-238 z' fill='#f5f6f3'/>
+</g>
+<text class='m' x='410' y='200' font-size='8' font-family='ui-monospace,Menlo,monospace' style='fill:#7cc46a'>$ echo hello</text>
+<text class='hb' x='495' y='352' font-size='18' text-anchor='middle'>a desktop in Chrome</text>
+<!-- experiment log sticky -->
+<g transform='rotate(3 520 80)'>
+<rect x='430' y='30' width='180' height='92' fill='#fff1a6' stroke='#1b1b1b' stroke-width='2'/>
+<text class='hb' x='444' y='54' font-size='15'>Experiments</text>
+<text class='hk' x='444' y='78' font-size='14'>1. Give it a screen  ✓</text>
+<text class='hk' x='444' y='100' font-size='14'>2. coming soon...</text>
+</g>
+</svg>

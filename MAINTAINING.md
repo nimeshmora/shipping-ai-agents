@@ -33,11 +33,13 @@ Notebook #1's older addresses (`/chapters/…`, `/how/`, `/back/`) redirect to t
 4. If readers run code, put it in `examples/NN-<slug>/` and follow [examples/README.md](examples/README.md). Every notebook folder has a `README.md`, a `versions.env`, a `test.sh` and its own GitHub check. Then set `examples` in `src/lib/notebooks.ts` to the folder name, so the front page shows a button that links to it. Set `examplesButton` to name the example app, like "Botley's code" (the default is "Get the code").
 5. Add a row for it to the table under **The notebooks** in `README.md`. Keep it to one row: the chapters are listed on the website.
 
-## Latest band
+## The run log (top of the front page)
 
-The "Latest" band under the front-page hero shows the first entry in `src/lib/latest.ts`. When you release something
-(a notebook, a chapter, a Bench Log), add a new entry at the top of that list: date, a short kind ("New chapter"),
-title, one sentence, the link and the button text. An optional sketch name shows a small picture.
+The top of the front page is built from `src/lib/latest.ts`. The first entry is shown big, with its screenshot,
+one sentence and two to four numbers; every entry is also a row in "The log" under it. When you finish a run or
+release something, add a new entry at the TOP: date, series ("Learn Linux Nº2", "Bench Log #5"), title, link and a
+short result. For the new top entry also give `line`, `image` (a real screenshot in public/), `stats` and `cta`.
+Every number must come from the run.
 
 ## Talks board
 

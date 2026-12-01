@@ -1,25 +1,65 @@
-// The "Latest" band under the front-page hero shows the first entry here.
-// Add a new release or activity at the TOP of the list. Older ones can stay below as a record.
-export type Latest = {
-  date: string; // YYYY-MM-DD
-  kind: string; // A short label, such as "New notebook", "New chapter" or "New Bench Log"
+// The experiment log on the front page. The first entry is shown big at the top of the page;
+// every entry is a row in "The log" under it. Add a new run at the TOP of the list.
+// Numbers must come from the run itself (its notes, logs or the page it links to).
+export type Run = {
+  date: string; // YYYY-MM-DD, the day of the run
+  series: string; // Short label, such as "Learn Linux Nº1" or "Bench Log #4"
   title: string;
-  line: string; // One plain sentence about what the reader gets
-  href: string; // Site path without a leading slash, such as "notebooks/<slug>/"
-  cta: string; // Button text
-  cover?: string; // A sketch in src/sketches to show as a small picture
-  more?: { label: string; href: string }; // An optional second link
+  href: string; // Site path without a leading slash
+  result: string; // The headline result in a few words, shown in the log
+  // Only needed for the run shown at the top:
+  line?: string; // One plain sentence about what was done
+  image?: string; // A real screenshot in public/
+  imageAlt?: string;
+  imageBar?: string; // Text in the little browser bar above the screenshot
+  stats?: { value: string; label: string }[]; // Two to four numbers from the run
+  cta?: string; // Button text
 };
 
-export const latest: Latest[] = [
+export const runs: Run[] = [
   {
     date: '2026-11-30',
-    kind: 'New notebook',
-    title: 'Learn Linux the Linux Way',
-    line: 'Experiment 1 puts a desktop on a 1 GB Ubuntu server and opens it in Chrome on a Mac. Every command, its real output, and a recording of each step.',
+    series: 'Learn Linux Nº1',
+    title: 'A Linux desktop on a server with no screen',
     href: 'notebooks/learn-linux-the-linux-way/01-giving-my-server-a-screen/',
-    cta: 'Read Experiment 1',
-    cover: 'll-cover',
-    more: { label: 'About the notebook', href: 'notebooks/learn-linux-the-linux-way/' },
+    result: 'Works on 1 GB, 13 min',
+    line: 'XFCE on a 1 GB Ubuntu server, opened in Chrome on a Mac through an SSH tunnel. Every command, its real output, and a recording of each step.',
+    image: 'notebooks/learn-linux-the-linux-way/01/desktop-in-chrome.webp',
+    imageAlt: 'The XFCE desktop running on the Ubuntu server, open in a Chrome tab on a Mac, with a terminal and the file manager',
+    imageBar: 'localhost:6080',
+    stats: [
+      { value: '1 GB', label: 'RAM on the server' },
+      { value: '+154 MiB', label: 'for XFCE and VNC' },
+      { value: '13 min', label: 'start to stop' },
+    ],
+    cta: 'Read the experiment',
+  },
+  {
+    date: '2026-11-29',
+    series: 'Bench Log #4',
+    title: 'Can a small AI on my own server tell me why my pod is broken?',
+    href: 'engine-room/logs/kubectl-why/',
+    result: 'Qwen3 4B: 10 of 10',
+  },
+  {
+    date: '2026-11-27',
+    series: 'Bench Log #3',
+    title: 'Can four AI pods share one GPU on Kubernetes?',
+    href: 'engine-room/logs/k8s-gpu-sharing/',
+    result: '1 pod: 481.5 tok/s, 4 pods: 281.7',
+  },
+  {
+    date: '2026-11-26',
+    series: 'Bench Log #2',
+    title: 'How long can a chat get on a 16 GB GPU?',
+    href: 'engine-room/logs/long-context/',
+    result: '128K: 6.9 tok/s, 8-bit cache: 31',
+  },
+  {
+    date: '2026-11-26',
+    series: 'Bench Log #1',
+    title: 'Will an 8B model fit on a 16 GB GPU?',
+    href: 'engine-room/logs/will-it-fit/',
+    result: '4-bit: 41 tok/s, 16-bit did not fit',
   },
 ];

@@ -7,6 +7,7 @@ export type BenchLog = {
   title: string;
   date: string;     // the day the run was done, for example "26 Nov 2026"
   finding: string;  // one plain sentence: what the run showed
+  answer: string;   // the short answer to the title's question, with its key number (shown on the GPU Corner page)
   kit: string[];    // the GPU, the model and the tool, as short labels
   // The headline numbers, shown as bars on the GPU Corner page. pct is the bar length (100 = the best result).
   // tone: '' for normal, 'warn' for a result that went wrong (did not fit), 'cpu' for a CPU-only baseline.
@@ -21,6 +22,7 @@ export const benchLogs: BenchLog[] = [
     title: 'Can a small AI on my own server tell me why my pod is broken?',
     date: '29 Nov 2026',
     finding: 'I broke 10 pods on purpose and asked Qwen3 on my own server why. 1.7B named 9 of the reasons on 2 CPUs but took up to 6.5 minutes an answer. On a T4 it took seconds, and 4B got all 10. Every model wrote some fixes that would not work.',
+    answer: 'Mostly. Qwen3 4B on a T4 named the right reason for 10 of 10 broken pods, in seconds. Every model also wrote some fixes that would not work.',
     kit: ['NVIDIA Tesla T4', 'kind + k3s', 'Ollama + vLLM', 'Qwen3 1.7B and 4B'],
     stats: [
       { label: 'Qwen3 4B, T4 GPU', value: '10 / 10', pct: 100, tone: '' },
@@ -35,6 +37,7 @@ export const benchLogs: BenchLog[] = [
     title: 'Can four AI pods share one GPU on Kubernetes?',
     date: '27 Nov 2026',
     finding: 'Kubernetes split one T4 into 4 slots, but not its memory. Two vLLM pods on default settings crashed, and four small ones only came up when started one at a time. One bigger pod with the same memory served 16 people about 1.7 times faster.',
+    answer: 'Yes, but they share its memory too, so start them one at a time. One bigger pod served 16 people about 1.7 times faster: 481.5 against 281.7 tokens a second.',
     kit: ['NVIDIA Tesla T4', 'k3s + time-slicing', 'vLLM', 'Qwen3-0.6B'],
     stats: [
       { label: '1 pod, 16 people', value: '481.5 tok/s', pct: 100, tone: '' },
@@ -50,6 +53,7 @@ export const benchLogs: BenchLog[] = [
     title: 'How long can a chat get on a 16 GB GPU?',
     date: '26 Nov 2026',
     finding: 'Every token of context took 128 KiB of GPU memory. At 128K it no longer fit and speed fell to 6.9 tokens a second. An 8-bit cache got 32 of 33 layers back on the GPU (31 tokens a second). A really long prompt slows every new token.',
+    answer: 'Each token of context takes 128 KiB. Up to 64K runs at 42 tokens a second. At 128K it no longer fits and drops to 6.9, or 31 with an 8-bit cache.',
     kit: ['NVIDIA Tesla T4', 'Llama 3.1 8B (4-bit)', 'Ollama'],
     stats: [
       { label: '4K to 64K context', value: '42 tok/s', pct: 100, tone: '' },
@@ -65,6 +69,7 @@ export const benchLogs: BenchLog[] = [
     title: 'Will an 8B model fit on a 16 GB GPU?',
     date: '26 Nov 2026',
     finding: 'The 4-bit and 8-bit versions fit and ran fast. The 16-bit one did not fit, so 15% of it ran on the CPU and it got about 5 times slower.',
+    answer: 'At 4-bit and 8-bit, yes: 41 and 30 tokens a second. At 16-bit, no. 15% of it runs on the CPU and it drops to 8.6 tokens a second.',
     kit: ['NVIDIA Tesla T4', 'Llama 3.1 8B', 'Ollama'],
     stats: [
       { label: '4-bit', value: '41 tok/s', pct: 100, tone: '' },

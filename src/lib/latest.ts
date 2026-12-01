@@ -3,7 +3,7 @@
 // Numbers must come from the run itself (its notes, logs or the page it links to).
 export type Run = {
   date: string; // YYYY-MM-DD, the day of the run
-  series: string; // Short label, such as "Learn Linux Nº1" or "Bench Log #4"
+  series: string; // What kind of run it is, in plain words: "Linux experiment", "GPU test", "AI test"
   title: string;
   href: string; // Site path without a leading slash
   result: string; // The headline result in a few words, shown in the log
@@ -19,7 +19,7 @@ export type Run = {
 export const runs: Run[] = [
   {
     date: '2026-11-30',
-    series: 'Learn Linux Nº1',
+    series: 'Linux experiment',
     title: 'A Linux desktop on a server with no screen',
     href: 'notebooks/learn-linux-the-linux-way/01-giving-my-server-a-screen/',
     result: 'Works on 1 GB, 13 min',
@@ -36,28 +36,28 @@ export const runs: Run[] = [
   },
   {
     date: '2026-11-29',
-    series: 'Bench Log #4',
+    series: 'AI test',
     title: 'Can a small AI on my own server tell me why my pod is broken?',
     href: 'engine-room/logs/kubectl-why/',
     result: 'Qwen3 4B: 10 of 10',
   },
   {
     date: '2026-11-27',
-    series: 'Bench Log #3',
+    series: 'GPU test',
     title: 'Can four AI pods share one GPU on Kubernetes?',
     href: 'engine-room/logs/k8s-gpu-sharing/',
     result: '1 pod: 481.5 tok/s, 4 pods: 281.7',
   },
   {
     date: '2026-11-26',
-    series: 'Bench Log #2',
+    series: 'GPU test',
     title: 'How long can a chat get on a 16 GB GPU?',
     href: 'engine-room/logs/long-context/',
     result: '128K: 6.9 tok/s, 8-bit cache: 31',
   },
   {
     date: '2026-11-26',
-    series: 'Bench Log #1',
+    series: 'GPU test',
     title: 'Will an 8B model fit on a 16 GB GPU?',
     href: 'engine-room/logs/will-it-fit/',
     result: '4-bit: 41 tok/s, 16-bit did not fit',

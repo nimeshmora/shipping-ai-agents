@@ -9,7 +9,7 @@ import { KODEBOX, REPO } from '../lib/site';
 import { benchLogs } from '../lib/benchlogs';
 import HowItWorks from '../components/viz/HowItWorks.astro';
 
-// 03 Start here: chapters from the notebooks, in the order a newcomer should read them.
+// Start here: chapters from the notebooks, in the order a newcomer should read them.
 const start = [
   { title: 'What a GPU is', why: 'Why a GPU suits model work, and what is inside one.', reads: [
     { nb: 'running-your-own-models', ch: '04-meet-the-gpu', from: 'Running Your Own Models · 4', title: 'Meet the GPU' },
@@ -24,87 +24,35 @@ const start = [
     { nb: 'running-your-own-models', ch: '07-models-on-kubernetes', from: 'Running Your Own Models · 7', title: 'Models on Kubernetes' },
   ] },
 ];
-const latest = benchLogs[0];
-const older = benchLogs.slice(1);
 ---
-<Base title="The Engine Room: Nimesha's GPU Corner" page="hub" where="Nimesha's GPU Corner" description="The GPU corner of Ship It with Nimesha: Bench Logs from real GPU runs, a check for whether a model fits in GPU memory, and the chapters to read first.">
+<Base title="The Engine Room: Nimesha's GPU Corner" page="hub" where="Nimesha's GPU Corner" description="Running AI on a GPU, answered with real tests on an NVIDIA T4: will a model fit, how long a chat can get, sharing one GPU between pods. Plus a quick fit check and the chapters to read first.">
   <div slot="top" class="band hero-band er-top">
     <div class="wrap">
-      <section class="hero er-hero er-hero-v4 er-hero-story">
-        <div class="gs-head">
-          <p class="er-kicker"><span class="er-dot" aria-hidden="true"></span>Nimesha's GPU Corner</p>
-          <h1 class="hero-title">How an AI model runs on a GPU</h1>
-          <p class="hero-sub">From the machine to Kubernetes, one picture at a time. Click the tabs and try things. The last tabs show it measured on a real GPU.</p>
-        </div>
-        <HowItWorks />
-        <div class="er-cta">
-          <a class="btn primary" href={url(`engine-room/logs/${latest.slug}/`)}>Read Bench Log #{latest.number}</a>
-          <a class="btn" href="#fit">Will it fit?</a>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <section class="er-section" aria-labelledby="logs">
-    <header class="er-head">
-      <h2 id="logs">Bench Logs</h2>
-      <p class="er-status">A series <span aria-hidden="true">·</span> {benchLogs.length} {benchLogs.length === 1 ? 'log' : 'logs'} so far</p>
-    </header>
-    <p class="er-lead">Real runs on a real GPU, written up with every number, setting and screen.</p>
-    <div class="series">
-      <a class="series-main" href={url(`engine-room/logs/${latest.slug}/`)}>
-        <div class="series-text">
-          <span class="log-no">Latest <span aria-hidden="true">·</span> Log #{String(latest.number).padStart(2, '0')} <span aria-hidden="true">·</span> {latest.date}</span>
-          <b class="series-title">{latest.title}</b>
-          <span class="log-finding">{latest.finding}</span>
-          <span class="log-kit">{latest.kit.map((k) => <span>{k}</span>)}</span>
-          <span class="log-go">Read the log <span aria-hidden="true">&rarr;</span></span>
-        </div>
-        <div class="series-stats" aria-label={latest.statsNote}>
-          <ul>
-            {latest.stats.map((st) => (
-              <li class={st.tone}><span>{st.label}</span><b>{st.value}</b><i style={`--w:${st.pct}%`}></i></li>
-            ))}
-          </ul>
-          <p>{latest.statsNote}</p>
-        </div>
-      </a>
-      <div class="series-next">
-        <span class="log-no">Log #{String(latest.number + 1).padStart(2, '0')} <span aria-hidden="true">·</span> not run yet</span>
-        <b>What should I run next?</b>
-        <span class="log-finding">A model, a GPU question, something you want measured instead of guessed.</span>
-        <a class="log-go" href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log idea] ')}`}>Suggest a run <span aria-hidden="true">&rarr;</span></a>
-      </div>
-    </div>
-    {older.length > 0 && (
-      <div class="series-earlier">
-        <p class="series-label">Earlier logs</p>
-        <ol class="series-grid">
-          {older.map((l) => (
+      <section class="er-hero er-ans-top">
+        <p class="er-kicker"><span class="er-dot" aria-hidden="true"></span>Nimesha's GPU Corner</p>
+        <h1 class="er-ans-h">Running AI on a GPU: real answers</h1>
+        <p class="er-ans-sub">Questions I tested on a real NVIDIA T4 GPU, with the numbers I got. Every test has its commands and screens.</p>
+        <ol class="er-ans">
+          {benchLogs.map((l) => (
             <li>
-              <a class="log-card" href={url(`engine-room/logs/${l.slug}/`)}>
-                <span class="log-no">Log #{String(l.number).padStart(2, '0')} <span aria-hidden="true">·</span> {l.date}</span>
-                <b class="log-title">{l.title}</b>
-                <span class="log-finding">{l.finding}</span>
-                <ul class="log-bars" aria-label={l.statsNote}>
-                  {l.stats.map((st) => (
-                    <li class={st.tone}><span>{st.label}</span><b>{st.value}</b><i style={`--w:${st.pct}%`}></i></li>
-                  ))}
-                </ul>
-                <span class="log-go">Read log #{String(l.number).padStart(2, '0')} <span aria-hidden="true">&rarr;</span></span>
+              <a href={url(`engine-room/logs/${l.slug}/`)}>
+                <span class="er-q">{l.title}</span>
+                <span class="er-a">{l.answer}</span>
+                <span class="er-meta"><time>{l.date}</time><span class="er-go">Read the test <span aria-hidden="true">&rarr;</span></span></span>
               </a>
             </li>
           ))}
         </ol>
-      </div>
-    )}
-  </section>
+        <p class="er-suggest">Want something measured instead of guessed? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[GPU test idea] ')}`}>Suggest the next test</a>.</p>
+      </section>
+    </div>
+  </div>
 
   <section class="er-section" aria-labelledby="fit">
     <header class="er-head">
       <h2 id="fit">Will it fit?</h2>
     </header>
-    <p class="er-lead">Weights take about 2 bytes each at 16-bit, 1.06 at 8-bit (q8_0) and 0.61 at 4-bit (q4_K_M). Add about 0.5 GB for the KV cache at a 4K context. <a href={url('engine-room/logs/will-it-fit/')}>Checked on a real T4 in Bench Log #1.</a></p>
+    <p class="er-lead">Weights take about 2 bytes each at 16-bit, 1.06 at 8-bit (q8_0) and 0.61 at 4-bit (q4_K_M). Add about 0.5 GB for the KV cache at a 4K context. <a href={url('engine-room/logs/will-it-fit/')}>Checked on a real T4.</a></p>
     <form class="fit" id="fit-form" onsubmit="return false">
       <label>Model size (billions of parameters)
         <input type="number" id="fit-b" min="0.1" max="1000" step="0.1" value="8" inputmode="decimal" />
@@ -128,30 +76,29 @@ const older = benchLogs.slice(1);
     <p class="small">A rough check for running a model, with one user and a 4K context. Longer contexts need more KV cache, and models with more layers need more per token. Full fine-tuning needs about 16 bytes per parameter, which is why most people fine-tune with LoRA or QLoRA.</p>
   </section>
 
+  <section class="er-section" aria-labelledby="how">
+    <header class="er-head">
+      <h2 id="how">How a model runs on a GPU</h2>
+    </header>
+    <p class="er-lead">Click through it: the machine, one token, what fits, many users, Kubernetes, and the real T4 numbers.</p>
+    <HowItWorks />
+  </section>
+
   <section class="er-section" aria-labelledby="start">
     <header class="er-head">
       <h2 id="start">Start here</h2>
     </header>
-    <p class="er-lead">New to GPUs? Six chapters from the notebooks, in this order.</p>
-    <ol class="path">
-      {start.map((g, i) => (
-        <li class="path-step">
-          <span class="path-no">Step {i + 1}</span>
-          <h3>{g.title}</h3>
-          <p>{g.why}</p>
-          <ul>
-            {g.reads.map((r) => (
-              <li><a href={url(`notebooks/${r.nb}/${r.ch}/`)}><span class="mn-from">{r.from}</span><b>{r.title}</b></a></li>
-            ))}
-          </ul>
-        </li>
+    <p class="er-lead">New to GPUs? Read these six chapters from the notebooks, in this order.</p>
+    <ol class="er-reads">
+      {start.flatMap((g) => g.reads).map((r) => (
+        <li><a href={url(`notebooks/${r.nb}/${r.ch}/`)}><b>{r.title}</b><span>{r.from.replace(' · ', ', chapter ')}</span></a></li>
       ))}
     </ol>
   </section>
 
   <aside class="er-kb-strip" aria-label="Where I run my GPU work">
     <img src={url('kodebox-mark.png')} width="40" height="42" alt="KodeBox logo" />
-    <p><b>Where I run these:</b> a KodeBox from KodeKloud, a server with an NVIDIA GPU that keeps running after I close my laptop. I work at KodeKloud.</p>
+    <p><b>Where I run these tests:</b> KodeBox by KodeKloud, a server with an NVIDIA GPU that keeps running after I close my laptop.</p>
     <a class="btn" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="engine-room">Start a KodeBox</a>
   </aside>
 

@@ -287,3 +287,32 @@
 :root body.hub-page:has(.er-hero-story) .er-hero-story .hero-title{font-size:clamp(2.1rem,4.6vw,3.3rem);margin:0 0 10px}
 :root body.hub-page:has(.er-hero-story) .er-hero-story .hero-sub{max-width:60ch;margin:0}
 :root body.hub-page:has(.er-hero-story) .er-hero-story .er-cta{margin:0}
+
+/* GPU Corner top: questions with their answers from real tests (src/pages/engine-room.astro) */
+:root body.hub-page:has(.er-hero){
+  & .er-top{padding:56px 0 56px}
+  & .er-ans-top{max-width:none}
+  & .er-ans-h{margin:0;font-size:clamp(2rem,4vw,3.2rem);font-weight:800;letter-spacing:-.025em;line-height:1.06}
+  & .er-ans-sub{margin:14px 0 0;font-size:clamp(1rem,1.4vw,1.15rem);color:var(--x-muted);line-height:1.5;max-width:760px}
+  & .er-ans{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  & .er-ans li{margin:0}
+  & .er-ans a{display:flex;flex-direction:column;height:100%;padding:20px 22px;border:1px solid var(--x-line);border-left:4px solid var(--x-accent);border-radius:12px;background:var(--x-card);color:var(--x-text);text-decoration:none;transition:border-color .15s ease,transform .15s ease}
+  & .er-ans a:hover{transform:translateY(-1px);border-color:var(--x-line2);border-left-color:var(--x-accent)}
+  & .er-q{font-size:1.15rem;font-weight:800;line-height:1.3;letter-spacing:-.01em}
+  & .er-a{margin-top:10px;font-size:.98rem;line-height:1.55;color:var(--x-muted)}
+  & .er-meta{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:14px;font-size:.82rem;color:var(--x-muted)}
+  & .er-go{font-weight:700;color:var(--x-link)}
+  & .er-suggest{margin:18px 0 0;font-size:.92rem;color:var(--x-muted)}
+  & .er-reads{list-style:none;margin:0;padding:0;counter-reset:r;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;border-top:1px solid var(--x-line)}
+  & .er-reads li{margin:0;border-bottom:1px solid var(--x-line);counter-increment:r}
+  & .er-reads a{display:grid;grid-template-columns:32px 1fr;column-gap:10px;padding:14px 2px;color:var(--x-text);text-decoration:none}
+  & .er-reads a::before{content:counter(r);grid-row:span 2;font-weight:800;font-size:1.1rem;color:var(--x-accent)}
+  & .er-reads b{font-weight:700}
+  & .er-reads span{font-size:.85rem;color:var(--x-muted);margin-top:2px}
+  & .er-reads a:hover b{text-decoration:underline}
+}
+@media (max-width:760px){
+  :root body.hub-page:has(.er-hero) .er-ans,:root body.hub-page:has(.er-hero) .er-reads{grid-template-columns:1fr}
+  :root body.hub-page:has(.er-hero) .er-top{padding:36px 0 40px}
+}
+@media (prefers-reduced-motion:reduce){:root body.hub-page:has(.er-hero) .er-ans a{transition:none}}

@@ -37,7 +37,7 @@ Notebook #1's older addresses (`/chapters/…`, `/how/`, `/back/`) redirect to t
 
 The top of the front page is built from `src/lib/latest.ts`. The first entry is shown big, with its screenshot,
 one sentence and two to four numbers; every entry is also a row in "The log" under it. When you finish a run or
-release something, add a new entry at the TOP: date, series ("Learn Linux Nº2", "Bench Log #5"), title, link and a
+release something, add a new entry at the TOP: date, series (what kind of run, in plain words: "Linux experiment", "GPU test", "AI test"), title, link and a
 short result. For the new top entry also give `line`, `image` (a real screenshot in public/), `stats` and `cta`.
 Every number must come from the run.
 

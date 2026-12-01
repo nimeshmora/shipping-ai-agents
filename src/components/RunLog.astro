@@ -1,0 +1,62 @@
+---
+// The top of the front page: a short line about me, the newest run shown big, and the log of every run.
+// Data: src/lib/latest.ts (newest first).
+import { url } from '../lib/url';
+import { runs } from '../lib/latest';
+import { GOATCOUNTER } from '../lib/site';
+const [top, ...rest] = runs;
+const day = (d: string, long = false) =>
+  new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
+---
+<section class="rl">
+  <div class="rl-me">
+    <img class="rl-photo" src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" />
+    <div>
+      <h1 class="rl-name">Ship It <span>with</span> Nimesha</h1>
+      <p class="rl-what">I run real things on real servers and write down every command. Fifteen years in tech, now mostly AI infrastructure.</p>
+      {GOATCOUNTER && <p class="rl-visits" id="visits" hidden><b id="visits-n"></b> visits so far</p>}
+    </div>
+  </div>
+
+  {top && (
+    <article class="rl-top">
+      <a class="rl-shot" href={url(top.href)} tabindex="-1" aria-hidden="true">
+        {top.imageBar && <span class="rl-bar"><i></i><i></i><i></i><span>{top.imageBar}</span></span>}
+        {top.image && <img src={url(top.image)} alt="" loading="eager" />}
+      </a>
+      <div class="rl-body">
+        <p class="rl-tag"><b>Latest</b><span>{top.series}</span><time datetime={top.date}>{day(top.date, true)}</time></p>
+        <h2 class="rl-title"><a href={url(top.href)}>{top.title}</a></h2>
+        {top.line && <p class="rl-line">{top.line}</p>}
+        {top.stats && (
+          <dl class="rl-stats">
+            {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
+          </dl>
+        )}
+        <p class="rl-actions">
+          <a class="btn primary" href={url(top.href)}>{top.cta ?? 'Read it'}</a>
+          <a class="btn" id="resume" href={url()} hidden>Continue reading</a>
+          <a class="btn" href="#shelf">All notebooks</a>
+        </p>
+      </div>
+    </article>
+  )}
+
+  {rest.length > 0 && (
+    <div class="rl-log">
+      <h2 class="rl-log-h">The log</h2>
+      <ol>
+        {runs.map((r) => (
+          <li>
+            <a href={url(r.href)}>
+              <time datetime={r.date}>{day(r.date)}</time>
+              <span class="rl-series">{r.series}</span>
+              <span class="rl-t">{r.title}</span>
+              <span class="rl-r">{r.result}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )}
+</section>

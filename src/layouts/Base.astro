@@ -17,11 +17,13 @@ import logo from '../../public/favicon.svg?raw';
 const { title, page, description, notebook: nbSlug, image } = Astro.props as { title: string; page: string; description?: string; notebook?: string; image?: string };
 // Link previews (LinkedIn, Facebook, X). `image` is a file in public/, for example 'bench-logs/01/share.png' (1200x630).
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
-const ogImage = image ? new URL(url(image), Astro.site).href : undefined;
 const hub = page === 'hub';
 // The front page can add a side column (slot "aside"). It only shows on wide screens; see site.css.
 const rail = hub && Astro.slots.has('aside');
 const nb = hub ? null : findNotebook(nbSlug ?? '');
+// A notebook page without its own image uses the notebook's share image, if it has one (shareImage in src/lib/notebooks.ts).
+const shareImage = image ?? nb?.shareImage;
+const ogImage = shareImage ? new URL(url(shareImage), Astro.site).href : undefined;
 const chapters = nb ? await allChapters(nb.slug) : [];
 const order = nb ? await readingOrder(nb.slug) : [];
 // Pages are remembered as read per notebook, for example "shipping-ai-agents/ch-3".

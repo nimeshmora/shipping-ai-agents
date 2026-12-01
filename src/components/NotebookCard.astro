@@ -12,7 +12,7 @@ const line = n.tagline ?? (n.blurb.match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? n.blu
 <article class="nb">
   <a class="nb-cover" href={url(`notebooks/${n.slug}/`)} aria-hidden="true" tabindex="-1"><Sketch name={n.cover} /></a>
   <div class="nb-body">
-    <p class="nb-no">Notebook #{n.number} <span aria-hidden="true">&middot;</span> {chapters} {chapters === 1 ? 'chapter' : 'chapters'}</p>
+    <p class="nb-no">{chapters} {chapters === 1 ? 'chapter' : 'chapters'}</p>
     <h3><a href={url(`notebooks/${n.slug}/`)}>{n.title}</a></h3>
     <p class="nb-line">{line}</p>
     <p class="nb-links">

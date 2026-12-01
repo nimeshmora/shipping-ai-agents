@@ -12,6 +12,8 @@ export type Notebook = {
   pdf?: string;
   cover: string;
   edition: string;
+  // A 1200x630 picture in public/ for link previews on LinkedIn, Facebook and X, used by every page of the notebook.
+  shareImage?: string;
   // The notebook's folder in examples/, if it has example code. See examples/README.md.
   examples?: string;
   // The text on the button that links to that folder. Name the example app, like "Botley's code".
@@ -99,6 +101,7 @@ export const notebooks: Notebook[] = [
     tagline: 'Real experiments on a real Linux server, with every command and every result.',
     blurb: 'Each chapter is one real experiment on a Linux server: every command I typed, the output I got, and a recording of each step. The first one puts a desktop on an Ubuntu server and opens it in Chrome on a Mac. A new chapter comes each time I finish a new experiment.',
     cover: 'll-cover',
+    shareImage: 'notebooks/learn-linux-the-linux-way/share.png',
     edition: 'Started November 2026, and updated with each experiment',
   },
 ];

@@ -10,14 +10,8 @@ import KodeBoxPopup from '../components/KodeBoxPopup.astro';
 import { notebooks } from '../lib/notebooks';
 import Talks from '../components/Talks.astro';
 import Subscribe from '../components/Subscribe.astro';
-import GpuCorner from '../components/GpuCorner.astro';
 import { allChapters } from '../lib/chapters';
 const counts = Object.fromEntries(await Promise.all(notebooks.map(async (n) => [n.slug, (await allChapters(n.slug)).length])));
-const faq = [
-  { q: 'Do I need cloud experience?', a: 'No. Every new word is explained the first time it appears.' },
-  { q: 'Is it free?', a: 'Yes. Read it here or download the PDF.' },
-  { q: 'Which clouds do you cover?', a: 'AWS, Microsoft Azure and Google Cloud.' },
-];
 ---
 <Base title="Ship It with Nimesha" page="hub">
   <div slot="top" class="band rl-band">
@@ -41,8 +35,6 @@ const faq = [
   </div>
 
   <div class="talks-inline"><Talks /></div>
-
-  <GpuCorner />
 
   <Talks slot="aside" side />
   <KodeBoxPopup />
@@ -77,28 +69,16 @@ const faq = [
     document.querySelectorAll('[data-open-stage]').forEach(function (b) { b.addEventListener('click', open); });
     panel.querySelectorAll('[data-close-stage]').forEach(function (b) { b.addEventListener('click', close); });
     if (location.hash === '#share-the-stage') { open(); return; }
-    // On the first front-page load of a visit, slide the panel in after a short pause.
-    // sessionStorage remembers it for this tab, so it doesn't come back each time you return to the front page.
-    var seen = false;
-    try { seen = sessionStorage.getItem('stage-seen') === '1'; sessionStorage.setItem('stage-seen', '1'); } catch (e) {}
-    // When the KodeBox pop-up shows on this visit, the panel waits for another visit.
-    if (!seen && !window.kbPopup) setTimeout(function () { if (!panel.open) panel.showModal(); }, 1500);
+
   })();
   </script>
   <div slot="after">
     <section class="shelf" aria-labelledby="shelf">
       <div class="shelf-head">
         <h2 id="shelf">Illustrated Notebooks</h2>
-        <a class="shelf-all-link" href={url('notebooks/')}>View all notebooks <span aria-hidden="true">&rarr;</span></a>
+        <a class="shelf-all-link" href={url('notebooks/')}>All {notebooks.length} notebooks <span aria-hidden="true">&rarr;</span></a>
       </div>
-      {notebooks.slice(0, FRONT_PAGE_NOTEBOOKS).map((n) => <NotebookCard n={n} chapters={counts[n.slug]} />)}
-      <div class="shelf-more">
-        <p>{notebooks.length > FRONT_PAGE_NOTEBOOKS ? `${notebooks.length - FRONT_PAGE_NOTEBOOKS} more on the notebooks page, and new ones as they are written.` : 'New notebooks are added as they are written. Have a topic in mind?'}</p>
-        <div class="actions">
-          <a class="btn primary" href={url('notebooks/')}>View all notebooks</a>
-          <a class="btn" href={`${REPO}/issues/new?template=chapter-idea.yml`}>Suggest a topic</a>
-        </div>
-      </div>
+      {[...notebooks].reverse().slice(0, FRONT_PAGE_NOTEBOOKS).map((n) => <NotebookCard n={n} chapters={counts[n.slug]} />)}
     </section>
 
     {(BUTTONDOWN || import.meta.env.DEV) && <div class="sub-wrap"><Subscribe where="front-page" /></div>}
@@ -115,14 +95,6 @@ const faq = [
           <li><b>Fix it yourself</b> with the <i>Edit this page</i> link at the end of each chapter.</li>
           <li><b>Read the</b> <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>contributing guide</a> before you send a larger change.</li>
         </ul>
-      </div>
-      <div>
-        <h2>Questions</h2>
-        <dl class="faq">
-          {faq.map((f) => <><dt>{f.q}</dt><dd>{f.a}</dd></>)}
-          <dt>Can I share it with my team?</dt>
-          <dd>Yes, with credit. You may not sell it. The <a href={`${REPO}/blob/main/LICENSE-CONTENT.md`}>license</a> has the details.</dd>
-        </dl>
       </div>
     </section>
   </div>

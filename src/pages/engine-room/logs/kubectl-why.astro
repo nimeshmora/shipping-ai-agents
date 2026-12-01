@@ -35,7 +35,7 @@ video-encoder    0/1     Pending                      0             64s`;
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/#logs')}>GPU Corner</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>GPU Corner</a> / Bench Log #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">I broke 10 Kubernetes pods on purpose. Then I asked a small AI model, running on my own server, to tell me why. First on 2 CPUs, then on a GPU.</p>
           <ul class="bl-kit">
@@ -231,7 +231,7 @@ video-encoder    0/1     Pending                      0             64s`;
       <div class="er-term"><pre><code><span class="ln">git clone https://github.com/nimeshmora/shipping-ai-agents.git</span><span class="ln">cd shipping-ai-agents/tools/kubectl-why</span><span class="ln">kubectl apply -f broken-pods/</span><span class="ln">kubectl why video-encoder -n why-demo</span></code></pre></div>
       <p>Try to solve a few pods yourself before you ask the model. It's good practice. Tried another model? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #4] My scores')}`}>Send me your scores</a>. I'd like to see them.</p>
 
-      <p class="bl-note">I ran this on two <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-4">KodeBox</a> servers. By the KodeBox logs, the Docker server ran from 09:19 to 10:03 and used 6 credits. The GPU server ran from 10:05 to 10:29, including 7 minutes to stop, and used 10 credits. I work at KodeKloud.</p>
+      <p class="bl-note">I ran this on two <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-4">KodeBox</a> servers. By the KodeBox logs, the Docker server ran from 09:19 to 10:03 and used 6 credits. The GPU server ran from 10:05 to 10:29, including 7 minutes to stop, and used 10 credits.</p>
       <BenchLogSeries slug="kubectl-why" part="nav" />
     </article>
 

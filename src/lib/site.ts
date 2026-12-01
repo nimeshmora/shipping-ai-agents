@@ -23,6 +23,6 @@ export const KODEBOX_POPUP_UNTIL = '2026-12-23';
 export const SALE_UNTIL = '2026-12-01';
 export const SALE_LINK = 'https://tidd.ly/4jBymsa';
 
-// How many notebooks the front page shows. The rest are on the Illustrated Notebooks page (/notebooks/),
-// which the front page links to with "View all notebooks".
+// How many notebooks the front page shows, newest first. All of them are on the Illustrated Notebooks page (/notebooks/),
+// which the front page links to with "All N notebooks".
 export const FRONT_PAGE_NOTEBOOKS = 4;

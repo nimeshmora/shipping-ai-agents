@@ -614,7 +614,7 @@
   & .rl-log-h{margin:0 0 10px;font-size:.8rem;font-weight:700;color:var(--x-muted);text-transform:uppercase;letter-spacing:.08em}
   & .rl-log ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--x-line)}
   & .rl-log li{margin:0;border-bottom:1px solid var(--x-line)}
-  & .rl-log a{display:grid;grid-template-columns:72px 150px minmax(0,1fr) auto;gap:16px;align-items:baseline;padding:13px 4px;color:var(--x-text);text-decoration:none}
+  & .rl-log a{display:grid;grid-template-columns:72px 176px minmax(0,1fr) auto;gap:16px;align-items:baseline;padding:13px 4px;color:var(--x-text);text-decoration:none}
   & .rl-log a:hover{background:var(--x-soft)}
   & .rl-log a:hover .rl-t{text-decoration:underline}
   & .rl-log time{font-size:.88rem;color:var(--x-muted);font-variant-numeric:tabular-nums}

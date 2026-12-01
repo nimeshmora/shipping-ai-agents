@@ -36,6 +36,7 @@ const start = [
           {benchLogs.map((l) => (
             <li>
               <a href={url(`engine-room/logs/${l.slug}/`)}>
+                <img class="er-key" src={url(l.key.src)} alt={l.key.alt} loading="lazy" decoding="async" />
                 <span class="er-q">{l.title}</span>
                 <span class="er-a">{l.answer}</span>
                 <span class="er-meta"><time>{l.date}</time><span class="er-go">Read the test <span aria-hidden="true">&rarr;</span></span></span>

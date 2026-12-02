@@ -1,0 +1,31 @@
+---
+// "Run this test yourself": the box at the end of each Bench Log. It says which KodeBox the run used
+// and what it cost, and links to KodeBox. Minutes and credits must come from that run's KodeBox log.
+// Clicks are counted in GoatCounter as kodebox/run-it-bench-log-N. Styles are in src/styles/engine-room.css.
+import { KODEBOX } from '../lib/site';
+import { url } from '../lib/url';
+
+type Server = {
+  template: string; // The KodeBox template, as the dashboard names it: "AI on GPU"
+  spec: string; // What the server has, in a few words
+  minutes: number; // How long it ran, by the KodeBox log
+  stop?: number; // Of those minutes, how many it took to stop (if the log shows it)
+  credits: number; // Credits used, by the KodeBox log
+};
+const { number, servers } = Astro.props as { number: number; servers: Server[] };
+const total = servers.reduce((s, x) => s + x.credits, 0);
+---
+<aside class="bl-runit" id="run-it" aria-label="Run this test yourself">
+  <p class="bl-runit-tag">Run this test yourself</p>
+  <p class="bl-runit-lead">{servers.length > 1 ? `I used two KodeBox servers, ${total} credits in all:` : 'I used one KodeBox server:'}</p>
+  <ul class="bl-runit-list">
+    {servers.map((s) => (
+      <li>
+        <b>The "{s.template}" template</b>: {s.spec}.
+        <span class="bl-runit-cost">It ran <b>{s.minutes} minutes</b>{s.stop ? `, including ${s.stop} to stop,` : ''} and used <b>{s.credits} credits</b>.</span>
+      </li>
+    ))}
+  </ul>
+  <p class="bl-runit-foot">Times and credits are from the KodeBox log. The commands are in "Try it yourself" above.</p>
+  <a class="btn kb-btn" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb={`run-it-bench-log-${number}`}><span class="kb-chip"><img src={url('kodebox-mark.png')} alt="" width="18" height="18" /></span>Start a KodeBox <span aria-hidden="true">&rarr;</span></a>
+</aside>

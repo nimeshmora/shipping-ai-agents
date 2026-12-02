@@ -1,0 +1,106 @@
+---
+// The AI Infrastructure Learning Path: every chapter and Bench Log on the site, in the order to learn them.
+// Each chapter is in exactly one step. When a notebook gets a new chapter, add its number to the right step.
+// Chapter titles come from the chapters themselves, so they stay right when a title changes.
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+import { notebook } from '../lib/notebooks';
+import { allChapters, chapterHref } from '../lib/chapters';
+import { benchLogs } from '../lib/benchlogs';
+
+type Read = { nb: string; chapters?: number[]; all?: boolean; note?: string };
+type Step = { title: string; why: string; after: string; read: Read[]; logs?: number[] };
+
+const steps: Step[] = [
+  {
+    title: 'How a computer runs AI',
+    why: 'Before you run AI on a server, it helps to know what the server is doing. This starts from zero: what a CPU and memory are, the maths a model does, and why AI needs a GPU.',
+    after: 'You can explain why a model needs a GPU, and why the speed of its memory, not its maths, usually sets the pace.',
+    read: [{ nb: 'inside-the-machine', chapters: [1, 2, 3, 4, 5, 6, 7] }],
+    logs: [1],
+  },
+  {
+    title: 'Work on a Linux server',
+    why: 'Almost every AI server runs Linux, and you reach it through a terminal. This notebook is real experiments on a real server, with every command and every result.',
+    after: 'You are at home in a terminal on a server you can\'t see.',
+    read: [{ nb: 'learn-linux-the-linux-way', all: true, note: 'A new chapter comes with each new experiment.' }],
+  },
+  {
+    title: 'Put an app in a container',
+    why: 'Meet Botley, the AI agent the notebooks follow. See why "it worked on my laptop" isn\'t enough, give it an API, and pack it into a container image. Kubernetes runs containers, so this comes first.',
+    after: 'You can build a container image of an app and run it anywhere.',
+    read: [{ nb: 'shipping-ai-agents', chapters: [1, 2, 3, 4] }],
+  },
+  {
+    title: 'Run it on Kubernetes',
+    why: 'Run Botley on a Kubernetes cluster on your own laptop, one piece at a time. No cloud account needed.',
+    after: 'You can deploy, update, debug and scale an app on Kubernetes.',
+    read: [{ nb: 'kubernetes-from-the-beginning', all: true }],
+    logs: [4],
+  },
+  {
+    title: 'Serve your own model on a GPU',
+    why: 'Run an open model yourself instead of paying per answer: how a model uses GPU memory, serving it with vLLM, running it on Kubernetes, and when it pays off.',
+    after: 'You can pick a GPU for a model, serve it, and tell whether running your own is worth it.',
+    read: [{ nb: 'running-your-own-models', all: true }, { nb: 'inside-the-machine', chapters: [8] }],
+    logs: [2, 3, 5],
+  },
+  {
+    title: 'Take it to production',
+    why: 'Put it all together in the cloud: where an agent can live, keeping it safe, sessions and memory, who is allowed in, and a full deployment on AWS, Azure or Google Cloud. Then see what runs underneath, down to the data center.',
+    after: 'You can choose where an AI agent should run in production and deploy it there.',
+    read: [{ nb: 'shipping-ai-agents', chapters: [5, 6, 7, 8, 9, 10, 11, 12, 13] }, { nb: 'inside-the-machine', chapters: [9, 10, 11, 12] }],
+  },
+];
+
+const cache: Record<string, Awaited<ReturnType<typeof allChapters>>> = {};
+for (const s of steps) for (const r of s.read) cache[r.nb] ??= await allChapters(r.nb);
+const view = steps.map((s) => ({
+  ...s,
+  read: s.read.map((r) => ({
+    ...r,
+    title: notebook(r.nb).title,
+    list: cache[r.nb].filter((c) => r.all || r.chapters!.includes(c.data.number)).map((c) => ({ n: c.data.number, title: c.data.title, href: chapterHref(c.id) })),
+  })),
+  bench: (s.logs ?? []).map((n) => benchLogs.find((l) => l.number === n)!),
+}));
+const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.length, 0), 0);
+---
+<Base title="AI Infrastructure Learning Path" page="hub" where="AI Infrastructure Learning Path" description="Learn AI infrastructure from zero, in order: how a GPU runs AI, Linux, containers, Kubernetes, serving your own model, and taking an AI agent to production. Free illustrated chapters and real GPU tests.">
+  <div slot="top" class="band nbp-band">
+    <div class="wrap nbp-head">
+      <h1>AI Infrastructure Learning Path</h1>
+      <p>Everything on this site, in the order I'd learn it: from what happens inside a GPU to an AI agent running in production. {steps.length} steps, {total} free chapters, and real GPU tests you can repeat.</p>
+    </div>
+  </div>
+
+  <ol class="lp">
+    {view.map((s, i) => (
+      <li class="lp-step" id={`step-${i + 1}`}>
+        <span class="lp-n" aria-hidden="true">{i + 1}</span>
+        <div class="lp-body">
+          <h2>{s.title}</h2>
+          <p class="lp-why">{s.why}</p>
+          {s.read.map((r) => (
+            <div class="lp-read">
+              <p class="lp-nb"><a href={url(`notebooks/${r.nb}/`)}>{r.title}</a>{r.all ? `, all ${r.list.length} ${r.list.length === 1 ? 'chapter' : 'chapters'}` : `, chapter${r.list.length === 1 ? '' : 's'} ${r.list[0].n}${r.list.length > 1 ? ` to ${r.list[r.list.length - 1].n}` : ''}`}</p>
+              <ul class="lp-ch">
+                {r.list.map((c) => <li><a href={url(c.href)}><span>{c.n}</span>{c.title}</a></li>)}
+              </ul>
+              {r.note && <p class="lp-note">{r.note}</p>}
+            </div>
+          ))}
+          {s.bench.length > 0 && (
+            <div class="lp-try">
+              <p class="lp-try-h">See it on a real GPU</p>
+              <ul>
+                {s.bench.map((l) => <li><a href={url(`engine-room/logs/${l.slug}/`)}>Bench Log #{l.number}: {l.title}</a></li>)}
+              </ul>
+            </div>
+          )}
+          <p class="lp-after"><b>After this step:</b> {s.after}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+</Base>

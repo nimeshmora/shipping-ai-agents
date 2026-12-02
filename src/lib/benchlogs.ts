@@ -18,6 +18,21 @@ export type BenchLog = {
 
 export const benchLogs: BenchLog[] = [
   {
+    number: 5,
+    slug: 'energy-per-answer',
+    title: 'How much electricity does one AI answer use?',
+    date: '2 Dec 2026',
+    finding: 'I read the GPU\'s own energy meter while Llama 3.1 8B answered 48 questions on a T4. One at a time, each answer used about 0.2 Wh of GPU energy. With 16 people asking at once it was about 0.04 Wh, 5 times less, but each person waited longer. A loaded model used 25 W doing nothing.',
+    answer: 'On my T4, about 0.2 Wh of GPU energy for one person, and about 0.04 Wh each when 16 people ask at once. That is the GPU only, not the whole server.',
+    key: { src: 'bench-logs/05/key.webp', alt: 'Terminal: energy.py summary with the Wh/answer column marked: about 0.20 Wh for 1 user and 0.037 to 0.041 Wh for 16 users' },
+    kit: ['NVIDIA Tesla T4', 'Llama 3.1 8B (4-bit)', 'Ollama', 'NVML energy counter'],
+    stats: [
+      { label: '1 user', value: '0.20 Wh', pct: 100, tone: '' },
+      { label: '16 users at once', value: '0.04 Wh', pct: 20, tone: '' },
+    ],
+    statsNote: 'GPU energy per answer, median of 3 runs of 48 answers. NVIDIA T4, Llama 3.1 8B 4-bit on Ollama. GPU only.',
+  },
+  {
     number: 4,
     slug: 'kubectl-why',
     title: 'Can a small AI on my own server tell me why my pod is broken?',

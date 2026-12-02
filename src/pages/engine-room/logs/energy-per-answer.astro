@@ -1,0 +1,211 @@
+---
+// Bench Log #5. Every measured number on this page comes from the run on 2 Dec 2026 (03:16 to 04:00 UTC).
+// Raw notes: social/bench-log-05/RUN-NOTES.md (not published). The script is in tools/gpu-energy/.
+// Numbers that are not measured (the whole-server guess, the company figures, the everyday comparisons) are labelled as such.
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/engine-room.css';
+import { url } from '../../../lib/url';
+import { KODEBOX, REPO } from '../../../lib/site';
+import { benchLogs } from '../../../lib/benchlogs';
+import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+
+const log = benchLogs.find((l) => l.slug === 'energy-per-answer')!;
+const f = (name: string) => url(`bench-logs/05/${name}`);
+const TOOL = `${REPO}/tree/main/tools/gpu-energy`;
+const summary = `idle    300.0 s   25.03 W
+idle    300.0 s   25.21 W
+idle    120.0 s    9.24 W
+users run answers tokens   secs  avg W     Wh Wh/answer above idle Wh/1k tok
+    1   1      48  20085  489.9   69.3   9.42    0.1963     0.1253    0.4691
+   16   1      48  20547  113.9   60.7   1.96    0.0409     0.0244    0.0956
+    1   2      48  20415  498.6   69.2   9.59    0.1997     0.1275    0.4696
+   16   2      48  20159   99.8   69.7   1.87    0.0389     0.0245    0.0927
+    1   3      48  20391  499.0   69.3   9.60    0.2000     0.1277    0.4707
+   16   3      48  20342   93.9   66.4   1.75    0.0365     0.0229    0.0862`;
+const info = `GPU          : Tesla T4
+Driver       : 580.178.04
+Power limit  : 70.0 W
+Power now    : 8.941 W
+Energy count : 1885348 mJ since the driver loaded
+CPU energy   : not readable on this machine`;
+---
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/05/share.png" page="hub" where="Nimesha's GPU Corner" description="I measured how much electricity a GPU uses for one AI answer, with the GPU's own energy meter: 48 questions, one person at a time and 16 at once, three times each. Here are the numbers, and everything they leave out.">
+  <div slot="top" class="band hero-band">
+    <div class="wrap">
+      <section class="hero er-hero bl-hero">
+        <div class="er-hero-text">
+          <p class="eyebrow"><a href={url('engine-room/')}>GPU Corner</a> / Bench Log #{log.number}</p>
+          <h1 class="hero-title">{log.title}</h1>
+          <p class="hero-sub">I asked an AI model on my own GPU 48 questions and read the GPU's energy meter before and after. Then I did it again with 16 people asking at once.</p>
+          <ul class="bl-kit">
+            <li>{log.date}</li>
+            <li>NVIDIA Tesla T4</li>
+            <li>Llama 3.1 8B (4-bit)</li>
+            <li>Ollama</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="bl">
+    <article class="bl-main">
+
+      <h2>The short answer</h2>
+      <p>On my GPU, one answer used about <b>0.2 Wh</b> when one person asked at a time. When 16 people asked at once, it was about <b>0.04 Wh</b> an answer, 5 times less.</p>
+      <p>That is the GPU only. I could not measure the rest of the server. Further down I explain what that leaves out, and what my guess for the whole server is.</p>
+      <figure class="bl-shot"><img src={f('key.webp')} width="930" height="280" loading="eager" alt="Terminal: energy.py summary. Idle 25.03 W and 25.21 W with the model loaded, 9.24 W empty. Six runs of 48 answers: about 0.20 Wh an answer for 1 user and 0.037 to 0.041 Wh for 16 users, with the Wh/answer column marked in red" />
+        <figcaption>The real summary from the server. The red box is energy per answer.</figcaption></figure>
+
+      <h2>Why I did this</h2>
+      <p>People argue a lot about how much power AI uses. Most of the numbers you see are guesses, or a company's own figure with no way to check it. I wanted one number I measured myself, on a GPU I can see, with every step written down.</p>
+      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Bench Log #1</a> I ran Llama 3.1 8B on this same kind of GPU. So this time I used the same model and asked a different question: not how fast, but how much energy.</p>
+
+      <h2>How you measure a GPU's energy</h2>
+      <p>Most people look at <code>nvidia-smi</code>, which shows the power draw in watts right now. You can read that many times a second and add it up. That works, but if you read too slowly you miss short spikes.</p>
+      <p>Newer NVIDIA GPUs have something better: an <b>energy counter</b>. It is a number that only goes up, in millijoules, counting every bit of energy the GPU has used since the driver started. You read it before a job and after it. The difference is what the job used. No adding up, nothing missed.</p>
+      <p>You can't see this counter in <code>nvidia-smi</code>'s normal output. You read it through NVML, the library <code>nvidia-smi</code> itself uses. I wrote a small Python script, <a href={TOOL}>energy.py</a>, that does this. It needs nothing installed. It reads the counter, and as a second check it also reads the power draw 10 times a second.</p>
+      <p>A few words you'll see below:</p>
+      <ul>
+        <li>A watt (W) is how fast energy is used right now. An LED bulb uses about 10 W.</li>
+        <li>A watt-hour (Wh) is an amount of energy: 1 watt for 1 hour. A 10 W bulb on for an hour uses 10 Wh.</li>
+        <li>A token is a piece of a word. The model writes its answer one token at a time.</li>
+      </ul>
+
+      <h2>The setup</h2>
+      <p>I started my "AI on GPU" <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-5">KodeBox</a> from Bench Log #1 again. It has an NVIDIA Tesla T4 with 15 GiB of memory, 4 vCPUs, 15 GiB of RAM, and Ollama 0.40.6 already set up.</p>
+      <figure class="bl-shot"><img src={f('01-start-the-gpu-server.webp')} width="1400" height="857" loading="lazy" alt="KodeBox dashboard: starting the stopped will-it-fit AI on GPU server, from Starting to Running, then opening its terminal" /><figcaption>Starting the GPU server again. It took about 3 minutes.</figcaption></figure>
+      <p>First I checked the GPU, downloaded my script, and asked it if this GPU has the energy counter:</p>
+      <div class="er-term"><pre><code><span class="ln">B=https://raw.githubusercontent.com/nimeshmora/shipping-ai-agents/main/tools/gpu-energy</span><span class="ln">mkdir -p ~/energy &amp;&amp; cd ~/energy</span><span class="ln">curl -sSfO $B/energy.py -O $B/questions.txt</span><span class="ln">python3 energy.py info</span>{info.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <figure class="bl-shot"><img src={f('02-the-gpu-and-its-energy-counter.webp')} width="1568" height="857" loading="lazy" alt="Terminal: nvidia-smi shows a Tesla T4, 15360 MiB, driver 580.178.04, 70 W power limit, 9.83 W at P8; then energy.py info shows the energy counter is supported and CPU energy is not readable" /></figure>
+      <p>It does. Two things to notice. The T4's power limit is <b>70 W</b>, which is low for a GPU. And <b>CPU energy is not readable</b>: this is a cloud server, and it doesn't let me see the CPU's meter. That is why this test can only measure the GPU.</p>
+
+      <h3>The model and the questions</h3>
+      <p>The model is <b>Llama 3.1 8B Instruct</b>, 4-bit (<code>q4_K_M</code>), on Ollama, fully on the GPU. Every question used the same settings: temperature 0, seed 42, a 2,048-token context, and answers capped at 512 tokens.</p>
+      <p>I wrote 48 everyday tech questions, the kind you'd really ask: "What does chmod 600 do to a file?", "How do I find which process is using port 8080?", "What is a Kubernetes pod?". They are all in <a href={`${TOOL}/questions.txt`}>questions.txt</a>. The answers were full, normal answers. In the first run the shortest was 192 tokens, the middle one was 441, and some hit the 512 cap.</p>
+
+      <h3>16 people at once</h3>
+      <p>By default Ollama answers one question at a time. To let it answer 16 at once, I set <code>OLLAMA_NUM_PARALLEL=16</code> and restarted it:</p>
+      <div class="er-term"><pre><code><span class="ln">sudo mkdir -p /etc/systemd/system/ollama.service.d</span><span class="ln">printf '[Service]\nEnvironment=OLLAMA_NUM_PARALLEL=16\n' | sudo tee /etc/systemd/system/ollama.service.d/parallel.conf</span><span class="ln">sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart ollama</span></code></pre></div>
+      <p>With the model loaded, <code>ollama ps</code> showed 9.2 GB, 100% on the GPU. It's bigger than the 4.9 GB download because Ollama keeps room for 16 chats at once.</p>
+      <figure class="bl-shot"><img src={f('03-ollama-16-at-once-and-the-model.webp')} width="1400" height="857" loading="lazy" alt="Terminal: adding OLLAMA_NUM_PARALLEL=16 to the Ollama service, restarting it, loading the model, and ollama ps showing 9.2 GB, 100% GPU, context 2048" /></figure>
+      <p>I used the same setting for both tests, so the only thing that changed was how many people asked at the same time.</p>
+
+      <h2>The run</h2>
+      <p>One command did the whole run, in this order:</p>
+      <ol>
+        <li>5 minutes of the GPU doing nothing, with the model loaded, to measure idle power.</li>
+        <li>All 48 questions, one at a time (1 user).</li>
+        <li>The same 48 questions, 16 at a time (16 users).</li>
+        <li>Steps 2 and 3 two more times, so I had 3 runs of each.</li>
+        <li>5 more minutes of idle, to check nothing had drifted.</li>
+      </ol>
+      <div class="er-term"><pre><code><span class="ln">python3 energy.py idle 300</span><span class="ln">for i in 1 2 3; do python3 energy.py run 1; python3 energy.py run 16; done</span><span class="ln">python3 energy.py idle 300</span></code></pre></div>
+      <p>I took turns between 1 and 16 users on purpose. If the GPU got warmer over time, or something else changed, it would affect both tests the same way. It took about 40 minutes.</p>
+      <p>At the end, I unloaded the model and measured 2 minutes of the empty GPU too.</p>
+
+      <h2>The results</h2>
+      <div class="er-term log"><pre><code><span class="ln">python3 energy.py summary</span>{summary.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+
+      <figure class="bl-shot"><img src={f('04-results-and-empty-gpu.webp')} width="1568" height="886" loading="lazy" alt="Terminal: the final energy.py summary, a sample answer, then unloading the model: the GPU drops to 0 MiB and 9.14 W, and 120 seconds of idle measure 9.24 W" /><figcaption>The summary, one of the answers, and the empty GPU at the end.</figcaption></figure>
+      <div class="bl-scroll">
+        <table class="bl-table bl-results">
+          <thead><tr><th></th><th>1 user</th><th>16 users at once</th></tr></thead>
+          <tbody>
+            <tr><td>GPU energy per answer</td><td><b>0.196 to 0.200 Wh</b></td><td><b>0.037 to 0.041 Wh</b></td></tr>
+            <tr><td>Per 1,000 tokens written</td><td>0.469 to 0.471 Wh</td><td>0.086 to 0.096 Wh</td></tr>
+            <tr><td>Above idle, per answer</td><td>0.125 to 0.128 Wh</td><td>0.023 to 0.025 Wh</td></tr>
+            <tr><td>Average GPU power</td><td>69 W</td><td>61 to 70 W</td></tr>
+            <tr><td>All 48 answers took</td><td>490 to 499 s</td><td>94 to 114 s</td></tr>
+            <tr><td>One answer took (median)</td><td>10.7 to 11.0 s</td><td>26.5 to 30.7 s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Each cell shows the lowest and highest of 3 runs. "Above idle" takes away the 25 W the GPU uses anyway with the model loaded.</p>
+      <p>The three runs agree with each other. With 1 user, the energy per answer was 0.196, 0.200 and 0.200 Wh. The two ways of measuring also agree: the energy counter and the 10-a-second power readings were within 0.1% of each other with 1 user, and within 4% with 16 users.</p>
+
+      <h3>Why 16 at once is 5 times cheaper</h3>
+      <p>Look at the power. With 1 user the GPU drew 69 W. With 16 users it drew about the same, 61 to 70 W. It was already near its 70 W limit either way.</p>
+      <p>The difference is how much work it did with that power. With 1 user it wrote 48 answers in about 8 minutes. With 16 users it wrote the same 48 answers in under 2 minutes. Same power, less time, so less energy for each answer.</p>
+      <p>This works because writing a token mostly means reading the whole model from the GPU's memory. When 16 people ask at once, the GPU reads the model once and uses it for all 16 answers.</p>
+      <p>There is a cost, though. Each person waited longer. The median answer took about 11 seconds alone, and 27 to 31 seconds with 16 people sharing the GPU. A busy GPU is cheaper for each answer, but slower for each person.</p>
+
+      <h3>A loaded model uses power even when nobody asks</h3>
+      <p>This surprised me. With the model loaded and no questions, the GPU used <b>25 W</b>, before the run and after it. When I unloaded the model, the empty GPU dropped to <b>9.24 W</b>.</p>
+      <p>With the model loaded, the GPU stays in its highest power state (<code>P0</code>), ready to answer. Empty, it drops to a low one (<code>P8</code>). So keeping a model ready all day costs about 16 W more, even if nobody uses it. Over a day that's about 0.38 kWh, the same as about 1,900 answers with 1 user.</p>
+      <p>That is why I show two numbers. "Per answer" counts all the GPU's energy during the run. "Above idle" counts only the extra the questions added on top of that 25 W.</p>
+
+      <h2>What about the rest of the server?</h2>
+      <p>My numbers are the GPU only. A real server also has a CPU, memory, disks, fans and a power supply that wastes some energy as heat. The data center also needs power for cooling. I can't see any of that from inside a cloud server.</p>
+      <p>Google measured this for their own AI. In August 2025 they said a median Gemini text prompt used <b>0.24 Wh</b> counting everything: the chips, the rest of the machine, spare machines kept ready, and the data center. Counting only the AI chips, it was <b>0.10 Wh</b>. So for them, everything was about 2.4 times the chips alone.</p>
+      <p>If my server were like that, the whole thing would be about <b>0.48 Wh</b> an answer with 1 user and about <b>0.09 Wh</b> with 16 users. <b>That is a guess, not a measurement.</b> My server is not one of Google's. The real number could be lower or higher.</p>
+
+      <h2>Compared with ChatGPT and Gemini</h2>
+      <p>I can't measure ChatGPT or Gemini. These are the companies' own numbers, put next to mine:</p>
+      <div class="bl-scroll">
+        <table class="bl-table">
+          <thead><tr><th></th><th>Energy per answer</th><th>What it counts</th></tr></thead>
+          <tbody>
+            <tr><td>My T4, 1 user</td><td>0.20 Wh</td><td>GPU only, measured</td></tr>
+            <tr><td>My T4, 16 users</td><td>0.04 Wh</td><td>GPU only, measured</td></tr>
+            <tr><td>Gemini, chips only</td><td>0.10 Wh</td><td>Google's figure, median prompt</td></tr>
+            <tr><td>Gemini, everything</td><td>0.24 Wh</td><td>Google's figure, median prompt</td></tr>
+            <tr><td>ChatGPT</td><td>0.34 Wh</td><td>Sam Altman's figure, average query</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Please don't read this as "my GPU beats ChatGPT" or the other way round. It's not a fair race:</p>
+      <ul>
+        <li>Their models are far bigger than an 8B model, and their answers are likely better.</li>
+        <li>Google gave a median and OpenAI gave an average. Neither said how long the answers were. Mine were long, about 420 tokens on average.</li>
+        <li>OpenAI didn't say how they got 0.34 Wh, or what it counts.</li>
+        <li>Their data centers serve many people at once all day, which, as you saw, makes each answer cheaper.</li>
+      </ul>
+      <p>What the table does show is that all these numbers are in the same small range: a fraction of a watt-hour per answer.</p>
+
+      <h2>So what is 0.2 Wh?</h2>
+      <p>These are rough, everyday numbers, not measured by me:</p>
+      <ul>
+        <li>A 10 W LED bulb uses 0.2 Wh in 72 seconds. So one answer with 1 user is about a minute of a light bulb, and one answer with 16 users is about 14 seconds.</li>
+        <li>Boiling 1 litre of water in a kettle takes about 100 Wh. That's about 500 answers with 1 user, or about 2,500 with 16 users, on this GPU.</li>
+        <li>A phone battery holds about 15 Wh. That's about 75 answers with 1 user, or about 380 with 16 users.</li>
+      </ul>
+
+      <h2>What this test does not tell you</h2>
+      <ul>
+        <li>It's the GPU only. CPU, memory, disk, fans, power supply losses and data center cooling are not in my numbers. The cloud server doesn't show the CPU's meter.</li>
+        <li>The GPU's own meter isn't perfect. NVIDIA's docs say power readings can be off by up to about 5 W on many GPUs. My two methods agreed, but both come from the same GPU, so they'd share any error.</li>
+        <li>It's one GPU and one model. The T4 is from 2018 and is limited to 70 W. Newer GPUs do much more work per watt. A bigger model would use more energy per answer, a smaller one less.</li>
+        <li>The answers were long, and 9 to 15 of every 48 stopped at the 512-token cap. Short answers would use less. "Per 1,000 tokens" is the fairer number if your answers are a different length.</li>
+        <li>My questions were one or two lines. Pasting in a long document makes the model read more first, which uses more energy.</li>
+        <li>The answers were not the same every time. Even with temperature 0 and a fixed seed, the answers changed a little between runs. You can see it in how many hit the cap. So each run wasn't exactly the same work.</li>
+        <li>16 users is one setting. I didn't try 4, 8 or 32. The number would change with each.</li>
+        <li>I did 3 runs of each, all on one day, on one server.</li>
+        <li>The whole-server number is a guess, using Google's ratio for their own fleet.</li>
+        <li>The company figures are theirs, not checked by me, and they measure different things.</li>
+      </ul>
+
+      <h2>Try it yourself</h2>
+      <p>The script and the 48 questions are in <a href={TOOL}>tools/gpu-energy</a>. It works on any NVIDIA GPU from Volta (2017) onwards with Ollama. If your GPU has no energy counter, <code>info</code> will tell you.</p>
+      <div class="er-term"><pre><code><span class="ln">git clone https://github.com/nimeshmora/shipping-ai-agents.git</span><span class="ln">cd shipping-ai-agents/tools/gpu-energy</span><span class="ln">python3 energy.py info</span><span class="ln">python3 energy.py idle 300</span><span class="ln">python3 energy.py run 1</span></code></pre></div>
+      <p>If you run it on another GPU, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #5] My GPU energy numbers')}`}>Send them here</a>.</p>
+
+      <p class="bl-note">I ran this on a <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-5">KodeBox</a> GPU server. By the KodeBox log it ran for 58 minutes, including 7 minutes to stop, and used 21 credits.</p>
+      <BenchLogSeries slug="energy-per-answer" part="nav" />
+    </article>
+
+    <aside class="bl-side" aria-label="Bench Log #5 at a glance">
+      <div class="bl-card">
+        <p class="bl-card-tag">At a glance</p>
+        <ul class="bl-meter">
+          <li><span>1 user</span><b>0.20 Wh</b><i style="--w:100%"></i></li>
+          <li><span>16 users at once</span><b>0.04 Wh</b><i style="--w:20%"></i></li>
+          <li><span>Idle, model loaded</span><b>25 W</b><i style="--w:36%"></i></li>
+          <li><span>Idle, empty GPU</span><b>9.2 W</b><i style="--w:13%"></i></li>
+        </ul>
+        <p class="bl-card-foot">GPU energy per answer (median of 3 runs), and idle power. NVIDIA T4, Llama 3.1 8B 4-bit on Ollama. GPU only, not the whole server.</p>
+      </div>
+      <BenchLogSeries slug="energy-per-answer" part="list" />
+    </aside>
+  </div>
+</Base>

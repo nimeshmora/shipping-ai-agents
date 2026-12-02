@@ -18,6 +18,23 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-02',
+    series: 'GPU test',
+    title: 'How much electricity does one AI answer use?',
+    href: 'engine-room/logs/energy-per-answer/',
+    result: '1 user: 0.20 Wh, 16 users: 0.04 Wh',
+    line: 'I read the GPU\'s own energy meter while an AI model on a T4 answered 48 questions, one at a time and 16 at once. Every number measured, and every limit written down.',
+    image: 'bench-logs/05/summary.webp',
+    imageAlt: 'Terminal: energy.py summary with idle power and six runs of 48 answers, about 0.20 Wh per answer for 1 user and 0.04 Wh for 16 users',
+    imageBar: 'energy.py summary',
+    stats: [
+      { value: '0.20 Wh', label: 'per answer, 1 user' },
+      { value: '0.04 Wh', label: 'per answer, 16 at once' },
+      { value: '25 W', label: 'idle with the model loaded' },
+    ],
+    cta: 'Read the test',
+  },
+  {
     date: '2026-11-30',
     series: 'Linux experiment',
     title: 'A Linux desktop on a server with no screen',

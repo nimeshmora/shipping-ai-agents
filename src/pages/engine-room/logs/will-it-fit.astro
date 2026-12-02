@@ -27,12 +27,12 @@ done
 ollama ps
 nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/01/share.png" page="hub" where="Nimesha's GPU Corner" description="I ran Llama 3.1 8B in 4-bit, 8-bit and 16-bit on a 16 GB NVIDIA T4 and measured memory and speed. The 16-bit version did not fit.">
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/01/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I ran Llama 3.1 8B in 4-bit, 8-bit and 16-bit on a 16 GB NVIDIA T4 and measured memory and speed. The 16-bit version did not fit.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>GPU Corner</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">I ran one model in three sizes on one 16 GB GPU and measured what happened.</p>
           <ul class="bl-kit">
@@ -50,7 +50,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
     <article class="bl-main">
 
       <h2>Why I did this</h2>
-      <p>The GPU Corner page has a <a href={url('engine-room/#fit')}>"Will it fit?" check</a>. It did a simple sum: number of parameters, times the bytes each one takes, plus 20%. I wanted to know how close that sum gets on a real GPU. So I took one model, ran it in three sizes on a 16 GB card, and wrote down the numbers.</p>
+      <p>The AI Infrastructure Lab page has a <a href={url('engine-room/#fit')}>"Will it fit?" check</a>. It did a simple sum: number of parameters, times the bytes each one takes, plus 20%. I wanted to know how close that sum gets on a real GPU. So I took one model, ran it in three sizes on a 16 GB card, and wrote down the numbers.</p>
 
       <h2>The machine</h2>
       <p>I used a GPU KodeBox from KodeKloud with the "AI on GPU" image. It comes with the NVIDIA driver, Docker and Ollama already installed. It was ready in about a minute.</p>
@@ -158,7 +158,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
       <p>Real runs never reach that limit, but the order is the same. A smaller version of a model is also a faster one, as long as it fits on the GPU.</p>
 
       <h2>What my calculator got wrong</h2>
-      <p>The old check on the GPU Corner page said:</p>
+      <p>The old check on the AI Infrastructure Lab page said:</p>
       <table class="bl-table">
         <thead><tr><th>Version</th><th>Old check</th><th>Measured</th></tr></thead>
         <tbody>

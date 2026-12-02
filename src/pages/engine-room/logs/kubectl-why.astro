@@ -30,12 +30,12 @@ uploads          0/1     Pending                      0             64s
 users-api        0/1     Error                        3 (38s ago)   64s
 video-encoder    0/1     Pending                      0             64s`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/04/share.png" page="hub" where="Nimesha's GPU Corner" description="I broke 10 Kubernetes pods on purpose and asked a small AI model on my own server why each one was broken: first on 2 CPUs, then on an NVIDIA T4 inside Kubernetes. Here is what it got right, what it got wrong, and the tool so you can try it.">
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/04/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I broke 10 Kubernetes pods on purpose and asked a small AI model on my own server why each one was broken: first on 2 CPUs, then on an NVIDIA T4 inside Kubernetes. Here is what it got right, what it got wrong, and the tool so you can try it.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>GPU Corner</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">I broke 10 Kubernetes pods on purpose. Then I asked a small AI model, running on my own server, to tell me why. First on 2 CPUs, then on a GPU.</p>
           <ul class="bl-kit">

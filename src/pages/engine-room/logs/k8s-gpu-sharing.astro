@@ -27,12 +27,12 @@ resources:
   requests: {cpu: 500m, memory: 3Gi, nvidia.com/gpu: 1}
   limits: {cpu: "2", memory: 6Gi, nvidia.com/gpu: 1}`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/03/share.png" page="hub" where="Nimesha's GPU Corner" description="I ran vLLM pods on one 16 GB NVIDIA T4 shared four ways on Kubernetes, saw where they crash, and compared four small pods with one big pod using the same memory.">
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/03/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I ran vLLM pods on one 16 GB NVIDIA T4 shared four ways on Kubernetes, saw where they crash, and compared four small pods with one big pod using the same memory.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>GPU Corner</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">Kubernetes said I had 4 GPUs. I had one, shared four ways. I put model servers on it until they broke, then measured what the sharing really gives you.</p>
           <ul class="bl-kit">

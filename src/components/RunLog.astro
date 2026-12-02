@@ -5,6 +5,14 @@ import { url } from '../lib/url';
 import { runs } from '../lib/latest';
 import { GOATCOUNTER } from '../lib/site';
 const [top, ...rest] = runs;
+// The AI infrastructure stack, from the hardware up. Each layer links to where the site covers it.
+const stack = [
+  { name: 'GPU', what: 'Bench Logs', href: 'engine-room/' },
+  { name: 'Linux', what: 'Learn Linux', href: 'notebooks/learn-linux-the-linux-way/' },
+  { name: 'Kubernetes', what: 'From the beginning', href: 'notebooks/kubernetes-from-the-beginning/' },
+  { name: 'Models', what: 'Running your own', href: 'notebooks/running-your-own-models/' },
+  { name: 'Agents', what: 'Shipping AI agents', href: 'notebooks/shipping-ai-agents/' },
+];
 const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
 ---
@@ -13,10 +21,20 @@ const day = (d: string, long = false) =>
     <img class="rl-photo" src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" />
     <div>
       <h1 class="rl-name">Ship It <span>with</span> Nimesha</h1>
-      <p class="rl-what">I run real things on real servers and write down every command. Fifteen years in tech, now mostly AI infrastructure.</p>
+      <p class="rl-brand">AI infrastructure, measured.</p>
+      <p class="rl-what">I run AI on real GPUs, Linux servers and Kubernetes, and write down every command and every number. Fifteen years in tech.</p>
       {GOATCOUNTER && <p class="rl-visits" id="visits" hidden><b id="visits-n"></b> visits so far</p>}
     </div>
   </div>
+
+  <nav class="rl-stack" aria-label="The AI infrastructure stack, from the hardware up">
+    {stack.map((s, i) => (
+      <>
+        {i > 0 && <span class="rl-arrow" aria-hidden="true">&rarr;</span>}
+        <a href={url(s.href)}><b>{s.name}</b><span>{s.what}</span></a>
+      </>
+    ))}
+  </nav>
 
   {top && (
     <article class="rl-top">

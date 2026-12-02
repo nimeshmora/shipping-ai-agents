@@ -58,7 +58,7 @@ CPU energy   : not readable on this machine`;
         <figcaption>The real summary from the server. The red box is energy per answer.</figcaption></figure>
 
       <h2>Why I did this</h2>
-      <p>People argue a lot about how much power AI uses. Most of the numbers you see are guesses, or a company's own figure with no way to check it. I wanted one number I measured myself, on a GPU I can see, with every step written down.</p>
+      <p>People talk a lot about how much power AI uses. I wanted to see it for myself: one number I measured on a GPU I can see, with every step written down, so anyone can run the same test.</p>
       <p>In <a href={url('engine-room/logs/will-it-fit/')}>Bench Log #1</a> I ran Llama 3.1 8B on this same kind of GPU. So this time I used the same model and asked a different question: not how fast, but how much energy.</p>
 
       <h2>How you measure a GPU's energy</h2>
@@ -137,11 +137,11 @@ CPU energy   : not readable on this machine`;
 
       <h2>What about the rest of the server?</h2>
       <p>My numbers are the GPU only. A real server also has a CPU, memory, disks, fans and a power supply that wastes some energy as heat. The data center also needs power for cooling. I can't see any of that from inside a cloud server.</p>
-      <p>Google measured this for their own AI. In August 2025 they said a median Gemini text prompt used <b>0.24 Wh</b> counting everything: the chips, the rest of the machine, spare machines kept ready, and the data center. Counting only the AI chips, it was <b>0.10 Wh</b>. So for them, everything was about 2.4 times the chips alone.</p>
-      <p>If my server were like that, the whole thing would be about <b>0.48 Wh</b> an answer with 1 user and about <b>0.09 Wh</b> with 16 users. <b>That is a guess, not a measurement.</b> My server is not one of Google's. The real number could be lower or higher.</p>
+      <p>Google has published how this adds up for their own AI. In August 2025 they said a median Gemini text prompt used <b>0.24 Wh</b> counting everything: the chips, the rest of the machine, spare machines kept ready, and the data center. Counting only the AI chips, it was <b>0.10 Wh</b>. So for them, everything was about 2.4 times the chips alone.</p>
+      <p>If my server were like that, the whole thing would be about <b>0.48 Wh</b> an answer with 1 user and about <b>0.09 Wh</b> with 16 users. <b>That is a rough guess, not a measurement.</b> My server is set up very differently, so the real number could be lower or higher.</p>
 
-      <h2>Compared with ChatGPT and Gemini</h2>
-      <p>I can't measure ChatGPT or Gemini. These are the companies' own numbers, put next to mine:</p>
+      <h2>For context: what Google and OpenAI have shared</h2>
+      <p>Google and OpenAI have published their own numbers for Gemini and ChatGPT. I show them here only for context, next to my small test:</p>
       <div class="bl-scroll">
         <table class="bl-table">
           <thead><tr><th></th><th>Energy per answer</th><th>What it counts</th></tr></thead>
@@ -154,14 +154,13 @@ CPU energy   : not readable on this machine`;
           </tbody>
         </table>
       </div>
-      <p>Please don't read this as "my GPU beats ChatGPT" or the other way round. It's not a fair race:</p>
+      <p>These numbers are not meant to be compared side by side. They come from very different setups:</p>
       <ul>
-        <li>Their models are far bigger than an 8B model, and their answers are likely better.</li>
-        <li>Google gave a median and OpenAI gave an average. Neither said how long the answers were. Mine were long, about 420 tokens on average.</li>
-        <li>OpenAI didn't say how they got 0.34 Wh, or what it counts.</li>
-        <li>Their data centers serve many people at once all day, which, as you saw, makes each answer cheaper.</li>
+        <li>Gemini and ChatGPT are much bigger models than the 8B model I used, running on their own hardware in their own data centers.</li>
+        <li>Each number is measured in its own way. Google's is a median prompt, OpenAI's is an average query, and mine is GPU only, for long answers of about 420 tokens.</li>
+        <li>Large services answer many people at once all day, and as this test shows, that changes the energy per answer a lot.</li>
       </ul>
-      <p>What the table does show is that all these numbers are in the same small range: a fraction of a watt-hour per answer.</p>
+      <p>So the only thing I'd take from the table is that all of these are in the same small range: a fraction of a watt-hour per answer.</p>
 
       <h2>So what is 0.2 Wh?</h2>
       <p>These are rough, everyday numbers, not measured by me:</p>
@@ -182,7 +181,7 @@ CPU energy   : not readable on this machine`;
         <li>16 users is one setting. I didn't try 4, 8 or 32. The number would change with each.</li>
         <li>I did 3 runs of each, all on one day, on one server.</li>
         <li>The whole-server number is a guess, using Google's ratio for their own fleet.</li>
-        <li>The company figures are theirs, not checked by me, and they measure different things.</li>
+        <li>The Google and OpenAI figures are quoted from what they published. They measure different things from my test, so they are there for context only.</li>
       </ul>
 
       <h2>Try it yourself</h2>

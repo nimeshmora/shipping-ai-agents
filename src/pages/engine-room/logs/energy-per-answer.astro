@@ -1,7 +1,7 @@
 ---
 // Bench Log #5. Every measured number on this page comes from the run on 2 Dec 2026 (03:16 to 04:00 UTC).
 // Raw notes: social/bench-log-05/RUN-NOTES.md (not published). The script is in tools/gpu-energy/.
-// Numbers that are not measured (the whole-server guess, the company figures, the everyday comparisons) are labelled as such.
+// Numbers that are not measured (the everyday comparisons) are labelled as such.
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -53,12 +53,12 @@ CPU energy   : not readable on this machine`;
 
       <h2>The short answer</h2>
       <p>On my GPU, one answer used about <b>0.2 Wh</b> when one person asked at a time. When 16 people asked at once, it was about <b>0.04 Wh</b> an answer, about 5 times less.</p>
-      <p>That is the GPU only. I could not measure the rest of the server. Further down I explain what that leaves out, and what my guess for the whole server is.</p>
+      <p>That is the GPU only. I could not measure the rest of the server. Further down I explain what that leaves out.</p>
       <figure class="bl-shot"><img src={f('key.webp')} width="930" height="280" loading="eager" alt="Terminal: energy.py summary. Idle 25.03 W and 25.21 W with the model loaded, 9.24 W empty. Six runs of 48 answers: about 0.20 Wh an answer for 1 user and 0.037 to 0.041 Wh for 16 users, with the Wh/answer column marked in red" />
         <figcaption>The real summary from the server. The red box is energy per answer.</figcaption></figure>
 
       <h2>Why I did this</h2>
-      <p>People argue a lot about how much power AI uses. Most of the numbers you see are guesses, or a company's own figure with no way to check it. I wanted one number I measured myself, on a GPU I can see, with every step written down.</p>
+      <p>People talk a lot about how much power AI uses. I wanted to see it for myself: one number I measured on a GPU I can see, with every step written down, so anyone can run the same test.</p>
       <p>In <a href={url('engine-room/logs/will-it-fit/')}>Bench Log #1</a> I ran Llama 3.1 8B on this same kind of GPU. So this time I used the same model and asked a different question: not how fast, but how much energy.</p>
 
       <h2>How you measure a GPU's energy</h2>
@@ -137,31 +137,7 @@ CPU energy   : not readable on this machine`;
 
       <h2>What about the rest of the server?</h2>
       <p>My numbers are the GPU only. A real server also has a CPU, memory, disks, fans and a power supply that wastes some energy as heat. The data center also needs power for cooling. I can't see any of that from inside a cloud server.</p>
-      <p>Google measured this for their own AI. In August 2025 they said a median Gemini text prompt used <b>0.24 Wh</b> counting everything: the chips, the rest of the machine, spare machines kept ready, and the data center. Counting only the AI chips, it was <b>0.10 Wh</b>. So for them, everything was about 2.4 times the chips alone.</p>
-      <p>If my server were like that, the whole thing would be about <b>0.48 Wh</b> an answer with 1 user and about <b>0.09 Wh</b> with 16 users. <b>That is a guess, not a measurement.</b> My server is not one of Google's. The real number could be lower or higher.</p>
-
-      <h2>Compared with ChatGPT and Gemini</h2>
-      <p>I can't measure ChatGPT or Gemini. These are the companies' own numbers, put next to mine:</p>
-      <div class="bl-scroll">
-        <table class="bl-table">
-          <thead><tr><th></th><th>Energy per answer</th><th>What it counts</th></tr></thead>
-          <tbody>
-            <tr><td>My T4, 1 user</td><td>0.20 Wh</td><td>GPU only, measured</td></tr>
-            <tr><td>My T4, 16 users</td><td>0.04 Wh</td><td>GPU only, measured</td></tr>
-            <tr><td>Gemini, chips only</td><td>0.10 Wh</td><td>Google's figure, median prompt</td></tr>
-            <tr><td>Gemini, everything</td><td>0.24 Wh</td><td>Google's figure, median prompt</td></tr>
-            <tr><td>ChatGPT</td><td>0.34 Wh</td><td>Sam Altman's figure, average query</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>Please don't read this as "my GPU beats ChatGPT" or the other way round. It's not a fair race:</p>
-      <ul>
-        <li>Their models are far bigger than an 8B model, and their answers are likely better.</li>
-        <li>Google gave a median and OpenAI gave an average. Neither said how long the answers were. Mine were long, about 420 tokens on average.</li>
-        <li>OpenAI didn't say how they got 0.34 Wh, or what it counts.</li>
-        <li>Their data centers serve many people at once all day, which, as you saw, makes each answer cheaper.</li>
-      </ul>
-      <p>What the table does show is that all these numbers are in the same small range: a fraction of a watt-hour per answer.</p>
+      <p>So the real number for the whole machine is higher than what I measured. I didn't guess how much higher. Measuring more of the server is something I want to do in a later test.</p>
 
       <h2>So what is 0.2 Wh?</h2>
       <p>These are rough, everyday numbers, not measured by me:</p>
@@ -181,9 +157,10 @@ CPU energy   : not readable on this machine`;
         <li>The answers were not the same every time. Even with temperature 0 and a fixed seed, the answers changed a little between runs. You can see it in how many hit the cap. So each run wasn't exactly the same work.</li>
         <li>16 users is one setting. I didn't try 4, 8 or 32. The number would change with each.</li>
         <li>I did 3 runs of each, all on one day, on one server.</li>
-        <li>The whole-server number is a guess, using Google's ratio for their own fleet.</li>
-        <li>The company figures are theirs, not checked by me, and they measure different things.</li>
       </ul>
+
+      <h2>What's next</h2>
+      <p>This is a first test, on one older GPU with one small model. Next I want to run the same script on bigger, newer GPUs on KodeBox, with bigger models, and see how the energy per answer changes. Same questions, same script, so the numbers line up.</p>
 
       <h2>Try it yourself</h2>
       <p>The script and the 48 questions are in <a href={TOOL}>tools/gpu-energy</a>. It works on any NVIDIA GPU from Volta (2017) onwards with Ollama. If your GPU has no energy counter, <code>info</code> will tell you.</p>

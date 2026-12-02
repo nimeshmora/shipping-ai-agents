@@ -52,7 +52,7 @@ CPU energy   : not readable on this machine`;
     <article class="bl-main">
 
       <h2>The short answer</h2>
-      <p>On my GPU, one answer used about <b>0.2 Wh</b> when one person asked at a time. When 16 people asked at once, it was about <b>0.04 Wh</b> an answer, 5 times less.</p>
+      <p>On my GPU, one answer used about <b>0.2 Wh</b> when one person asked at a time. When 16 people asked at once, it was about <b>0.04 Wh</b> an answer, about 5 times less.</p>
       <p>That is the GPU only. I could not measure the rest of the server. Further down I explain what that leaves out, and what my guess for the whole server is.</p>
       <figure class="bl-shot"><img src={f('key.webp')} width="930" height="280" loading="eager" alt="Terminal: energy.py summary. Idle 25.03 W and 25.21 W with the model loaded, 9.24 W empty. Six runs of 48 answers: about 0.20 Wh an answer for 1 user and 0.037 to 0.041 Wh for 16 users, with the Wh/answer column marked in red" />
         <figcaption>The real summary from the server. The red box is energy per answer.</figcaption></figure>
@@ -64,7 +64,7 @@ CPU energy   : not readable on this machine`;
       <h2>How you measure a GPU's energy</h2>
       <p>Most people look at <code>nvidia-smi</code>, which shows the power draw in watts right now. You can read that many times a second and add it up. That works, but if you read too slowly you miss short spikes.</p>
       <p>Newer NVIDIA GPUs have something better: an <b>energy counter</b>. It is a number that only goes up, in millijoules, counting every bit of energy the GPU has used since the driver started. You read it before a job and after it. The difference is what the job used. No adding up, nothing missed.</p>
-      <p>You can't see this counter in <code>nvidia-smi</code>'s normal output. You read it through NVML, the library <code>nvidia-smi</code> itself uses. I wrote a small Python script, <a href={TOOL}>energy.py</a>, that does this. It needs nothing installed. It reads the counter, and as a second check it also reads the power draw 10 times a second.</p>
+      <p>You read it through NVML, the library <code>nvidia-smi</code> itself uses. I wrote a small Python script, <a href={TOOL}>energy.py</a>, that does this. It needs nothing installed. It reads the counter, and as a second check it also reads the power draw 10 times a second.</p>
       <p>A few words you'll see below:</p>
       <ul>
         <li>A watt (W) is how fast energy is used right now. An LED bulb uses about 10 W.</li>
@@ -85,9 +85,9 @@ CPU energy   : not readable on this machine`;
       <p>I wrote 48 everyday tech questions, the kind you'd really ask: "What does chmod 600 do to a file?", "How do I find which process is using port 8080?", "What is a Kubernetes pod?". They are all in <a href={`${TOOL}/questions.txt`}>questions.txt</a>. The answers were full, normal answers. In the first run the shortest was 192 tokens, the middle one was 441, and some hit the 512 cap.</p>
 
       <h3>16 people at once</h3>
-      <p>By default Ollama answers one question at a time. To let it answer 16 at once, I set <code>OLLAMA_NUM_PARALLEL=16</code> and restarted it:</p>
+      <p>Ollama can answer several questions at the same time if you allow it. To let it answer up to 16 at once, I set <code>OLLAMA_NUM_PARALLEL=16</code> and restarted it:</p>
       <div class="er-term"><pre><code><span class="ln">sudo mkdir -p /etc/systemd/system/ollama.service.d</span><span class="ln">printf '[Service]\nEnvironment=OLLAMA_NUM_PARALLEL=16\n' | sudo tee /etc/systemd/system/ollama.service.d/parallel.conf</span><span class="ln">sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart ollama</span></code></pre></div>
-      <p>With the model loaded, <code>ollama ps</code> showed 9.2 GB, 100% on the GPU. It's bigger than the 4.9 GB download because Ollama keeps room for 16 chats at once.</p>
+      <p>With the model loaded, <code>ollama ps</code> showed 9.2 GB, 100% on the GPU. It's bigger than the 4.9 GB download, mostly because Ollama keeps memory ready for 16 chats at once.</p>
       <figure class="bl-shot"><img src={f('03-ollama-16-at-once-and-the-model.webp')} width="1400" height="857" loading="lazy" alt="Terminal: adding OLLAMA_NUM_PARALLEL=16 to the Ollama service, restarting it, loading the model, and ollama ps showing 9.2 GB, 100% GPU, context 2048" /></figure>
       <p>I used the same setting for both tests, so the only thing that changed was how many people asked at the same time.</p>
 
@@ -112,27 +112,27 @@ CPU energy   : not readable on this machine`;
         <table class="bl-table bl-results">
           <thead><tr><th></th><th>1 user</th><th>16 users at once</th></tr></thead>
           <tbody>
-            <tr><td>GPU energy per answer</td><td><b>0.196 to 0.200 Wh</b></td><td><b>0.037 to 0.041 Wh</b></td></tr>
-            <tr><td>Per 1,000 tokens written</td><td>0.469 to 0.471 Wh</td><td>0.086 to 0.096 Wh</td></tr>
-            <tr><td>Above idle, per answer</td><td>0.125 to 0.128 Wh</td><td>0.023 to 0.025 Wh</td></tr>
-            <tr><td>Average GPU power</td><td>69 W</td><td>61 to 70 W</td></tr>
-            <tr><td>All 48 answers took</td><td>490 to 499 s</td><td>94 to 114 s</td></tr>
+            <tr><td>GPU energy per answer</td><td><b>0.1963 to 0.2000 Wh</b></td><td><b>0.0365 to 0.0409 Wh</b></td></tr>
+            <tr><td>Per 1,000 tokens written</td><td>0.4691 to 0.4707 Wh</td><td>0.0862 to 0.0956 Wh</td></tr>
+            <tr><td>Above idle, per answer</td><td>0.1253 to 0.1277 Wh</td><td>0.0229 to 0.0245 Wh</td></tr>
+            <tr><td>Average GPU power</td><td>69.2 to 69.3 W</td><td>60.7 to 69.7 W</td></tr>
+            <tr><td>All 48 answers took</td><td>489.9 to 499.0 s</td><td>93.9 to 113.9 s</td></tr>
             <tr><td>One answer took (median)</td><td>10.7 to 11.0 s</td><td>26.5 to 30.7 s</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small">Each cell shows the lowest and highest of 3 runs. "Above idle" takes away the 25 W the GPU uses anyway with the model loaded.</p>
-      <p>The three runs agree with each other. With 1 user, the energy per answer was 0.196, 0.200 and 0.200 Wh. The two ways of measuring also agree: the energy counter and the 10-a-second power readings were within 0.1% of each other with 1 user, and within 4% with 16 users.</p>
+      <p class="small">Each cell shows the lowest and highest of 3 runs. "Above idle" takes away the 25.03 W I measured before the runs, with the model loaded and nothing to do.</p>
+      <p>The three runs agree with each other. With 1 user, the energy per answer was 0.1963, 0.1997 and 0.2000 Wh. The two ways of measuring also agree: the energy counter and the 10-a-second power readings were within 0.2% of each other with 1 user, and within 4% with 16 users.</p>
 
       <h3>Why 16 at once is 5 times cheaper</h3>
       <p>Look at the power. With 1 user the GPU drew 69 W. With 16 users it drew about the same, 61 to 70 W. It was already near its 70 W limit either way.</p>
       <p>The difference is how much work it did with that power. With 1 user it wrote 48 answers in about 8 minutes. With 16 users it wrote the same 48 answers in under 2 minutes. Same power, less time, so less energy for each answer.</p>
       <p>This works because writing a token mostly means reading the whole model from the GPU's memory. When 16 people ask at once, the GPU reads the model once and uses it for all 16 answers.</p>
-      <p>There is a cost, though. Each person waited longer. The median answer took about 11 seconds alone, and 27 to 31 seconds with 16 people sharing the GPU. A busy GPU is cheaper for each answer, but slower for each person.</p>
+      <p>There is a cost, though. Each person waited longer. The median answer took about 11 seconds alone, and 26.5 to 30.7 seconds with 16 people sharing the GPU. A busy GPU is cheaper for each answer, but slower for each person.</p>
 
       <h3>A loaded model uses power even when nobody asks</h3>
       <p>This surprised me. With the model loaded and no questions, the GPU used <b>25 W</b>, before the run and after it. When I unloaded the model, the empty GPU dropped to <b>9.24 W</b>.</p>
-      <p>With the model loaded, the GPU stays in its highest power state (<code>P0</code>), ready to answer. Empty, it drops to a low one (<code>P8</code>). So keeping a model ready all day costs about 16 W more, even if nobody uses it. Over a day that's about 0.38 kWh, the same as about 1,900 answers with 1 user.</p>
+      <p>With the model loaded, <code>nvidia-smi</code> showed the GPU in its highest power state (<code>P0</code>), even with nothing to do. Empty, it showed a low one (<code>P8</code>). So keeping a model ready all day costs about 16 W more, even if nobody uses it. Over a day that's about 0.38 kWh, the same as about 1,900 answers with 1 user.</p>
       <p>That is why I show two numbers. "Per answer" counts all the GPU's energy during the run. "Above idle" counts only the extra the questions added on top of that 25 W.</p>
 
       <h2>What about the rest of the server?</h2>
@@ -168,13 +168,13 @@ CPU energy   : not readable on this machine`;
       <ul>
         <li>A 10 W LED bulb uses 0.2 Wh in 72 seconds. So one answer with 1 user is about a minute of a light bulb, and one answer with 16 users is about 14 seconds.</li>
         <li>Boiling 1 litre of water in a kettle takes about 100 Wh. That's about 500 answers with 1 user, or about 2,500 with 16 users, on this GPU.</li>
-        <li>A phone battery holds about 15 Wh. That's about 75 answers with 1 user, or about 380 with 16 users.</li>
+        <li>A phone battery holds about 15 Wh. That's about 75 answers with 1 user, or about 390 with 16 users.</li>
       </ul>
 
       <h2>What this test does not tell you</h2>
       <ul>
         <li>It's the GPU only. CPU, memory, disk, fans, power supply losses and data center cooling are not in my numbers. The cloud server doesn't show the CPU's meter.</li>
-        <li>The GPU's own meter isn't perfect. NVIDIA's docs say power readings can be off by up to about 5 W on many GPUs. My two methods agreed, but both come from the same GPU, so they'd share any error.</li>
+        <li>The GPU's own meter isn't perfect. NVIDIA's <code>nvidia-smi</code> docs say its power reading is accurate to within 5 W either way. My two methods agreed, but both come from the same GPU, so they'd share any error.</li>
         <li>It's one GPU and one model. The T4 is from 2018 and is limited to 70 W. Newer GPUs do much more work per watt. A bigger model would use more energy per answer, a smaller one less.</li>
         <li>The answers were long, and 9 to 15 of every 48 stopped at the 512-token cap. Short answers would use less. "Per 1,000 tokens" is the fairer number if your answers are a different length.</li>
         <li>My questions were one or two lines. Pasting in a long document makes the model read more first, which uses more energy.</li>

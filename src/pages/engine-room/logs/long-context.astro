@@ -4,9 +4,10 @@
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
-import { KODEBOX, REPO } from '../../../lib/site';
+import { REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import RunItBox from '../../../components/RunItBox.astro';
 import SplitViz from '../../../components/viz/SplitViz.astro';
 
 const log = benchLogs.find((l) => l.slug === 'long-context')!;
@@ -186,7 +187,9 @@ for i, p in enumerate(prompts, 1):
       <div class="er-term"><pre><code><span class="ln">sudo mkdir -p /etc/systemd/system/ollama.service.d</span><span class="ln">printf '[Service]\nEnvironment=OLLAMA_KV_CACHE_TYPE=q8_0\n' | sudo tee /etc/systemd/system/ollama.service.d/kv-cache.conf</span><span class="ln">sudo systemctl daemon-reload && sudo systemctl restart ollama</span></code></pre></div>
       <p>Ran it on a different GPU? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #2] My numbers')}`}>Send me your numbers</a>. I'd like to see them.</p>
 
-      <p class="bl-note">I ran this on a <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-2">KodeBox</a>. By the KodeBox log the server ran from 22:01 to 22:45, about 44 minutes including 7 minutes to shut down, and used 18 credits.</p>
+      <RunItBox number={2} servers={[
+        { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 15 GiB RAM and Ollama already installed', minutes: 44, stop: 7, credits: 18 },
+      ]} />
       <BenchLogSeries slug="long-context" part="nav" />
     </article>
 

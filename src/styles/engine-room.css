@@ -168,6 +168,14 @@
   & .bl-table td:first-child{font-size:inherit;font-weight:600}
   & .bl-results tr.bad td{color:var(--er-warn)}
   & .bl-note{margin-top:40px;padding:14px 18px;border:1px solid var(--x-line);border-radius:10px;background:var(--x-card);font-size:.92rem;color:var(--x-muted)}
+  & .bl-runit{margin-top:40px;padding:20px 22px;border:1px solid var(--x-line2);border-left:4px solid var(--x-accent);border-radius:12px;background:var(--x-card)}
+  & .bl-runit-tag{margin:0 0 6px;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--x-accent)}
+  & .bl-runit-lead{margin:0 0 8px}
+  & .bl-runit-list{margin:0 0 10px;padding-left:20px}
+  & .bl-runit-list li{margin:6px 0}
+  & .bl-runit-cost{display:block;color:var(--x-muted)}
+  & .bl-runit-cost b{color:var(--x-text)}
+  & .bl-runit-foot{margin:0 0 14px;font-size:.85rem;color:var(--x-muted)}
   & .bl-side{min-width:0}
   & .bl-card{padding:20px;border:1px solid var(--x-line);border-radius:12px;background:var(--x-card)}
   & .bl-card-tag{margin:0 0 14px;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--x-muted)}

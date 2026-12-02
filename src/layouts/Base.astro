@@ -36,6 +36,7 @@ chapters.forEach((c) => { if (!parts.includes(c.data.part)) parts.push(c.data.pa
 // The menu in the top bar. "on" marks the page you are on.
 const path = Astro.url.pathname.replace(/\/+$/, '');
 const navLinks = [
+  { label: 'Learning Path', href: url('learning-path/'), on: path.endsWith('/learning-path') },
   { label: 'Notebooks', href: url('notebooks/'), on: path.endsWith('/notebooks') },
   { label: 'AI Infra Lab', href: url('engine-room/'), on: path.endsWith('/engine-room'), tag: true },
   { label: 'Contribute', href: url() + '#join-in', on: false },

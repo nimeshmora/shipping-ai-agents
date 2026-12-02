@@ -8,6 +8,7 @@ import { url } from '../../../lib/url';
 import { KODEBOX, REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import RunItBox from '../../../components/RunItBox.astro';
 
 const log = benchLogs.find((l) => l.slug === 'energy-per-answer')!;
 const f = (name: string) => url(`bench-logs/05/${name}`);
@@ -189,7 +190,9 @@ CPU energy   : not readable on this machine`;
       <div class="er-term"><pre><code><span class="ln">git clone https://github.com/nimeshmora/shipping-ai-agents.git</span><span class="ln">cd shipping-ai-agents/tools/gpu-energy</span><span class="ln">python3 energy.py info</span><span class="ln">python3 energy.py idle 300</span><span class="ln">python3 energy.py run 1</span></code></pre></div>
       <p>If you run it on another GPU, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #5] My GPU energy numbers')}`}>Send them here</a>.</p>
 
-      <p class="bl-note">I ran this on a <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-5">KodeBox</a> GPU server. By the KodeBox log it ran for 58 minutes, including 7 minutes to stop, and used 21 credits.</p>
+      <RunItBox number={5} servers={[
+        { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 15 GiB RAM and Ollama already installed', minutes: 58, stop: 7, credits: 21 },
+      ]} />
       <BenchLogSeries slug="energy-per-answer" part="nav" />
     </article>
 

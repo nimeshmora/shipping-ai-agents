@@ -4,9 +4,10 @@
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
-import { KODEBOX, REPO } from '../../../lib/site';
+import { REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import RunItBox from '../../../components/RunItBox.astro';
 import ShareViz from '../../../components/viz/ShareViz.astro';
 
 const log = benchLogs.find((l) => l.slug === 'k8s-gpu-sharing')!;
@@ -175,7 +176,9 @@ resources:
       <div class="er-term"><pre><code><span class="ln">./gpu-pods.sh default 2</span><span class="ln">./gpu-pods.sh share 1 0.18   # then 2, 3, 4, waiting for each</span><span class="ln">python3 bench3.py 16 share</span><span class="ln">kubectl delete deployment share</span><span class="ln">./gpu-pods.sh solo 1 0.72</span><span class="ln">python3 bench3.py 16 solo</span></code></pre></div>
       <p>Ran it on a different GPU? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #3] My numbers')}`}>Send me your numbers</a>. I'd like to see them.</p>
 
-      <p class="bl-note">I ran this on a <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-3">KodeBox</a>. By the KodeBox log the server ran from 19:12 to 20:17, about 65 minutes including 6 minutes to shut down, and used 27 credits.</p>
+      <RunItBox number={3} servers={[
+        { template: 'Kubernetes on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, a one-node k3s cluster, the vLLM image and Qwen3-0.6B already on disk', minutes: 65, stop: 6, credits: 27 },
+      ]} />
       <BenchLogSeries slug="k8s-gpu-sharing" part="nav" />
     </article>
 

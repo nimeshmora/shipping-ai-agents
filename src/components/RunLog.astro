@@ -5,14 +5,6 @@ import { url } from '../lib/url';
 import { runs } from '../lib/latest';
 import { GOATCOUNTER } from '../lib/site';
 const [top, ...rest] = runs;
-// The AI infrastructure stack, from the hardware up. Each layer links to where the site covers it.
-const stack = [
-  { name: 'GPU', what: 'Bench Logs', href: 'engine-room/' },
-  { name: 'Linux', what: 'Learn Linux', href: 'notebooks/learn-linux-the-linux-way/' },
-  { name: 'Kubernetes', what: 'From the beginning', href: 'notebooks/kubernetes-from-the-beginning/' },
-  { name: 'Models', what: 'Running your own', href: 'notebooks/running-your-own-models/' },
-  { name: 'Agents', what: 'Shipping AI agents', href: 'notebooks/shipping-ai-agents/' },
-];
 const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
 ---
@@ -27,14 +19,7 @@ const day = (d: string, long = false) =>
     </div>
   </div>
 
-  <nav class="rl-stack" aria-label="The AI infrastructure stack, from the hardware up">
-    {stack.map((s, i) => (
-      <>
-        {i > 0 && <span class="rl-arrow" aria-hidden="true">&rarr;</span>}
-        <a href={url(s.href)}><b>{s.name}</b><span>{s.what}</span></a>
-      </>
-    ))}
-  </nav>
+  <p class="rl-path"><a class="btn primary" href={url('learning-path/')}>New here? Follow the AI Infrastructure Learning Path <span aria-hidden="true">&rarr;</span></a></p>
 
   {top && (
     <article class="rl-top">

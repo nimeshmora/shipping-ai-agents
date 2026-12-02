@@ -450,7 +450,7 @@
   :root body #theme{margin-left:auto}
   :root body .site-nav{order:3;width:100%;margin:0 -6px;overflow-x:auto;scrollbar-width:none}
   :root body .site-nav::-webkit-scrollbar{display:none}
-  :root body .site-nav a{padding:6px 10px;font-size:.84rem}
+  :root body .site-nav a{padding:6px 5px;font-size:.8rem}
 }
 :root body.hub-page{
   & .hero.has-scene{max-width:none}
@@ -590,13 +590,8 @@
   & .rl-name span{font-weight:500;color:var(--x-muted)}
   & .rl-what{margin:6px 0 0;font-size:clamp(1rem,1.3vw,1.15rem);color:var(--x-muted);line-height:1.45;max-width:760px}
   & .rl-brand{margin:6px 0 0;font-size:clamp(1.05rem,1.5vw,1.3rem);font-weight:700;color:var(--x-accent);letter-spacing:-.01em}
-  & .rl-stack{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:20px}
-  & .rl-stack a{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid var(--x-line2);border-radius:10px;background:var(--x-card);color:var(--x-text);text-decoration:none;line-height:1.2}
-  & .rl-stack a:hover{border-color:var(--x-accent)}
-  & .rl-stack b{font-size:.95rem;font-weight:700}
-  & .rl-stack a span{font-size:.75rem;color:var(--x-muted)}
-  & .rl-arrow{color:var(--x-muted)}
-  @media (max-width:600px){& .rl-arrow{display:none}}
+  & .rl-path{margin:20px 0 0}
+  & .rl-path .btn{display:inline-flex;align-items:center;gap:6px;white-space:normal;text-align:left;line-height:1.35}
   & .rl-visits{margin:6px 0 0;font-size:.85rem;color:var(--x-muted)}
   & .rl-visits b{color:var(--x-text)}
   & .rl-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,3.5vw,56px);align-items:center;margin-top:36px}
@@ -666,3 +661,35 @@
   :root body.hub-page .nbp-go{grid-column:1 / -1;justify-self:start}
   :root body.hub-page .nbp-text h2{font-size:1.15rem}
 }
+
+/* AI Infrastructure Learning Path (src/pages/learning-path.astro): numbered steps down a line */
+:root body.hub-page{
+  & .lp{list-style:none;margin:0;padding:8px 0 0}
+  & .lp-step{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:20px;padding:0 0 40px}
+  & .lp-step:not(:last-child)::before{content:"";position:absolute;left:21px;top:44px;bottom:0;width:2px;background:var(--x-line2)}
+  & .lp-n{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--x-accent);color:var(--x-on-accent,#fff);font-weight:800;font-size:1.1rem}
+  & .lp-body h2{margin:6px 0 0;font-size:1.45rem;font-weight:800;letter-spacing:-.015em;line-height:1.25}
+  & .lp-why{margin:8px 0 0;color:var(--x-muted);line-height:1.55;max-width:760px}
+  & .lp-read{margin-top:16px;padding:16px 18px;border:1px solid var(--x-line2);border-radius:12px;background:var(--x-card)}
+  & .lp-nb{margin:0 0 10px;font-weight:700}
+  & .lp-nb a{color:var(--x-text)}
+  & .lp-ch{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 20px}
+  & .lp-ch a{display:flex;gap:10px;padding:4px 0;color:var(--x-text);text-decoration:none;line-height:1.35}
+  & .lp-ch a:hover{color:var(--x-accent)}
+  & .lp-ch span{flex:none;width:22px;color:var(--x-muted);font-variant-numeric:tabular-nums;text-align:right}
+  & .lp-note{margin:10px 0 0;font-size:.85rem;color:var(--x-muted)}
+  & .lp-try{margin-top:12px;padding:14px 18px;border-radius:12px;background:var(--x-soft)}
+  & .lp-try-h{margin:0 0 6px;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--x-muted)}
+  & .lp-try ul{margin:0;padding-left:18px}
+  & .lp-try li{margin:4px 0}
+  & .lp-after{margin:14px 0 0;font-size:.95rem}
+}
+@media (max-width:600px){
+  :root body.hub-page .lp-step{grid-template-columns:32px minmax(0,1fr);gap:12px}
+  :root body.hub-page .lp-n{width:32px;height:32px;font-size:.95rem}
+  :root body.hub-page .lp-step:not(:last-child)::before{left:15px;top:32px}
+  :root body.hub-page .lp-body h2{margin-top:2px;font-size:1.2rem}
+}
+
+/* Very narrow phones: "Contribute" only jumps down the front page, so it gives up its place in the menu. */
+@media (max-width:380px){:root body .site-nav a[href$="#join-in"]{display:none}}

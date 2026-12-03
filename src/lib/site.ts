@@ -22,6 +22,10 @@ export const KODEBOX_POPUP_UNTIL = '2026-12-23';
 // Set it to '' to turn the bar off.
 export const SALE_UNTIL = '2026-12-06';
 export const SALE_LINK = 'https://tidd.ly/4jBymsa';
+// The sale line at the bottom of the "Learn it properly" courses box (src/components/CoursesBox.astro).
+// It uses SALE_UNTIL above too, so it disappears with the bar. The courses in the box stay.
+export const SALE_BOX_LINK = 'https://tidd.ly/4A1ulCj';
+export const SALE_BOX_TEXT = "KodeKloud's Cyber Monday sale is on: up to 55% off.";
 
 // How many notebooks the front page shows, newest first. All of them are on the Illustrated Notebooks page (/notebooks/),
 // which the front page links to with "All N notebooks".

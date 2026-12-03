@@ -8,6 +8,7 @@ import { REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
 import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
 import SplitViz from '../../../components/viz/SplitViz.astro';
 
 const log = benchLogs.find((l) => l.slug === 'long-context')!;
@@ -190,6 +191,7 @@ for i, p in enumerate(prompts, 1):
       <RunItBox number={2} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 15 GiB RAM and Ollama already installed', minutes: 44, stop: 7, credits: 18 },
       ]} />
+      <CoursesBox slug="long-context" />
       <BenchLogSeries slug="long-context" part="nav" />
     </article>
 

@@ -10,20 +10,13 @@ import { KODEBOX, REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
 import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
 
 const log = benchLogs.find((l) => l.slug === 'same-question-seven-languages')!;
 const f = (name: string) => url(`bench-logs/06/${name}`);
 const TOOL = `${REPO}/tree/main/tools/lang-tokens`;
 const ENERGY = url('engine-room/logs/energy-per-answer/');
 
-// The courses and the sale at the end of the page, with my tracking links.
-const COURSES = [
-  { title: 'AI Foundations for Technical Professionals', href: 'https://tidd.ly/3VdadyW', slug: 'ai-foundations-for-technical-professionals', why: 'What models, tokens and context windows really are, and how to pick a model. Basically Part 1 of this post, done properly.' },
-  { title: 'AI Infrastructure: LLM-D, vLLM and GPUs', href: 'https://tidd.ly/4tCDnnK', slug: 'ai-infrastructure-llm-d-vllm-and-gpus', why: 'Running models on your own GPUs, like I did here with Ollama, but with the tools people use in production.' },
-  { title: 'LLM-d: A Deep Dive', href: 'https://tidd.ly/4joDsGR', slug: 'llm-d-a-deep-dive', why: 'Serving lots of users at once on Kubernetes. That\'s where a few looping answers start eating real GPU time.' },
-  { title: 'Introduction to OpenAI', href: 'https://tidd.ly/4lkHBOI', slug: 'introduction-to-openai', why: 'Calling a hosted model from your own code. Handy once you\'re counting tokens on a bill instead of watts on a GPU.' },
-];
-const SALE = { text: 'KodeKloud\'s Cyber Monday sale is on right now: 55% off.', href: 'https://tidd.ly/4A1ulCj' };
 
 const tokens = `48 questions in each language
 
@@ -329,16 +322,7 @@ ar,144,11,45587,22528,0.494,76`;
       ]} />
       <p class="small">The CPU server's log shows 1 credit for the day, and that also covers a 4-minute practice session earlier the same afternoon. My practice run on a second GPU server used another 40 credits, which isn't counted above.</p>
 
-      <section class="bl-learn" aria-labelledby="learn-more">
-        <h2 id="learn-more">Want to learn this stuff properly?</h2>
-        <p>This post touched on tokenizers, picking a model, GPU serving and batching. If you want to go deeper on any of that, these are the KodeKloud courses I'd start with:</p>
-        <ul class="bl-learn-list">
-          {COURSES.map((c) => (
-            <li><a href={c.href} target="_blank" rel="sponsored noopener" data-course={c.slug}><b>{c.title}</b></a><span>{c.why}</span></li>
-          ))}
-        </ul>
-        <p class="bl-learn-sale"><a href={SALE.href} target="_blank" rel="sponsored noopener" data-course="cyber-monday">{SALE.text}</a> Good time to grab one.</p>
-      </section>
+      <CoursesBox slug="same-question-seven-languages" />
       <BenchLogSeries slug="same-question-seven-languages" part="nav" />
     </article>
 

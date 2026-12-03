@@ -8,6 +8,7 @@ import { REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
 import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
 import WhyViz from '../../../components/viz/WhyViz.astro';
 
 const log = benchLogs.find((l) => l.slug === 'kubectl-why')!;
@@ -236,6 +237,7 @@ video-encoder    0/1     Pending                      0             64s`;
         { template: 'Docker', spec: '2 vCPUs, 8 GB RAM, no GPU', minutes: 44, credits: 6 },
         { template: 'Kubernetes on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM and a one-node k3s cluster', minutes: 24, stop: 7, credits: 10 },
       ]} />
+      <CoursesBox slug="kubectl-why" />
       <BenchLogSeries slug="kubectl-why" part="nav" />
     </article>
 

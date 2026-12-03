@@ -20,7 +20,7 @@ export const runs: Run[] = [
   {
     date: '2026-12-03',
     series: 'GPU test',
-    title: 'Does the same AI answer cost more in Sinhala than in English?',
+    title: 'Does the same AI answer cost the same in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic?',
     href: 'engine-room/logs/same-question-seven-languages/',
     result: 'Sinhala 4x English, mostly loops',
     line: 'The same 48 questions in 7 languages: tokens counted with 7 tokenizers, then answered by Llama 3.1 8B on a T4 with the GPU energy meter running.',

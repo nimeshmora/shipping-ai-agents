@@ -20,10 +20,10 @@ export const benchLogs: BenchLog[] = [
   {
     number: 6,
     slug: 'same-question-seven-languages',
-    title: 'Does the same AI answer cost more in Sinhala than in English?',
+    title: 'Does the same AI answer cost the same in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic?',
     date: '3 Dec 2026',
     finding: 'I asked Llama 3.1 8B the same 48 questions in 7 languages on a T4. Sinhala questions took 7.5 times the tokens of English, and a Sinhala answer used 4 times the GPU energy. But 103 of 144 Sinhala answers were stuck repeating themselves until the 2,048-token limit.',
-    answer: 'Yes, 4 times: 0.171 Wh against 0.043 Wh of GPU energy an answer. Most of the extra was the model stuck in a loop, not longer answers.',
+    answer: 'No. A Sinhala answer used 4 times the GPU energy of English (0.171 against 0.043 Wh), Tamil 3.6 times, Chinese the least. Most of the extra was the model stuck in a loop.',
     key: { src: 'bench-logs/06/key.webp', alt: 'Terminal: gpu_summary.py with the Sinhala row marked: 1595 tokens an answer, 0.1712 Wh, 4.0x English, 103 of 144 answers capped' },
     kit: ['NVIDIA Tesla T4', 'Llama 3.1 8B (4-bit)', 'Ollama', '7 tokenizers'],
     stats: [

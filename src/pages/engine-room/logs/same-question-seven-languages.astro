@@ -77,7 +77,7 @@ ar,144,11,45587,22528,0.494,76`;
     <article class="bl-main">
 
       <h2>The short answer</h2>
-      <p>Yes. On my GPU, a Sinhala answer took <b>4 times</b> the energy of an English one: 0.1712 Wh vs 0.0429 Wh. Tamil was 3.6 times. Hindi and Arabic were about 2 times. Spanish and Chinese were about the same as English, or cheaper.</p>
+      <p>No. On my GPU, a Sinhala answer took <b>4 times</b> the energy of an English one: 0.1712 Wh vs 0.0429 Wh. Tamil was 3.6 times. Hindi and Arabic were about 2 times. Spanish and Chinese were about the same as English, or cheaper.</p>
       <p>But the reason wasn't what I expected. I thought Sinhala just needs more tokens. It does, a lot more. But when I opened the answers, <b>103 of the 144 Sinhala answers never finished</b>. The model got stuck saying the same few words again and again, until it hit the limit. 91% of all the Sinhala tokens it wrote were in those stuck answers.</p>
       <figure class="bl-shot"><img src={f('summary.webp')} width="1480" height="280" loading="eager" alt="Terminal: gpu_summary.py for the recorded run. Median of 3 runs: English 439 tokens an answer and 0.0429 Wh, Sinhala 1595 and 0.1712 Wh (4.0x, 103 of 144 capped), Tamil 1417 and 0.1531 Wh (3.6x, 80 capped), Hindi 0.0947 Wh, Spanish 0.0392, Chinese 0.0259, Arabic 0.0844" />
         <figcaption>The real summary from the GPU server. "capped" means the answer hit the 2,048-token limit.</figcaption></figure>

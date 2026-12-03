@@ -57,10 +57,14 @@ const steps: Step[] = [
 
 // The job, part by part: what an AI infrastructure engineer does, the Bench Logs that show each part on a real GPU,
 // and what isn't on the site yet. When a new Bench Log covers a part, add its number to `logs` and take it out of `notYet`.
-type Part = { title: string; what: string; tasks: string[]; logs: number[]; notYet: string[]; step: number };
+// `stat` is one headline number from the first Bench Log in `logs`, copied from that log's page. `hue` colours the part.
+type Part = { title: string; short: string; hue: string; what: string; tasks: string[]; logs: number[]; notYet: string[]; step: number; stat: { big: string; line: string } };
 const parts: Part[] = [
   {
     title: 'Serving the model',
+    short: 'Serve',
+    hue: '#3b6ef5',
+    stat: { big: '5x', line: 'less GPU energy per answer when 16 people ask at once instead of one (0.2 Wh against 0.04 Wh)' },
     what: 'Someone trained a model. Now it has to answer real people, all day, behind an API: picking the serving tool, setting the context length and answer limits, and putting many users on one GPU at once.',
     tasks: ['Run a model behind an API with vLLM, Ollama, TGI or Triton', 'Batch many users onto one GPU', 'Set the context length and the longest answer allowed'],
     logs: [5, 6],
@@ -69,6 +73,9 @@ const parts: Part[] = [
   },
   {
     title: 'Fitting models onto GPUs',
+    short: 'Fit',
+    hue: '#0e9f8e',
+    stat: { big: '41 vs 8.6', line: 'tokens a second for Llama 3.1 8B at 4-bit against 16-bit on a 16 GB GPU, where 16-bit didn\'t fit' },
     what: 'GPUs are expensive and their memory runs out fast. Before anything runs, someone has to work out whether a model fits, at what precision, and how much room is left for the conversation itself.',
     tasks: ['Work out the memory a model needs at 16, 8 and 4 bits', 'Size the KV cache, the memory the conversation itself takes', 'Decide which GPU, and how many, a model needs'],
     logs: [1, 2],
@@ -77,6 +84,9 @@ const parts: Part[] = [
   },
   {
     title: 'Running it on Kubernetes',
+    short: 'Run',
+    hue: '#7c4dff',
+    stat: { big: '1.7x', line: 'faster for 16 people with one big pod on the GPU than four small pods sharing it (481.5 against 281.7 tokens a second)' },
     what: 'In most companies the model runs on Kubernetes, next to everything else. Same skills as any platform job, plus GPUs: getting them into the cluster, sharing them, scaling the model, and fixing pods that won\'t start.',
     tasks: ['Give pods access to GPUs, and share one GPU between pods', 'Roll out a new model version without dropping users', 'Debug pods that are stuck, crashing or out of memory'],
     logs: [3, 4],
@@ -85,6 +95,9 @@ const parts: Part[] = [
   },
   {
     title: 'Cost and efficiency',
+    short: 'Cost',
+    hue: '#e8701c',
+    stat: { big: '4x', line: 'the GPU time for the same answers in Sinhala as in English, mostly answers stuck in a loop' },
     what: 'A GPU costs money every hour it runs, busy or not. A big part of the job is knowing what one answer costs and finding where the money goes. Often it goes somewhere nobody expected.',
     tasks: ['Measure cost per answer, tokens per second and GPU time', 'Choose quantization, batching and smaller models to save money', 'Find waste, like answers that loop until they hit the limit'],
     logs: [5, 6, 1],
@@ -93,6 +106,9 @@ const parts: Part[] = [
   },
   {
     title: 'Keeping it running',
+    short: 'Watch',
+    hue: '#d6336c',
+    stat: { big: '2 of 1,008', line: 'requests failed with a server error mid-run. The script asked again and both got answered' },
     what: 'Once real people depend on it, someone has to know when it\'s slow or broken, ideally before the users do: the right numbers on a dashboard, alerts, and being on call.',
     tasks: ['Watch latency, queue length, GPU memory and errors', 'Handle failures like the server replying with an error mid-answer', 'Plan for busy hours so the GPUs aren\'t full when it matters'],
     logs: [6],
@@ -125,33 +141,72 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
   </div>
 
   <section class="aie" id="the-job">
-    <h2 class="aie-h">What does an AI infrastructure engineer do?</h2>
-    <p class="aie-lead">They run the machines and systems that AI models answer from. They don't train the models, and they don't build the chatbot on top. They make sure the model answers fast, stays up, and doesn't cost more than it should. I've spent about 15 years running servers and platforms, and this is that same job with GPUs and models added. The GPUs change a lot: they're expensive, their memory runs out, and one badly set limit can quietly double a bill.</p>
-    <div class="aie-grid">
-      {job.map((p) => (
-        <article class="aie-part">
-          <h3>{p.title}</h3>
-          <p class="aie-what">{p.what}</p>
-          <p class="aie-sub">What you'd actually do</p>
-          <ul class="aie-tasks">{p.tasks.map((t) => <li>{t}</li>)}</ul>
-          <p class="aie-sub">See it on a real GPU</p>
-          <ul class="aie-logs">
-            {p.bench.map((l) => <li><a href={url(`engine-room/logs/${l.slug}/`)}>Bench Log #{l.number}: {l.title}</a><span>{l.answer}</span></li>)}
-          </ul>
-          <p class="aie-next"><b>Not on the site yet:</b> {p.notYet.join('. ')}. <a href={`#step-${p.step}`}>Learn the basics: step {p.step}</a></p>
+    <div class="aie-intro">
+      <div>
+        <p class="aie-kicker">The job</p>
+        <h2 class="aie-h">What does an AI infrastructure engineer do?</h2>
+        <p class="aie-lead">They run the machines and systems that AI models answer from. They don't train the models, and they don't build the chatbot on top. They make sure the model answers fast, stays up, and doesn't cost more than it should.</p>
+        <p class="aie-lead">I've spent about 15 years running servers and platforms, and this is that same job with GPUs and models added. The GPUs change a lot: they're expensive, their memory runs out, and one badly set limit can quietly double a bill. Each part below comes with a test where I measured it on a real GPU.</p>
+      </div>
+      <nav class="aie-stack" aria-label="The parts of the job, from the GPU up">
+        <p class="aie-stack-cap">The job, from the GPU up</p>
+        {[...job].map((p, i) => ({ p, i })).sort((x, y) => [4, 3, 0, 2, 1].indexOf(x.i) - [4, 3, 0, 2, 1].indexOf(y.i)).map(({ p, i }) => (
+          <a class="aie-layer" href={`#part-${i + 1}`} style={`--h:${p.hue}`}>
+            <span class="aie-layer-n">{String(i + 1).padStart(2, '0')}</span>
+            <span class="aie-layer-t">{p.title}</span>
+            <span class="aie-layer-s">{p.stat.big}</span>
+          </a>
+        ))}
+        <div class="aie-gpu"><span>GPU</span><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </nav>
+    </div>
+
+    <div class="aie-parts">
+      {job.map((p, i) => (
+        <article class="aie-row" id={`part-${i + 1}`} style={`--h:${p.hue}`}>
+          <header class="aie-row-head">
+            <span class="aie-num">{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h3>{p.title}</h3>
+              <p class="aie-what">{p.what}</p>
+            </div>
+          </header>
+          <div class="aie-row-body">
+            <div class="aie-do">
+              <p class="aie-sub">What you'd actually do</p>
+              <ul class="aie-check">{p.tasks.map((t) => <li>{t}</li>)}</ul>
+            </div>
+            <div class="aie-proof">
+              <p class="aie-sub">Measured on a real GPU</p>
+              <p class="aie-big">{p.stat.big}</p>
+              <p class="aie-big-line">{p.stat.line}</p>
+              <ul class="aie-logs">
+                {p.bench.map((l) => <li><a href={url(`engine-room/logs/${l.slug}/`)}><b>Bench Log #{l.number}</b> {l.title}</a></li>)}
+              </ul>
+            </div>
+          </div>
+          <footer class="aie-row-foot">
+            <span class="aie-sub">Next on the bench</span>
+            {p.notYet.map((n) => <span class="aie-chip">{n}</span>)}
+            <a class="aie-learn" href={`#step-${p.step}`}>Learn the basics: step {p.step} &darr;</a>
+          </footer>
         </article>
       ))}
     </div>
 
-    <h3 class="aie-h3">How it's different from the jobs next to it</h3>
-    <ul class="aie-list">
-      <li><b>ML engineer or data scientist:</b> trains and tests the models. An AI infra engineer runs what they make.</li>
-      <li><b>MLOps engineer:</b> builds the pipelines for training, data and model versions. Lots of overlap, but MLOps leans toward training, and AI infra leans toward serving.</li>
-      <li><b>AI application engineer:</b> builds the chatbot, the agent or the search on top. They call the model. You keep it running.</li>
-      <li><b>Platform, DevOps or SRE engineer:</b> the closest one. Same Linux, containers, Kubernetes and on-call, plus GPUs and models. That's why people from those jobs move into AI infra so well.</li>
-    </ul>
+    <h3 class="aie-h3">Where it sits next to the other AI jobs</h3>
+    <div class="aie-flow">
+      <div class="aie-node"><span class="aie-node-k">Trains the model</span><b>ML engineer, data scientist</b><span>Builds and tests the model itself.</span></div>
+      <span class="aie-arrow" aria-hidden="true">&rarr;</span>
+      <div class="aie-node aie-me"><span class="aie-node-k">Runs the model</span><b>AI infrastructure engineer</b><span>Serves it on GPUs, keeps it fast, up and cheap. This path.</span></div>
+      <span class="aie-arrow" aria-hidden="true">&rarr;</span>
+      <div class="aie-node"><span class="aie-node-k">Builds on the model</span><b>AI application engineer</b><span>The chatbot, the agent or the search. They call the model, you keep it running.</span></div>
+      <div class="aie-span aie-mlops"><b>MLOps</b> pipelines for training, data and model versions. Overlaps with you, but leans toward training.</div>
+      <div class="aie-span aie-base"><b>Platform, DevOps, SRE</b> the ground it all runs on: Linux, containers, Kubernetes, on-call. The closest job to this one, and the easiest way in.</div>
+    </div>
 
-    <h2 class="aie-h" id="steps">Learn it, step by step</h2>
+    <p class="aie-kicker aie-kicker2" id="steps">The path</p>
+    <h2 class="aie-h">Learn it, step by step</h2>
     <p class="aie-lead">Linux, then containers and Kubernetes, then how a model runs on a GPU, then serving it, then production. Every chapter is free.</p>
   </section>
 
@@ -189,20 +244,77 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
 
 <style>
   .aie{padding:0 0 8px}
-  .aie > .aie-h:first-child{margin-top:28px}
   .aie-jump{font-weight:600}
-  .aie-h{margin:44px 0 10px;font-size:1.7rem;font-weight:800;letter-spacing:-.02em;scroll-margin-top:80px}
-  .aie-h3{margin:36px 0 8px;font-size:1.3rem;font-weight:800}
-  .aie-lead{margin:0 0 22px;font-size:1.05rem;line-height:1.6;max-width:820px;color:var(--x-muted)}
-  .aie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
-  .aie-part{padding:18px 20px;border:1px solid var(--x-line2);border-radius:12px;background:var(--x-card)}
-  .aie-part h3{margin:0;font-size:1.2rem;font-weight:800}
-  .aie-what{margin:6px 0 0;line-height:1.5;color:var(--x-muted);font-size:.95rem}
-  .aie-sub{margin:14px 0 4px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--x-muted)}
-  .aie-tasks,.aie-logs{margin:0;padding-left:18px;line-height:1.45;font-size:.95rem}
-  .aie-tasks li,.aie-logs li{margin:4px 0}
-  .aie-logs span{display:block;font-size:.85rem;color:var(--x-muted);margin-top:2px}
-  .aie-next{margin:14px 0 0;font-size:.88rem;line-height:1.45}
-  .aie-list{line-height:1.6;padding-left:20px;max-width:820px}
-  .aie-list li{margin:6px 0}
+  .aie-kicker{margin:44px 0 0;font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--x-accent)}
+  .aie-kicker2{margin-top:64px;scroll-margin-top:80px}
+  .aie-h{margin:6px 0 12px;font-size:clamp(1.6rem,2.6vw,2.1rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .aie-h3{margin:56px 0 16px;font-size:1.35rem;font-weight:800;letter-spacing:-.01em}
+  .aie-lead{margin:0 0 14px;font-size:1.05rem;line-height:1.6;max-width:760px;color:var(--x-muted)}
+
+  .aie-intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:48px;align-items:center}
+  .aie-stack{display:grid;gap:8px;padding:22px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);box-shadow:0 18px 40px -28px rgba(15,30,60,.35)}
+  .aie-stack-cap{margin:0 0 4px;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--x-muted)}
+  .aie-layer{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;text-decoration:none;color:var(--x-text);
+    background:color-mix(in srgb,var(--h) 12%,var(--x-card));border:1px solid color-mix(in srgb,var(--h) 35%,transparent);border-left:5px solid var(--h);transition:transform .15s ease,box-shadow .15s ease}
+  .aie-layer:hover{transform:translateX(6px);box-shadow:0 6px 16px -10px var(--h)}
+  .aie-layer-n{font-size:.8rem;font-weight:800;color:var(--h);font-variant-numeric:tabular-nums}
+  .aie a.aie-layer,.aie a.aie-layer:hover{color:var(--x-text);text-decoration:none}
+  .aie-layer-t{font-weight:700}
+  .aie-layer-s{font-size:.85rem;font-weight:800;color:var(--h);white-space:nowrap}
+  .aie-gpu{display:flex;align-items:center;gap:6px;margin-top:4px;padding:12px 14px;border-radius:10px;background:#15181c;border:1px solid #2f3843;color:#e9ecef;font-weight:800;letter-spacing:.12em;font-size:.8rem}
+  .aie-gpu span{margin-right:auto}
+  .aie-gpu i{width:16px;height:16px;border-radius:3px;background:linear-gradient(135deg,#76b900,#3d6b00);opacity:.9}
+
+  .aie-parts{display:grid;gap:22px;margin-top:48px}
+  .aie-row{scroll-margin-top:80px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);overflow:hidden;position:relative}
+  .aie-row::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--h)}
+  .aie-row-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start;padding:24px 28px 0 34px}
+  .aie-num{font-size:2.6rem;line-height:1;font-weight:900;letter-spacing:-.04em;color:color-mix(in srgb,var(--h) 70%,var(--x-card))}
+  .aie-row h3{margin:2px 0 0;font-size:1.4rem;font-weight:800;letter-spacing:-.015em}
+  .aie-what{margin:6px 0 0;line-height:1.55;color:var(--x-muted);max-width:780px}
+  .aie-row-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:20px 28px 22px 34px}
+  .aie-sub{margin:0 0 8px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--x-muted)}
+  .aie-check{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+  .aie-check li{position:relative;padding-left:30px;line-height:1.45}
+  .aie-check li::before{content:"\2713";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:900;color:#fff;background:var(--h)}
+  .aie-proof{padding:18px 20px;border-radius:14px;background:color-mix(in srgb,var(--h) 9%,var(--x-card));border:1px solid color-mix(in srgb,var(--h) 28%,transparent)}
+  .aie-big{margin:0;font-size:clamp(2.2rem,4vw,3rem);line-height:1;font-weight:900;letter-spacing:-.04em;color:var(--h)}
+  .aie-big-line{margin:8px 0 12px;font-size:.92rem;line-height:1.45}
+  .aie-logs{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.9rem;line-height:1.4}
+  .aie-logs a{color:var(--x-text);text-decoration:none}
+  .aie-logs a b{color:var(--h);margin-right:4px}
+  .aie-logs a:hover{text-decoration:underline;text-underline-offset:3px}
+  .aie-row-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 28px 16px 34px;border-top:1px dashed var(--x-line2);background:var(--x-soft)}
+  .aie-row-foot .aie-sub{margin:0 4px 0 0}
+  .aie-chip{font-size:.82rem;padding:4px 10px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--h) 55%,transparent);color:var(--x-text)}
+  .aie-learn{margin-left:auto;font-size:.85rem;font-weight:700;color:var(--h);text-decoration:none;white-space:nowrap}
+  .aie a.aie-learn{color:var(--h)}
+  .aie-learn:hover{text-decoration:underline}
+
+  .aie-flow{margin-bottom:72px;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:stretch}
+  .aie-node{display:grid;gap:4px;align-content:start;padding:18px;border-radius:14px;background:var(--x-card);border:1px solid var(--x-line)}
+  .aie-node b{font-size:1.02rem}
+  .aie-node span:last-child{font-size:.9rem;color:var(--x-muted);line-height:1.45}
+  .aie-node-k{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--x-muted)}
+  .aie-me{background:var(--x-accent);border-color:var(--x-accent);color:var(--x-on-accent);box-shadow:0 14px 30px -18px var(--x-accent);transform:translateY(-4px)}
+  .aie-me .aie-node-k,.aie-me span:last-child{color:inherit;opacity:.85}
+  .aie-arrow{align-self:center;font-size:1.4rem;color:var(--x-muted)}
+  .aie-span{padding:12px 16px;border-radius:12px;font-size:.9rem;line-height:1.45;color:var(--x-muted)}
+  .aie-span b{color:var(--x-text);margin-right:6px}
+  .aie-mlops{grid-column:1 / 4;border:1px dashed var(--x-line2)}
+  .aie-base{grid-column:1 / -1;background:var(--x-soft);border:1px solid var(--x-line)}
+
+  @media (max-width:860px){
+    .aie-intro{grid-template-columns:1fr;gap:24px}
+    .aie-row-head{padding:20px 18px 0 22px;gap:14px}
+    .aie-num{font-size:2rem}
+    .aie-row-body{grid-template-columns:1fr;padding:16px 18px 18px 22px}
+    .aie-row-foot{padding:12px 18px 14px 22px}
+    .aie-learn{margin-left:0}
+    .aie-flow{grid-template-columns:1fr}
+    .aie-arrow{transform:rotate(90deg);justify-self:center}
+    .aie-mlops,.aie-base{grid-column:auto}
+    .aie-me{transform:none}
+  }
+  @media (prefers-reduced-motion:reduce){.aie-layer{transition:none}.aie-layer:hover{transform:none}}
 </style>

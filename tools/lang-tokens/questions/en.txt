@@ -1,0 +1,48 @@
+What does the Linux command "df -h" show?
+How do I find which process is using port 8080 on Linux?
+What is the difference between a process and a thread?
+Explain what DNS does when I type a website name into my browser.
+What is swap space and when does Linux use it?
+How do I undo my last git commit but keep the changes?
+What is the difference between TCP and UDP?
+Write a bash one-liner that counts the lines in every .log file in a folder.
+What does "chmod 600" do to a file?
+Why would a Docker container exit straight after it starts?
+What is a Kubernetes pod?
+How is a Docker image different from a container?
+What is an SSH key and why is it safer than a password?
+Explain what a load balancer does.
+What does HTTP status code 502 mean?
+How do I see the last 100 lines of a log file and keep watching it?
+What is the difference between RAM and disk storage?
+What is a cron job? Give an example that runs every night at 2am.
+Why is my Python script slow when it reads a big file line by line?
+What is an environment variable?
+How does HTTPS keep data private?
+What does a GPU do that a CPU is bad at?
+Explain what a language model does when it writes an answer.
+What is the difference between a virtual machine and a container?
+How do I check how much memory each process is using on Linux?
+What is a firewall rule? Give a simple example.
+What is the difference between git merge and git rebase?
+Write a Python function that checks if a string is a palindrome.
+What is a reverse proxy?
+What does "sudo" do and why should I be careful with it?
+How do I find all files bigger than 1 GB on a Linux server?
+What is an API?
+What happens when a Linux server runs out of memory?
+Explain what YAML is used for in DevOps.
+What is a Kubernetes Service and why do pods need one?
+How can I make a bash script stop when any command fails?
+What is the difference between a public IP and a private IP?
+What does CI/CD mean?
+How do I copy a file from my laptop to a server over SSH?
+Why do people use a virtual environment in Python?
+What is latency, and how is it different from bandwidth?
+What does "kubectl describe pod" tell me?
+How do I make a service start again by itself after a Linux server reboots?
+What is a hash function? Give one place where it is used.
+What is the difference between "apt update" and "apt upgrade"?
+Explain what a database index is.
+What is an S3 bucket?
+Give three ways to make a slow web page load faster.

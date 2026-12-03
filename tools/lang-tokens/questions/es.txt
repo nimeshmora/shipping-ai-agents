@@ -1,0 +1,48 @@
+¿Qué muestra el comando de Linux "df -h"?
+¿Cómo encuentro qué proceso está usando el puerto 8080 en Linux?
+¿Cuál es la diferencia entre un proceso y un hilo?
+Explica qué hace el DNS cuando escribo el nombre de un sitio web en mi navegador.
+¿Qué es el espacio swap y cuándo lo usa Linux?
+¿Cómo deshago mi último commit de git pero conservo los cambios?
+¿Cuál es la diferencia entre TCP y UDP?
+Escribe un one-liner de bash que cuente las líneas de cada archivo .log de una carpeta.
+¿Qué le hace "chmod 600" a un archivo?
+¿Por qué un contenedor de Docker se detiene justo después de iniciarse?
+¿Qué es un pod de Kubernetes?
+¿En qué se diferencia una imagen de Docker de un contenedor?
+¿Qué es una clave SSH y por qué es más segura que una contraseña?
+Explica qué hace un balanceador de carga.
+¿Qué significa el código de estado HTTP 502?
+¿Cómo veo las últimas 100 líneas de un archivo de log y lo sigo observando?
+¿Cuál es la diferencia entre la RAM y el almacenamiento en disco?
+¿Qué es un cron job? Da un ejemplo que se ejecute todas las noches a las 2 a. m.
+¿Por qué mi script de Python es lento cuando lee un archivo grande línea por línea?
+¿Qué es una variable de entorno?
+¿Cómo mantiene HTTPS los datos privados?
+¿Qué hace una GPU que a una CPU se le da mal?
+Explica qué hace un modelo de lenguaje cuando escribe una respuesta.
+¿Cuál es la diferencia entre una máquina virtual y un contenedor?
+¿Cómo compruebo cuánta memoria usa cada proceso en Linux?
+¿Qué es una regla de firewall? Da un ejemplo sencillo.
+¿Cuál es la diferencia entre git merge y git rebase?
+Escribe una función de Python que compruebe si una cadena es un palíndromo.
+¿Qué es un proxy inverso?
+¿Qué hace "sudo" y por qué debo tener cuidado con él?
+¿Cómo encuentro todos los archivos de más de 1 GB en un servidor Linux?
+¿Qué es una API?
+¿Qué pasa cuando un servidor Linux se queda sin memoria?
+Explica para qué se usa YAML en DevOps.
+¿Qué es un Service de Kubernetes y por qué lo necesitan los pods?
+¿Cómo hago que un script de bash se detenga cuando falle cualquier comando?
+¿Cuál es la diferencia entre una IP pública y una IP privada?
+¿Qué significa CI/CD?
+¿Cómo copio un archivo de mi portátil a un servidor por SSH?
+¿Por qué se usa un entorno virtual en Python?
+¿Qué es la latencia y en qué se diferencia del ancho de banda?
+¿Qué me dice "kubectl describe pod"?
+¿Cómo hago que un servicio vuelva a iniciarse solo después de reiniciar un servidor Linux?
+¿Qué es una función hash? Da un lugar donde se use.
+¿Cuál es la diferencia entre "apt update" y "apt upgrade"?
+Explica qué es un índice de base de datos.
+¿Qué es un bucket de S3?
+Da tres formas de hacer que una página web lenta cargue más rápido.

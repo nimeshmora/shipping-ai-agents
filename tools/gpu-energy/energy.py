@@ -11,14 +11,22 @@
 #   python3 energy.py run 16            the same questions, 16 users asking at once
 #   python3 energy.py summary           a table of every run in results.jsonl
 #
+# Optional settings (environment variables):
+#   QUESTIONS=path/to/file.txt   ask these questions instead of questions.txt
+#   LABEL=si                     a name for this set of questions, saved with each run (e.g. a language)
+#   NUM_PREDICT=1024             the most tokens an answer may have (default 512)
+#   NUM_CTX=4096                 the model's context: question plus answer must fit (default 2048)
+#
 # Every result is added to results.jsonl. Every answer is saved in answers/.
-import ctypes, json, os, queue, statistics, subprocess, sys, threading, time, urllib.request
+import ctypes, json, os, queue, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
 
 MODEL = os.environ.get('MODEL', 'llama3.1:8b-instruct-q4_K_M')
 OLLAMA = os.environ.get('OLLAMA', 'http://localhost:11434')
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, 'results.jsonl')
-OPTIONS = {'temperature': 0, 'seed': 42, 'num_predict': 512, 'num_ctx': 2048}
+QUESTIONS = os.environ.get('QUESTIONS', os.path.join(HERE, 'questions.txt'))
+LABEL = os.environ.get('LABEL', '')
+OPTIONS = {'temperature': 0, 'seed': 42, 'num_predict': int(os.environ.get('NUM_PREDICT', 512)), 'num_ctx': int(os.environ.get('NUM_CTX', 2048))}
 
 # ---- NVML (the library nvidia-smi uses) ----
 nv = ctypes.CDLL('libnvidia-ml.so.1')
@@ -86,16 +94,26 @@ def last_idle_watts():
     return idle[-1]['watts'] if idle else None
 
 # ---- Ollama ----
-def ask(question):
+RETRIES = []  # every failed attempt, so the results say how many requests had to be asked again
+
+def ask(question, tries=3):
     body = {'model': MODEL, 'messages': [{'role': 'user', 'content': question}],
             'stream': False, 'keep_alive': -1, 'options': OPTIONS}
-    req = urllib.request.Request(OLLAMA + '/api/chat', json.dumps(body).encode(),
-                                 {'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=1800) as r:
-        return json.loads(r.read())
+    for attempt in range(1, tries + 1):
+        req = urllib.request.Request(OLLAMA + '/api/chat', json.dumps(body).encode(),
+                                     {'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=1800) as r:
+                return json.loads(r.read())
+        except urllib.error.URLError as e:
+            RETRIES.append({'question': question[:60], 'attempt': attempt, 'error': str(e)})
+            print(f'  request failed ({e}), attempt {attempt} of {tries}', flush=True)
+            if attempt == tries:
+                raise
+            time.sleep(2)
 
 def questions():
-    return [l.strip() for l in open(os.path.join(HERE, 'questions.txt')) if l.strip() and not l.startswith('#')]
+    return [l.strip() for l in open(QUESTIONS, encoding='utf-8') if l.strip() and not l.startswith('#')]
 
 # ---- commands ----
 def info():
@@ -137,7 +155,8 @@ def run(users):
             t = time.time()
             r = ask(q)
             out[i] = (q, r, time.time() - t)
-    print(f'{len(qs)} questions, {users} user(s) at once, model {MODEL}...')
+    RETRIES.clear()
+    print(f'{len(qs)} questions{" (" + LABEL + ")" if LABEL else ""}, {users} user(s) at once, model {MODEL}...')
     with Meter() as m:
         th = [threading.Thread(target=worker) for _ in range(users)]
         [t.start() for t in th]; [t.join() for t in th]
@@ -147,8 +166,12 @@ def run(users):
     idle_w = last_idle_watts()
     extra = (m.joules - idle_w * m.seconds) if idle_w is not None else None
     wh = m.joules / 3600
-    run_no = 1 + sum(1 for l in open(RESULTS) if f'"users": {users},' in l) if os.path.exists(RESULTS) else 1
+    past = [json.loads(l) for l in open(RESULTS)] if os.path.exists(RESULTS) else []
+    run_no = 1 + sum(1 for r in past if r['kind'] == 'run' and r['users'] == users and r.get('label', '') == LABEL)
     rec = {'kind': 'run', 'users': users, 'run': run_no, 'model': MODEL, 'answers': n,
+           'label': LABEL, 'num_predict': OPTIONS['num_predict'],
+           'retries': len(RETRIES),
+           'capped': sum(1 for _, r, _ in out if r['eval_count'] >= OPTIONS['num_predict']),
            'out_tokens': out_tokens, 'in_tokens': in_tokens, 'seconds': round(m.seconds, 1),
            'joules': round(m.joules, 1), 'joules_sampled': round(m.joules_sampled, 1),
            'watts_avg': round(m.watts_avg, 1), 'watts_max': round(m.watts_max, 1), 'gpu_util_avg': round(m.util_avg, 1),
@@ -159,9 +182,14 @@ def run(users):
            'when': time.strftime('%Y-%m-%d %H:%M:%S %Z')}
     save(rec)
     os.makedirs(os.path.join(HERE, 'answers'), exist_ok=True)
-    with open(os.path.join(HERE, 'answers', f'users-{users}-run-{run_no}.txt'), 'w') as f:
+    name = (f'{LABEL}-' if LABEL else '') + f'users-{users}-run-{run_no}'
+    with open(os.path.join(HERE, 'answers', name + '.txt'), 'w', encoding='utf-8') as f:
         for q, r, s in out:
             f.write(f'Q: {q}\n[{r["eval_count"]} tokens, {s:.1f} s]\n{r["message"]["content"]}\n\n')
+    with open(os.path.join(HERE, 'answers', name + '.jsonl'), 'w', encoding='utf-8') as f:
+        for q, r, s in out:
+            f.write(json.dumps({'q': q, 'in_tokens': r.get('prompt_eval_count', 0), 'out_tokens': r['eval_count'],
+                                'seconds': round(s, 2), 'answer': r['message']['content']}, ensure_ascii=False) + '\n')
     print(f'Done in {m.seconds:.0f} s. {n} answers, {out_tokens} tokens written.')
     print(f'GPU energy      : {m.joules:.0f} J = {wh:.2f} Wh (power samples say {m.joules_sampled:.0f} J)')
     print(f'Average power   : {m.watts_avg:.0f} W (max {m.watts_max:.0f} W), GPU busy {m.util_avg:.0f}% on average')
@@ -175,10 +203,10 @@ def summary():
     for r in rows:
         if r['kind'] == 'idle':
             print(f"idle   {r['seconds']:>6} s  {r['watts']:>6} W")
-    print(f"{'users':>5} {'run':>3} {'answers':>7} {'tokens':>6} {'secs':>6} {'avg W':>6} {'Wh':>6} {'Wh/answer':>9} {'above idle':>10} {'Wh/1k tok':>9}")
+    print(f"{'label':>5} {'users':>5} {'run':>3} {'answers':>7} {'tokens':>6} {'secs':>6} {'avg W':>6} {'Wh':>6} {'Wh/answer':>9} {'above idle':>10} {'Wh/1k tok':>9}")
     for r in rows:
         if r['kind'] == 'run':
-            print(f"{r['users']:>5} {r['run']:>3} {r['answers']:>7} {r['out_tokens']:>6} {r['seconds']:>6} {r['watts_avg']:>6} "
+            print(f"{r.get('label', ''):>5} {r['users']:>5} {r['run']:>3} {r['answers']:>7} {r['out_tokens']:>6} {r['seconds']:>6} {r['watts_avg']:>6} "
                   f"{r['joules'] / 3600:>6.2f} {r['wh_per_answer']:>9.4f} {r['wh_per_answer_above_idle'] or 0:>10.4f} {r['wh_per_1000_tokens']:>9.4f}")
 
 if __name__ == '__main__':

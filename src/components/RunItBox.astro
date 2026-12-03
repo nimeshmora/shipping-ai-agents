@@ -22,7 +22,7 @@ const total = servers.reduce((s, x) => s + x.credits, 0);
     {servers.map((s) => (
       <li>
         <b>The "{s.template}" template</b>: {s.spec}.
-        <span class="bl-runit-cost">It ran <b>{s.minutes} minutes</b>{s.stop ? `, including ${s.stop} to stop,` : ''} and used <b>{s.credits} credits</b>.</span>
+        <span class="bl-runit-cost">It ran <b>{s.minutes} minutes</b>{s.stop ? `, including ${s.stop} to stop,` : ''} and used <b>{s.credits} {s.credits === 1 ? 'credit' : 'credits'}</b>.</span>
       </li>
     ))}
   </ul>

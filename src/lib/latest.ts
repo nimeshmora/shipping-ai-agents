@@ -18,6 +18,23 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-03',
+    series: 'GPU test',
+    title: 'Does the same AI answer cost the same in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic?',
+    href: 'engine-room/logs/same-question-seven-languages/',
+    result: 'Sinhala 4x English, mostly loops',
+    line: 'The same 48 questions in 7 languages: tokens counted with 7 tokenizers, then answered by Llama 3.1 8B on a T4 with the GPU energy meter running.',
+    image: 'bench-logs/06/summary.webp',
+    imageAlt: 'Terminal: gpu_summary.py, GPU energy per answer for 7 languages: English 0.0429 Wh, Sinhala 0.1712 Wh (4.0x), Tamil 0.1531 Wh, 103 of 144 Sinhala answers capped',
+    imageBar: 'gpu_summary.py',
+    stats: [
+      { value: '4.0x', label: 'Sinhala energy vs English' },
+      { value: '7.5x', label: 'Sinhala question tokens, Llama 3.1' },
+      { value: '103 / 144', label: 'Sinhala answers stuck in a loop' },
+    ],
+    cta: 'Read the test',
+  },
+  {
     date: '2026-12-02',
     series: 'GPU test',
     title: 'How much electricity does one AI answer use?',

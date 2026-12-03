@@ -1,5 +1,5 @@
 ---
-// "Learn it properly": the KodeKloud courses box at the end of a post. Put <CoursesBox slug="..." /> at the end of the article.
+// "Learn it properly": a small KodeKloud courses box at the end of a post. Put <CoursesBox slug="..." /> at the end of the article.
 // The courses for each post are in src/lib/courses.ts (FOR_POST). The box shows once every course for that post has a link.
 // The sale line under the courses shows until SALE_UNTIL (src/lib/site.ts), then hides on its own, also on pages built before.
 // Clicks are counted in GoatCounter as courses/<slug>/<course> and courses/<slug>/sale.
@@ -11,30 +11,22 @@ const box = coursesFor(slug);
 const sale = !!SALE_UNTIL && !!SALE_BOX_LINK && new Date() <= new Date(SALE_UNTIL + 'T23:59:59Z');
 ---
 {box && (
-  <section class="cbx" aria-labelledby={`cbx-${slug}`}>
-    <p class="cbx-tag">Learn it properly</p>
-    <h2 id={`cbx-${slug}`}>Want to go deeper?</h2>
-    <p class="cbx-intro">{box.intro}</p>
-    <ol class="cbx-list">
-      {box.courses.map((c, i) => (
+  <aside class="cbx" aria-label="Courses to learn this properly">
+    <p class="cbx-head"><b>Learn it properly</b> on KodeKloud</p>
+    <ul class="cbx-list">
+      {box.courses.map((c) => (
         <li>
-          <a class="cbx-card" href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/${slug}/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>
-            <span class="cbx-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-            <b class="cbx-title">{c.title}</b>
-            <span class="cbx-why">{c.why}</span>
-            <span class="cbx-go">See the course on KodeKloud <span aria-hidden="true">&rarr;</span></span>
-          </a>
+          <a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/${slug}/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title} <span aria-hidden="true">&rarr;</span></a>
+          <span class="cbx-why">{c.why}</span>
         </li>
       ))}
-    </ol>
+    </ul>
     {sale && (
-      <a class="cbx-sale" id={`cbx-sale-${slug}`} data-until={SALE_UNTIL} href={SALE_BOX_LINK} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/${slug}/sale`}>
-        <span class="cbx-sale-tag">Sale</span>
-        <span>{SALE_BOX_TEXT}</span>
-        <span class="cbx-sale-go" aria-hidden="true">&rarr;</span>
-      </a>
+      <p class="cbx-sale" data-until={SALE_UNTIL}>
+        <a href={SALE_BOX_LINK} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/${slug}/sale`}>{SALE_BOX_TEXT}</a>
+      </p>
     )}
-  </section>
+  </aside>
 )}
 {box && sale && (
   <script is:inline>
@@ -47,35 +39,21 @@ const sale = !!SALE_UNTIL && !!SALE_BOX_LINK && new Date() <= new Date(SALE_UNTI
 <style>
   .cbx{
     --c-accent:var(--x-accent,#1f4fd1);
-    --c-text:var(--x-text,#15181c);
-    --c-muted:var(--x-muted,#5a636e);
-    --c-card:var(--x-card,#fff);
-    --c-line:var(--x-line2,#cfd5dc);
-    margin:48px 0 8px;
-    padding:26px 26px 22px;
-    border-radius:18px;
-    border:1.5px solid color-mix(in srgb,var(--c-accent) 35%,transparent);
-    border-top:6px solid var(--c-accent);
-    background:color-mix(in srgb,var(--c-accent) 7%,var(--c-card));
+    margin:36px 0 8px;
+    padding:14px 18px;
+    border-radius:10px;
+    border:1px solid color-mix(in srgb,var(--c-accent) 30%,transparent);
+    border-left:4px solid var(--c-accent);
+    background:color-mix(in srgb,var(--c-accent) 6%,var(--x-card,#fff));
+    font-size:.95rem;
   }
-  .cbx-tag{margin:0 0 4px !important;font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--c-accent)}
-  .cbx h2{margin:0 0 6px !important;padding:0 !important;border:0 !important;font-size:1.55rem;line-height:1.2}
-  .cbx-intro{margin:0 0 18px !important;color:var(--c-muted)}
-  .cbx-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
-  .cbx-list li{margin:0}
-  .cbx-card,.cbx-card:hover{text-decoration:none !important}
-  .cbx-card{display:flex;flex-direction:column;gap:6px;height:100%;padding:16px 16px 14px;border-radius:12px;border:1px solid var(--c-line);background:var(--c-card);color:var(--c-text);text-decoration:none;transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease}
-  .cbx-card:hover{border-color:var(--c-accent);transform:translateY(-2px);box-shadow:0 8px 22px color-mix(in srgb,var(--c-accent) 18%,transparent)}
-  .cbx-card:focus-visible{outline:2px solid var(--c-accent);outline-offset:3px}
-  .cbx-n{font:700 .8rem ui-monospace,Menlo,monospace;color:var(--c-accent)}
-  .cbx-title{font-size:1.05rem;line-height:1.3;color:var(--c-text)}
-  .cbx-why{font-size:.92rem;line-height:1.45;color:var(--c-muted);flex:1}
-  .cbx-go{margin-top:6px;font-size:.88rem;font-weight:700;color:var(--c-accent)}
-  .cbx-foot{margin:16px 0 0;font-size:.88rem;color:var(--c-muted)}
-  .cbx-sale{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--c-accent);color:var(--x-on-accent,#fff);text-decoration:none;font-weight:700}
-  .cbx-sale,.cbx-sale span{color:var(--x-on-accent,#fff) !important;text-decoration:none !important}
-  .cbx-sale:hover{filter:brightness(1.08)}
-  .cbx-sale-tag{padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--x-on-accent,#fff) 20%,transparent);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
-  .cbx-sale-go{margin-left:auto}
-  @media (max-width:560px){.cbx{padding:20px 16px 18px}.cbx h2{font-size:1.3rem}}
+  .cbx-head{margin:0 0 8px !important;color:var(--x-muted,#5a636e)}
+  .cbx-head b{color:var(--c-accent)}
+  .cbx-list{list-style:none !important;margin:0 !important;padding:0 !important;display:grid;gap:7px}
+  .cbx-list li{margin:0 !important;padding:0 !important;line-height:1.45}
+  .cbx-list li::before{content:none !important}
+  .cbx-list a,.cbx-sale a{font-weight:700;color:var(--c-accent);text-decoration:none !important}
+  .cbx-list a:hover,.cbx-sale a:hover{text-decoration:underline !important}
+  .cbx-why{display:block;font-size:.88rem;color:var(--x-muted,#5a636e)}
+  .cbx-sale{margin:10px 0 0 !important;padding-top:9px;border-top:1px dashed color-mix(in srgb,var(--c-accent) 35%,transparent);font-size:.9rem}
 </style>

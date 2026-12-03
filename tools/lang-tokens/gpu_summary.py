@@ -17,8 +17,11 @@ def share(lang, text):
     """How much of an answer is in the asked language (0 to 1). Code blocks are left out."""
     text = re.sub(r'```.*?```', ' ', text, flags=re.S)
     if lang in SCRIPT:
-        letters = re.findall(r'[^\W\d_]', text)
-        return len(re.findall(SCRIPT[lang], text)) / len(letters) if letters else 0
+        # Count every character of the script (vowel signs are not "letters" to Python),
+        # against those plus the letters of any other script, such as English words.
+        ours = len(re.findall(SCRIPT[lang], text))
+        other = len(re.findall(r'[^\W\d_]', re.sub(SCRIPT[lang], '', text)))
+        return ours / (ours + other) if ours + other else 0
     words = re.findall(r'[a-záéíóúñü]+', text.lower())
     es, en = sum(w in ES for w in words), sum(w in EN for w in words)
     if es + en == 0:

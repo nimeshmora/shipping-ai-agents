@@ -15,13 +15,13 @@ export const COURSES = {
   'ai-infrastructure': { title: 'AI Infrastructure: LLM-D, vLLM and GPUs', page: 'https://kodekloud.com/courses/ai-infrastructure-llm-d-vllm-and-gpus', link: 'https://tidd.ly/4tCDnnK' },
   'llm-d': { title: 'LLM-d: A Deep Dive', page: 'https://kodekloud.com/courses/llm-d-a-deep-dive', link: 'https://tidd.ly/4joDsGR' },
   'openai': { title: 'Introduction to OpenAI', page: 'https://kodekloud.com/courses/introduction-to-openai', link: 'https://tidd.ly/4lkHBOI' },
-  'ollama': { title: 'Running Local LLMs With Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: '' },
+  'ollama': { title: 'Running Local LLMs With Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: 'https://tidd.ly/4gbtfN8' },
   'linux-basics': { title: 'Linux Basics', page: 'https://kodekloud.com/courses/the-linux-basics-course', link: 'https://tidd.ly/3X5PMEE' },
-  'shell-scripts': { title: 'Shell Scripts for Beginners', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: '' },
+  'shell-scripts': { title: 'Shell Scripts for Beginners', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: 'https://tidd.ly/4CD55F3' },
   'docker-beginners': { title: 'Docker for the Absolute Beginner', page: 'https://kodekloud.com/courses/docker-for-the-absolute-beginner', link: '' },
-  'k8s-beginners': { title: 'Kubernetes for the Absolute Beginners', page: 'https://kodekloud.com/courses/kubernetes-for-the-absolute-beginners-hands-on', link: '' },
-  'cka': { title: 'Certified Kubernetes Administrator (CKA)', page: 'https://kodekloud.com/courses/certified-kubernetes-administrator-cka', link: '' },
-  'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: '' },
+  'k8s-beginners': { title: 'Kubernetes for the Absolute Beginners', page: 'https://kodekloud.com/courses/kubernetes-for-the-absolute-beginners-hands-on', link: 'https://tidd.ly/4B19Ia8' },
+  'cka': { title: 'Certified Kubernetes Administrator (CKA)', page: 'https://kodekloud.com/courses/certified-kubernetes-administrator-cka', link: 'https://tidd.ly/4Ao1Yzb' },
+  'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: 'https://tidd.ly/4zV2Gmr' },
   'mlops': { title: 'Fundamentals of MLOps', page: 'https://kodekloud.com/courses/fundamentals-of-mlops', link: '' },
 } satisfies Record<string, Course>;
 
@@ -35,7 +35,7 @@ export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
       { course: 'ai-foundations', why: 'What models and tokens really are, and how to pick a model. Basically Part 1 of this post, done properly.' },
       { course: 'ai-infrastructure', why: 'Running models on your own GPUs, like I did here with Ollama, but with the tools people use in production.' },
       { course: 'llm-d', why: 'Serving lots of users at once on Kubernetes. That\'s where a few looping answers start eating real GPU time.' },
-      { course: 'openai', why: 'Calling a hosted model from your own code. Handy once you\'re counting tokens on a bill instead of watts on a GPU.' },
+      { course: 'ollama', why: 'The tool I used for every answer in this post. Running, customizing and managing models on your own machine.' },
     ],
   },
   'energy-per-answer': {
@@ -69,6 +69,13 @@ export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
       { course: 'ai-foundations', why: 'What models and tokens really are, explained from the start, so the context numbers here make sense.' },
       { course: 'ollama', why: 'The tool I used here. Running models locally and changing settings like the context size.' },
       { course: 'ai-infrastructure', why: 'Fitting models onto GPUs and serving them with vLLM.' },
+    ],
+  },
+  'learn-linux-01-giving-my-server-a-screen': {
+    intro: 'This chapter was Linux on a real server: memory, swap, packages, SSH and a desktop over a tunnel. If you want to get properly comfortable with Linux, these are the KodeKloud courses I\'d start with.',
+    courses: [
+      { course: 'linux-basics', why: 'Mumshad Mannambeth\'s Linux course. It takes you through the basics in order, with labs to practise on.' },
+      { course: 'shell-scripts', why: 'The next step after typing commands: putting them in a script so the server does the work for you.' },
     ],
   },
   'will-it-fit': {

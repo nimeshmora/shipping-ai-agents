@@ -11,7 +11,7 @@ pip install tokenizers tiktoken
 python3 count.py
 ```
 
-**Part 2, on an NVIDIA GPU with Ollama:** Llama 3.1 8B answers every question in every language, and `../gpu-energy/energy.py` reads the GPU's energy meter. About an hour on a T4.
+**Part 2, on an NVIDIA GPU with Ollama:** Llama 3.1 8B answers every question in every language, and `../gpu-energy/energy.py` reads the GPU's energy meter. About 1 hour 45 minutes on a T4.
 
 ```
 tmux new -s lang './run_gpu.sh'

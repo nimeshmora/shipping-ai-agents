@@ -15,6 +15,7 @@
 #   QUESTIONS=path/to/file.txt   ask these questions instead of questions.txt
 #   LABEL=si                     a name for this set of questions, saved with each run (e.g. a language)
 #   NUM_PREDICT=1024             the most tokens an answer may have (default 512)
+#   NUM_CTX=4096                 the model's context: question plus answer must fit (default 2048)
 #
 # Every result is added to results.jsonl. Every answer is saved in answers/.
 import ctypes, json, os, queue, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
@@ -25,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, 'results.jsonl')
 QUESTIONS = os.environ.get('QUESTIONS', os.path.join(HERE, 'questions.txt'))
 LABEL = os.environ.get('LABEL', '')
-OPTIONS = {'temperature': 0, 'seed': 42, 'num_predict': int(os.environ.get('NUM_PREDICT', 512)), 'num_ctx': 2048}
+OPTIONS = {'temperature': 0, 'seed': 42, 'num_predict': int(os.environ.get('NUM_PREDICT', 512)), 'num_ctx': int(os.environ.get('NUM_CTX', 2048))}
 
 # ---- NVML (the library nvidia-smi uses) ----
 nv = ctypes.CDLL('libnvidia-ml.so.1')

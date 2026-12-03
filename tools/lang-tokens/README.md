@@ -16,3 +16,9 @@ python3 count.py
 ```
 tmux new -s lang './run_gpu.sh'
 ```
+
+**After the run:** `loops.py` counts the answers that hit the token limit because the model got stuck repeating itself, and how many tokens went into them.
+
+```
+cd ../gpu-energy && python3 ../lang-tokens/loops.py
+```

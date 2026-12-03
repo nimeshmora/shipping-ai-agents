@@ -215,6 +215,73 @@ ar,144,11,45587,22528,0.494,76`;
       <p>The answers explain it. Most Arabic answers were really short, one-liners of 30, 36, 46 tokens. The middle one took about 6 seconds. But 11 of them got stuck in a loop and ran all the way to 2,048 tokens. So in each Arabic run, most of the 16 slots were done in seconds, and then a few looping answers kept the GPU busy for minutes, mostly on their own. The GPU still pulled about 68 W, but it was writing for just a few people instead of 16. That's the expensive way to run a GPU, as Bench Log #5 showed.</p>
       <p>So one looping answer in a batch of short ones costs way more than you'd think. And the person waiting on it doesn't even get a useful answer.</p>
 
+      <h2>Time, and every other number from the run</h2>
+      <p>Energy is one cost. The other one is time: how long someone sits there waiting for an answer, and how long the GPU is busy. The script logged both for every run.</p>
+      <div class="bl-scroll">
+        <table class="bl-table bl-results">
+          <thead><tr><th>Language</th><th>One answer took</th><th>All 48 took</th><th>GPU busy, 3 rounds</th><th>Average GPU power</th><th>Energy per 1,000 tokens</th><th>Retries</th></tr></thead>
+          <tbody>
+            <tr><td>English</td><td><b>28.3 s</b></td><td>110 s</td><td>5.7 min</td><td>67.3 W</td><td>0.098 Wh</td><td>0</td></tr>
+            <tr class="bad"><td>Sinhala</td><td><b>122.6 s</b></td><td>439 s</td><td>22.6 min</td><td>67.3 W</td><td>0.107 Wh</td><td>1</td></tr>
+            <tr class="bad"><td>Tamil</td><td><b>120.8 s</b></td><td>393 s</td><td>19.7 min</td><td>67.4 W</td><td>0.108 Wh</td><td>1</td></tr>
+            <tr><td>Hindi</td><td><b>37.3 s</b></td><td>242 s</td><td>12.0 min</td><td>67.9 W</td><td>0.131 Wh</td><td>0</td></tr>
+            <tr><td>Spanish</td><td><b>21.7 s</b></td><td>100 s</td><td>5.0 min</td><td>67.7 W</td><td>0.111 Wh</td><td>0</td></tr>
+            <tr><td>Chinese</td><td><b>14.5 s</b></td><td>66 s</td><td>3.9 min</td><td>67.9 W</td><td>0.125 Wh</td><td>0</td></tr>
+            <tr><td>Arabic</td><td><b>6.2 s</b></td><td>213 s</td><td>9.9 min</td><td>68.7 W</td><td>0.233 Wh</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Medians of 3 runs, 16 questions at a time. "One answer took" is the median time for a single answer, from asking to the last token. "GPU busy" adds up the 3 runs. "Retries" counts requests that failed with an HTTP 500 and were asked again.</p>
+      <p>Here's what the time says:</p>
+      <ul>
+        <li><b>Sinhala and Tamil made people wait about 4 times longer.</b> A typical answer took about 2 minutes, against 28 seconds in English. And most of those 2-minute answers were the loops, so you wait 2 minutes for an answer that never really ends.</li>
+        <li><b>Arabic was the fastest per answer and still slow overall.</b> The typical Arabic answer came back in 6 seconds. But all 48 took 213 seconds, about twice English, because a few looping answers kept the GPU busy on their own after the rest were done.</li>
+        <li><b>The GPU drew about the same power for every language</b>, 67 to 69 W, close to the T4's 70 W limit. So the energy differences come from how long it ran, and how long it ran comes from how many tokens it had to write.</li>
+        <li><b>Per 1,000 tokens, most languages cost about 0.1 Wh.</b> Arabic is the odd one at 0.233 Wh, for the same reason as above: in the last part of each Arabic run, the GPU was writing for only a few answers at a time.</li>
+      </ul>
+      <p>These times are with 16 people asking at once on one T4. One person alone gets faster answers, as Bench Log #5 showed. On a paid API you'd see the same pattern as a bill: more tokens, more money, and the looping answers are paid for too.</p>
+
+      <h3>All 21 runs</h3>
+      <p>Here's every run, in the order they ran. Nothing is left out, including the two runs with a retry and the slow Chinese run in round 3.</p>
+      <div class="bl-scroll">
+        <table class="bl-table">
+          <thead><tr><th>Round</th><th>Language</th><th>Tokens written</th><th>Seconds</th><th>GPU energy (Wh)</th><th>Average W</th><th>Wh per answer</th><th>Hit the limit</th><th>Retries</th><th>One answer (median s)</th><th>Finished (UTC)</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>English</td><td>20,810</td><td>122.9</td><td>2.17</td><td>63.7</td><td>0.0452</td><td>0</td><td>0</td><td>31.5</td><td>12:27:05</td></tr>
+            <tr><td>1</td><td>Sinhala</td><td>76,577</td><td>439.1</td><td>8.22</td><td>67.2</td><td>0.1712</td><td>35</td><td>0</td><td>122.6</td><td>12:34:25</td></tr>
+            <tr><td>1</td><td>Tamil</td><td>68,010</td><td>392.3</td><td>7.35</td><td>67.4</td><td>0.1531</td><td>26</td><td>0</td><td>120.8</td><td>12:41:00</td></tr>
+            <tr><td>1</td><td>Hindi</td><td>34,751</td><td>241.8</td><td>4.55</td><td>67.9</td><td>0.0947</td><td>4</td><td>0</td><td>35.5</td><td>12:45:06</td></tr>
+            <tr><td>1</td><td>Spanish</td><td>16,932</td><td>100.3</td><td>1.88</td><td>67.1</td><td>0.0392</td><td>0</td><td>0</td><td>21.7</td><td>12:46:49</td></tr>
+            <tr><td>1</td><td>Chinese</td><td>10,090</td><td>66.2</td><td>1.24</td><td>67.8</td><td>0.0259</td><td>0</td><td>0</td><td>14.5</td><td>12:47:56</td></tr>
+            <tr><td>1</td><td>Arabic</td><td>15,479</td><td>233.0</td><td>4.44</td><td>68.8</td><td>0.0925</td><td>4</td><td>0</td><td>4.9</td><td>12:51:50</td></tr>
+            <tr><td>2</td><td>Arabic</td><td>17,395</td><td>212.9</td><td>4.05</td><td>68.7</td><td>0.0844</td><td>5</td><td>0</td><td>6.2</td><td>12:55:25</td></tr>
+            <tr><td>2</td><td>Chinese</td><td>9,912</td><td>66.0</td><td>1.24</td><td>67.9</td><td>0.0258</td><td>0</td><td>0</td><td>14.6</td><td>12:56:33</td></tr>
+            <tr><td>2</td><td>Spanish</td><td>16,816</td><td>93.9</td><td>1.76</td><td>67.7</td><td>0.0367</td><td>0</td><td>0</td><td>21.7</td><td>12:58:08</td></tr>
+            <tr><td>2</td><td>Hindi</td><td>33,513</td><td>233.1</td><td>4.39</td><td>67.8</td><td>0.0914</td><td>3</td><td>0</td><td>37.4</td><td>13:02:02</td></tr>
+            <tr><td>2</td><td>Tamil</td><td>73,255</td><td>392.9</td><td>7.35</td><td>67.4</td><td>0.1531</td><td>29</td><td>0</td><td>121.5</td><td>13:08:37</td></tr>
+            <tr><td>2</td><td>Sinhala</td><td>78,708</td><td>494.6</td><td>9.28</td><td>67.6</td><td>0.1934</td><td>36</td><td>1</td><td>122.6</td><td>13:16:55</td></tr>
+            <tr><td>2</td><td>English</td><td>21,063</td><td>110.2</td><td>2.06</td><td>67.3</td><td>0.0429</td><td>0</td><td>0</td><td>28.3</td><td>13:18:49</td></tr>
+            <tr><td>3</td><td>Hindi</td><td>33,848</td><td>246.1</td><td>4.64</td><td>67.9</td><td>0.0967</td><td>2</td><td>0</td><td>37.3</td><td>13:22:56</td></tr>
+            <tr><td>3</td><td>Spanish</td><td>17,530</td><td>107.7</td><td>2.03</td><td>68.2</td><td>0.0422</td><td>0</td><td>0</td><td>23.5</td><td>13:24:46</td></tr>
+            <tr><td>3</td><td>Chinese</td><td>10,191</td><td>101.8</td><td>1.93</td><td>68.0</td><td>0.0402</td><td>1</td><td>0</td><td>9.3</td><td>13:26:29</td></tr>
+            <tr><td>3</td><td>Arabic</td><td>12,713</td><td>150.2</td><td>2.85</td><td>68.4</td><td>0.0594</td><td>2</td><td>0</td><td>6.2</td><td>13:29:01</td></tr>
+            <tr><td>3</td><td>English</td><td>21,126</td><td>109.5</td><td>2.05</td><td>68.7</td><td>0.0427</td><td>0</td><td>0</td><td>28.2</td><td>13:30:52</td></tr>
+            <tr><td>3</td><td>Sinhala</td><td>75,811</td><td>421.2</td><td>7.88</td><td>67.3</td><td>0.1641</td><td>32</td><td>0</td><td>123.4</td><td>13:37:54</td></tr>
+            <tr><td>3</td><td>Tamil</td><td>66,293</td><td>394.4</td><td>7.39</td><td>67.4</td><td>0.1539</td><td>25</td><td>1</td><td>119.8</td><td>13:44:31</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">All 48 answers per run, 16 at a time, on 3 Dec 2026. In total the GPU spent 78.8 minutes answering 1,008 questions and used 88.7 Wh.</p>
+
+      <h3>The rest of the numbers</h3>
+      <ul>
+        <li><b>Idle power:</b> 9.39 W for 5 minutes at the start, with the GPU empty. 26.14 W for 5 minutes at the end, with the model still loaded in GPU memory.</li>
+        <li><b>The GPU server</b> was up about a minute after I clicked Create. Downloading the model (<code>ollama pull</code>) took 27.8 seconds.</li>
+        <li><b>The whole GPU run</b> started at about 12:20 UTC and finished at 13:49:32, about 1 hour 30 minutes with both idle checks.</li>
+        <li><b>The token count</b> in Part 1 took 15.9 seconds on the CPU server, install included.</li>
+        <li><b>Server time and credits</b>, from the KodeBox logs: the GPU server ran 104 minutes, including 6 to stop, and used 41 credits. The CPU server ran 3 minutes and used 1 credit. Details are in the box at the end.</li>
+      </ul>
+
       <h2>What this test doesn't tell you</h2>
       <ul>
         <li>It's one model. Llama 3.1 8B doesn't list Sinhala or Tamil as supported. A model trained on more of them would probably loop less, and Part 1 shows some tokenizers handle them way better.</li>

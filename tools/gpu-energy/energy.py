@@ -17,7 +17,7 @@
 #   NUM_PREDICT=1024             the most tokens an answer may have (default 512)
 #
 # Every result is added to results.jsonl. Every answer is saved in answers/.
-import ctypes, json, os, queue, statistics, subprocess, sys, threading, time, urllib.request
+import ctypes, json, os, queue, statistics, subprocess, sys, threading, time, urllib.error, urllib.request
 
 MODEL = os.environ.get('MODEL', 'llama3.1:8b-instruct-q4_K_M')
 OLLAMA = os.environ.get('OLLAMA', 'http://localhost:11434')
@@ -93,13 +93,23 @@ def last_idle_watts():
     return idle[-1]['watts'] if idle else None
 
 # ---- Ollama ----
-def ask(question):
+RETRIES = []  # every failed attempt, so the results say how many requests had to be asked again
+
+def ask(question, tries=3):
     body = {'model': MODEL, 'messages': [{'role': 'user', 'content': question}],
             'stream': False, 'keep_alive': -1, 'options': OPTIONS}
-    req = urllib.request.Request(OLLAMA + '/api/chat', json.dumps(body).encode(),
-                                 {'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=1800) as r:
-        return json.loads(r.read())
+    for attempt in range(1, tries + 1):
+        req = urllib.request.Request(OLLAMA + '/api/chat', json.dumps(body).encode(),
+                                     {'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=1800) as r:
+                return json.loads(r.read())
+        except urllib.error.URLError as e:
+            RETRIES.append({'question': question[:60], 'attempt': attempt, 'error': str(e)})
+            print(f'  request failed ({e}), attempt {attempt} of {tries}', flush=True)
+            if attempt == tries:
+                raise
+            time.sleep(2)
 
 def questions():
     return [l.strip() for l in open(QUESTIONS, encoding='utf-8') if l.strip() and not l.startswith('#')]
@@ -144,6 +154,7 @@ def run(users):
             t = time.time()
             r = ask(q)
             out[i] = (q, r, time.time() - t)
+    RETRIES.clear()
     print(f'{len(qs)} questions{" (" + LABEL + ")" if LABEL else ""}, {users} user(s) at once, model {MODEL}...')
     with Meter() as m:
         th = [threading.Thread(target=worker) for _ in range(users)]
@@ -158,6 +169,7 @@ def run(users):
     run_no = 1 + sum(1 for r in past if r['kind'] == 'run' and r['users'] == users and r.get('label', '') == LABEL)
     rec = {'kind': 'run', 'users': users, 'run': run_no, 'model': MODEL, 'answers': n,
            'label': LABEL, 'num_predict': OPTIONS['num_predict'],
+           'retries': len(RETRIES),
            'capped': sum(1 for _, r, _ in out if r['eval_count'] >= OPTIONS['num_predict']),
            'out_tokens': out_tokens, 'in_tokens': in_tokens, 'seconds': round(m.seconds, 1),
            'joules': round(m.joules, 1), 'joules_sampled': round(m.joules_sampled, 1),

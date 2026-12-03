@@ -241,6 +241,25 @@ ar,144,11,45587,22528,0.494,76`;
       </ul>
       <p>These times are with 16 people asking at once on one T4. One person alone gets faster answers, as Bench Log #5 showed. On a paid API you'd see the same pattern as a bill: more tokens, more money, and the looping answers are paid for too.</p>
 
+      <h3>What 1,000 answers would cost</h3>
+      <p>To turn time into cost, I worked out how long the GPU would need for 1,000 answers in each language, at the speed I measured (16 at a time on one T4). Then I priced that GPU time at the rate my KodeBox GPU server costs, 25 credits an hour.</p>
+      <div class="bl-scroll">
+        <table class="bl-table bl-results">
+          <thead><tr><th>Language</th><th>GPU time for 1,000 answers</th><th>KodeBox credits</th><th>x English</th></tr></thead>
+          <tbody>
+            <tr class="bad"><td>Sinhala</td><td><b>2 h 32 min</b></td><td>63.5</td><td>4.0x</td></tr>
+            <tr class="bad"><td>Tamil</td><td><b>2 h 16 min</b></td><td>56.8</td><td>3.6x</td></tr>
+            <tr><td>Hindi</td><td>1 h 24 min</td><td>35.0</td><td>2.2x</td></tr>
+            <tr><td>Arabic</td><td>1 h 14 min</td><td>30.8</td><td>1.9x</td></tr>
+            <tr><td>English</td><td>38 min</td><td>15.9</td><td>1.0x</td></tr>
+            <tr><td>Spanish</td><td>35 min</td><td>14.5</td><td>0.9x</td></tr>
+            <tr><td>Chinese</td><td>23 min</td><td>9.6</td><td>0.6x</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Worked out from the measured times, not billed: median time for 48 answers, times 1,000 / 48, at 25 credits an hour. A real service would see the same ratios in its own GPU bill, whatever its price.</p>
+      <p>So serving the same 1,000 questions in Sinhala needs about 4 times the GPU time of English. Most of that extra time is the loops, which nobody gets anything useful from.</p>
+
       <h3>All 21 runs</h3>
       <p>Here's every run, in the order they ran. Nothing is left out, including the two runs with a retry and the slow Chinese run in round 3.</p>
       <div class="bl-scroll">

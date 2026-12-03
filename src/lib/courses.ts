@@ -1,0 +1,90 @@
+// KodeKloud courses for the "Learn it properly" box at the end of a post (src/components/CoursesBox.astro).
+//
+// COURSES: every course used anywhere, once. `page` is the plain course page (to check what it is),
+// `link` is my tracking link. A post's box shows only when all its courses have a `link`, so courses
+// can be added here before their links exist.
+// FOR_POST: which courses go at the end of each post, in order, with one plain line on why that
+// course fits that post. The key is the post's slug.
+// The courses are evergreen. The sale line in the box is separate: it uses SALE_UNTIL in src/lib/site.ts
+// and disappears on its own after that date.
+
+export type Course = { title: string; page: string; link: string };
+
+export const COURSES = {
+  'ai-foundations': { title: 'AI Foundations for Technical Professionals', page: 'https://kodekloud.com/courses/ai-foundations-for-technical-professionals', link: 'https://tidd.ly/3VdadyW' },
+  'ai-infrastructure': { title: 'AI Infrastructure: LLM-D, vLLM and GPUs', page: 'https://kodekloud.com/courses/ai-infrastructure-llm-d-vllm-and-gpus', link: 'https://tidd.ly/4tCDnnK' },
+  'llm-d': { title: 'LLM-d: A Deep Dive', page: 'https://kodekloud.com/courses/llm-d-a-deep-dive', link: 'https://tidd.ly/4joDsGR' },
+  'openai': { title: 'Introduction to OpenAI', page: 'https://kodekloud.com/courses/introduction-to-openai', link: 'https://tidd.ly/4lkHBOI' },
+  'ollama': { title: 'Running Local LLMs With Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: '' },
+  'linux-basics': { title: 'Linux Basics', page: 'https://kodekloud.com/courses/the-linux-basics-course', link: 'https://tidd.ly/3X5PMEE' },
+  'shell-scripts': { title: 'Shell Scripts for Beginners', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: '' },
+  'docker-beginners': { title: 'Docker for the Absolute Beginner', page: 'https://kodekloud.com/courses/docker-for-the-absolute-beginner', link: '' },
+  'k8s-beginners': { title: 'Kubernetes for the Absolute Beginners', page: 'https://kodekloud.com/courses/kubernetes-for-the-absolute-beginners-hands-on', link: '' },
+  'cka': { title: 'Certified Kubernetes Administrator (CKA)', page: 'https://kodekloud.com/courses/certified-kubernetes-administrator-cka', link: '' },
+  'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: '' },
+  'mlops': { title: 'Fundamentals of MLOps', page: 'https://kodekloud.com/courses/fundamentals-of-mlops', link: '' },
+} satisfies Record<string, Course>;
+
+export type CourseKey = keyof typeof COURSES;
+type Pick = { course: CourseKey; why: string };
+
+export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
+  'same-question-seven-languages': {
+    intro: 'This post touched on tokenizers, picking a model, GPU serving and batching. If you want to go deeper on any of that, these are the KodeKloud courses I\'d start with.',
+    courses: [
+      { course: 'ai-foundations', why: 'What models and tokens really are, and how to pick a model. Basically Part 1 of this post, done properly.' },
+      { course: 'ai-infrastructure', why: 'Running models on your own GPUs, like I did here with Ollama, but with the tools people use in production.' },
+      { course: 'llm-d', why: 'Serving lots of users at once on Kubernetes. That\'s where a few looping answers start eating real GPU time.' },
+      { course: 'openai', why: 'Calling a hosted model from your own code. Handy once you\'re counting tokens on a bill instead of watts on a GPU.' },
+    ],
+  },
+  'energy-per-answer': {
+    intro: 'This post was about running a model on a GPU and serving many people at once. These KodeKloud courses go further on both.',
+    courses: [
+      { course: 'ollama', why: 'The tool I used here. Running, tuning and managing models on your own machine.' },
+      { course: 'ai-infrastructure', why: 'GPUs and serving with vLLM, where answering many people at once is the whole point.' },
+      { course: 'llm-d', why: 'Serving models on Kubernetes at scale, which is where batching saves real energy and money.' },
+    ],
+  },
+  'kubectl-why': {
+    intro: 'This post mixed Kubernetes and a small model on my own server. If you want to get solid at either, start here.',
+    courses: [
+      { course: 'k8s-beginners', why: 'Pods, deployments and services from zero, with labs. You\'ll read kubectl output like the broken pods in this post.' },
+      { course: 'cka', why: 'Troubleshooting a cluster properly. Fixing broken pods is a big part of the exam.' },
+      { course: 'ollama', why: 'Running a model like Qwen3 on your own machine, the way I did here.' },
+      { course: 'k8s-finops-agent', why: 'Building an AI agent that helps you keep Kubernetes costs down.' },
+    ],
+  },
+  'k8s-gpu-sharing': {
+    intro: 'This post was Kubernetes, GPUs and vLLM together. These KodeKloud courses cover each part.',
+    courses: [
+      { course: 'ai-infrastructure', why: 'vLLM and GPUs, the setup I was squeezing onto one T4 here.' },
+      { course: 'llm-d', why: 'Serving models across a Kubernetes cluster, the next step after sharing one GPU.' },
+      { course: 'cka', why: 'Running and fixing Kubernetes itself: scheduling, resources and pods that won\'t start.' },
+    ],
+  },
+  'long-context': {
+    intro: 'This post was about context length and GPU memory. These KodeKloud courses go deeper.',
+    courses: [
+      { course: 'ai-foundations', why: 'What models and tokens really are, explained from the start, so the context numbers here make sense.' },
+      { course: 'ollama', why: 'The tool I used here. Running models locally and changing settings like the context size.' },
+      { course: 'ai-infrastructure', why: 'Fitting models onto GPUs and serving them with vLLM.' },
+    ],
+  },
+  'will-it-fit': {
+    intro: 'This post was about fitting a model onto a GPU. If you want to run your own models, these KodeKloud courses are where I\'d start.',
+    courses: [
+      { course: 'ollama', why: 'The tool I used here. Pulling, running and managing models on your own machine.' },
+      { course: 'ai-infrastructure', why: 'GPUs, memory and serving models with vLLM, the step after Ollama.' },
+      { course: 'ai-foundations', why: 'What a model and its tokens really are, and how to pick one for the job.' },
+    ],
+  },
+};
+
+/** The courses for a post, ready to show, or null until every one of them has a link (so a post never shows half its list). */
+export function coursesFor(slug: string) {
+  const p = FOR_POST[slug];
+  if (!p) return null;
+  const list = p.courses.map((c) => ({ ...COURSES[c.course], key: c.course, why: c.why }));
+  return list.every((c) => c.link) ? { intro: p.intro, courses: list } : null;
+}

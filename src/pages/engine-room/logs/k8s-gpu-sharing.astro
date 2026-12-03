@@ -8,6 +8,7 @@ import { REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
 import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
 import ShareViz from '../../../components/viz/ShareViz.astro';
 
 const log = benchLogs.find((l) => l.slug === 'k8s-gpu-sharing')!;
@@ -179,6 +180,7 @@ resources:
       <RunItBox number={3} servers={[
         { template: 'Kubernetes on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, a one-node k3s cluster, the vLLM image and Qwen3-0.6B already on disk', minutes: 65, stop: 6, credits: 27 },
       ]} />
+      <CoursesBox slug="k8s-gpu-sharing" />
       <BenchLogSeries slug="k8s-gpu-sharing" part="nav" />
     </article>
 

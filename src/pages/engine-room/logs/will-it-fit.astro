@@ -8,6 +8,7 @@ import { REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
 import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
 import FitViz from '../../../components/viz/FitViz.astro';
 
 const log = benchLogs.find((l) => l.slug === 'will-it-fit')!;
@@ -200,6 +201,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
       <RunItBox number={1} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, with the NVIDIA driver, Docker and Ollama already installed', minutes: 25, credits: 11 },
       ]} />
+      <CoursesBox slug="will-it-fit" />
       <BenchLogSeries slug="will-it-fit" part="nav" />
     </article>
 

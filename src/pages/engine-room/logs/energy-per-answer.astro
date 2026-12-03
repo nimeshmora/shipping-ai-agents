@@ -9,6 +9,7 @@ import { KODEBOX, REPO } from '../../../lib/site';
 import { benchLogs } from '../../../lib/benchlogs';
 import BenchLogSeries from '../../../components/BenchLogSeries.astro';
 import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
 
 const log = benchLogs.find((l) => l.slug === 'energy-per-answer')!;
 const f = (name: string) => url(`bench-logs/05/${name}`);
@@ -193,6 +194,7 @@ CPU energy   : not readable on this machine`;
       <RunItBox number={5} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 15 GiB RAM and Ollama already installed', minutes: 58, stop: 7, credits: 21 },
       ]} />
+      <CoursesBox slug="energy-per-answer" />
       <BenchLogSeries slug="energy-per-answer" part="nav" />
     </article>
 

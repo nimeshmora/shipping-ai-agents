@@ -78,6 +78,16 @@ export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
       { course: 'shell-scripts', why: 'The next step after typing commands: putting them in a script so the server does the work for you.' },
     ],
   },
+  'learning-path': {
+    intro: 'If you want a guided course for the parts of the job above, these are the KodeKloud ones I\'d start with.',
+    courses: [
+      { course: 'linux-basics', why: 'Step 2 of the path. Every GPU server runs Linux, so start here if the terminal is new to you.' },
+      { course: 'k8s-beginners', why: 'Pods, deployments and services from zero, with labs. Where most models run in a company.' },
+      { course: 'ai-infrastructure', why: 'GPUs and serving models with vLLM. The core of the job.' },
+      { course: 'llm-d', why: 'Serving models across many GPUs on Kubernetes, once one GPU isn\'t enough.' },
+      { course: 'cka', why: 'Running and fixing Kubernetes properly, for the on-call side of the job.' },
+    ],
+  },
   'will-it-fit': {
     intro: 'This post was about fitting a model onto a GPU. If you want to run your own models, these KodeKloud courses are where I\'d start.',
     courses: [

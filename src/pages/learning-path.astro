@@ -7,6 +7,7 @@ import { url } from '../lib/url';
 import { notebook } from '../lib/notebooks';
 import { allChapters, chapterHref } from '../lib/chapters';
 import { benchLogs } from '../lib/benchlogs';
+import CoursesBox from '../components/CoursesBox.astro';
 
 type Read = { nb: string; chapters?: number[]; all?: boolean; note?: string };
 type Step = { title: string; why: string; after: string; read: Read[]; logs?: number[] };
@@ -53,6 +54,54 @@ const steps: Step[] = [
   },
 ];
 
+
+// The job, part by part: what an AI infrastructure engineer does, the Bench Logs that show each part on a real GPU,
+// and what isn't on the site yet. When a new Bench Log covers a part, add its number to `logs` and take it out of `notYet`.
+type Part = { title: string; what: string; tasks: string[]; logs: number[]; notYet: string[]; step: number };
+const parts: Part[] = [
+  {
+    title: 'Serving the model',
+    what: 'Someone trained a model. Now it has to answer real people, all day, behind an API: picking the serving tool, setting the context length and answer limits, and putting many users on one GPU at once.',
+    tasks: ['Run a model behind an API with vLLM, Ollama, TGI or Triton', 'Batch many users onto one GPU', 'Set the context length and the longest answer allowed'],
+    logs: [5, 6],
+    notYet: ['vLLM against Ollama on the same GPU, same questions', 'Time to the first token, and how it changes as more people ask'],
+    step: 5,
+  },
+  {
+    title: 'Fitting models onto GPUs',
+    what: 'GPUs are expensive and their memory runs out fast. Before anything runs, someone has to work out whether a model fits, at what precision, and how much room is left for the conversation itself.',
+    tasks: ['Work out the memory a model needs at 16, 8 and 4 bits', 'Size the KV cache, the memory the conversation itself takes', 'Decide which GPU, and how many, a model needs'],
+    logs: [1, 2],
+    notYet: ['The same model on two different GPUs, side by side'],
+    step: 1,
+  },
+  {
+    title: 'Running it on Kubernetes',
+    what: 'In most companies the model runs on Kubernetes, next to everything else. Same skills as any platform job, plus GPUs: getting them into the cluster, sharing them, scaling the model, and fixing pods that won\'t start.',
+    tasks: ['Give pods access to GPUs, and share one GPU between pods', 'Roll out a new model version without dropping users', 'Debug pods that are stuck, crashing or out of memory'],
+    logs: [3, 4],
+    notYet: ['Scaling a model up and down on Kubernetes as traffic changes', 'Spreading one model across several GPUs with llm-d'],
+    step: 4,
+  },
+  {
+    title: 'Cost and efficiency',
+    what: 'A GPU costs money every hour it runs, busy or not. A big part of the job is knowing what one answer costs and finding where the money goes. Often it goes somewhere nobody expected.',
+    tasks: ['Measure cost per answer, tokens per second and GPU time', 'Choose quantization, batching and smaller models to save money', 'Find waste, like answers that loop until they hit the limit'],
+    logs: [5, 6, 1],
+    notYet: ['Renting a GPU against paying an API per token, for the same work'],
+    step: 5,
+  },
+  {
+    title: 'Keeping it running',
+    what: 'Once real people depend on it, someone has to know when it\'s slow or broken, ideally before the users do: the right numbers on a dashboard, alerts, and being on call.',
+    tasks: ['Watch latency, queue length, GPU memory and errors', 'Handle failures like the server replying with an error mid-answer', 'Plan for busy hours so the GPUs aren\'t full when it matters'],
+    logs: [6],
+    notYet: ['A monitoring dashboard for a model server, built from zero', 'What happens to answer times when the GPU is overloaded'],
+    step: 6,
+  },
+];
+const job = parts.map((p) => ({ ...p, bench: p.logs.map((n) => benchLogs.find((l) => l.number === n)!) }));
+
 const cache: Record<string, Awaited<ReturnType<typeof allChapters>>> = {};
 for (const s of steps) for (const r of s.read) cache[r.nb] ??= await allChapters(r.nb);
 const view = steps.map((s) => ({
@@ -66,13 +115,45 @@ const view = steps.map((s) => ({
 }));
 const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.length, 0), 0);
 ---
-<Base title="AI Infrastructure Learning Path" page="hub" where="AI Infrastructure Learning Path" description="Learn AI infrastructure from zero, in order: how a GPU runs AI, Linux, containers, Kubernetes, serving your own model, and taking an AI agent to production. Free illustrated chapters and real GPU tests.">
+<Base title="AI Infrastructure Learning Path: become an AI infrastructure engineer" page="hub" where="AI Infrastructure Learning Path" description="What an AI infrastructure engineer does, part by part, with a real GPU test for each. Then learn it from zero, in order: how a GPU runs AI, Linux, containers, Kubernetes, serving your own model, and taking an AI agent to production. Free illustrated chapters and real GPU tests.">
   <div slot="top" class="band nbp-band">
     <div class="wrap nbp-head">
       <h1>AI Infrastructure Learning Path</h1>
-      <p>Everything on this site, in the order I'd learn it: from what happens inside a GPU to an AI agent running in production. {steps.length} steps, {total} free chapters, and real GPU tests you can repeat.</p>
+      <p>How to become an AI infrastructure engineer: what the job is, part by part, with my own GPU tests for each part. Then everything on this site in the order I'd learn it. {steps.length} steps, {total} free chapters, and real GPU tests you can repeat.</p>
+      <p class="aie-jump"><a href="#the-job">What the job is</a> · <a href="#steps">The {steps.length} steps</a></p>
     </div>
   </div>
+
+  <section class="aie" id="the-job">
+    <h2 class="aie-h">What does an AI infrastructure engineer do?</h2>
+    <p class="aie-lead">They run the machines and systems that AI models answer from. They don't train the models, and they don't build the chatbot on top. They make sure the model answers fast, stays up, and doesn't cost more than it should. I've spent about 15 years running servers and platforms, and this is that same job with GPUs and models added. The GPUs change a lot: they're expensive, their memory runs out, and one badly set limit can quietly double a bill.</p>
+    <div class="aie-grid">
+      {job.map((p) => (
+        <article class="aie-part">
+          <h3>{p.title}</h3>
+          <p class="aie-what">{p.what}</p>
+          <p class="aie-sub">What you'd actually do</p>
+          <ul class="aie-tasks">{p.tasks.map((t) => <li>{t}</li>)}</ul>
+          <p class="aie-sub">See it on a real GPU</p>
+          <ul class="aie-logs">
+            {p.bench.map((l) => <li><a href={url(`engine-room/logs/${l.slug}/`)}>Bench Log #{l.number}: {l.title}</a><span>{l.answer}</span></li>)}
+          </ul>
+          <p class="aie-next"><b>Not on the site yet:</b> {p.notYet.join('. ')}. <a href={`#step-${p.step}`}>Learn the basics: step {p.step}</a></p>
+        </article>
+      ))}
+    </div>
+
+    <h3 class="aie-h3">How it's different from the jobs next to it</h3>
+    <ul class="aie-list">
+      <li><b>ML engineer or data scientist:</b> trains and tests the models. An AI infra engineer runs what they make.</li>
+      <li><b>MLOps engineer:</b> builds the pipelines for training, data and model versions. Lots of overlap, but MLOps leans toward training, and AI infra leans toward serving.</li>
+      <li><b>AI application engineer:</b> builds the chatbot, the agent or the search on top. They call the model. You keep it running.</li>
+      <li><b>Platform, DevOps or SRE engineer:</b> the closest one. Same Linux, containers, Kubernetes and on-call, plus GPUs and models. That's why people from those jobs move into AI infra so well.</li>
+    </ul>
+
+    <h2 class="aie-h" id="steps">Learn it, step by step</h2>
+    <p class="aie-lead">Linux, then containers and Kubernetes, then how a model runs on a GPU, then serving it, then production. Every chapter is free.</p>
+  </section>
 
   <ol class="lp">
     {view.map((s, i) => (
@@ -103,4 +184,25 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
       </li>
     ))}
   </ol>
+  <div class="aie"><CoursesBox slug="learning-path" /></div>
 </Base>
+
+<style>
+  .aie{padding:0 0 8px}
+  .aie > .aie-h:first-child{margin-top:28px}
+  .aie-jump{font-weight:600}
+  .aie-h{margin:44px 0 10px;font-size:1.7rem;font-weight:800;letter-spacing:-.02em;scroll-margin-top:80px}
+  .aie-h3{margin:36px 0 8px;font-size:1.3rem;font-weight:800}
+  .aie-lead{margin:0 0 22px;font-size:1.05rem;line-height:1.6;max-width:820px;color:var(--x-muted)}
+  .aie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
+  .aie-part{padding:18px 20px;border:1px solid var(--x-line2);border-radius:12px;background:var(--x-card)}
+  .aie-part h3{margin:0;font-size:1.2rem;font-weight:800}
+  .aie-what{margin:6px 0 0;line-height:1.5;color:var(--x-muted);font-size:.95rem}
+  .aie-sub{margin:14px 0 4px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--x-muted)}
+  .aie-tasks,.aie-logs{margin:0;padding-left:18px;line-height:1.45;font-size:.95rem}
+  .aie-tasks li,.aie-logs li{margin:4px 0}
+  .aie-logs span{display:block;font-size:.85rem;color:var(--x-muted);margin-top:2px}
+  .aie-next{margin:14px 0 0;font-size:.88rem;line-height:1.45}
+  .aie-list{line-height:1.6;padding-left:20px;max-width:820px}
+  .aie-list li{margin:6px 0}
+</style>

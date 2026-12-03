@@ -47,14 +47,14 @@ es,144,0,51278,0,0.0,375
 zh,144,1,30193,2048,0.068,204
 ar,144,11,45587,22528,0.494,76`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/06/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI model the same 48 questions in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic, counted the tokens, and measured the GPU energy of every answer. Sinhala cost 4 times English. Most of that was the model stuck repeating itself.">
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/06/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI model the same 48 questions in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic on one GPU. A Sinhala answer took 2 minutes against 28 seconds in English, and about 4 times the GPU time, credits and energy. Most of that was the model stuck repeating itself.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
           <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
-          <p class="hero-sub">Same 48 questions, 7 languages, my own Sinhala included. I counted the tokens, then measured how much GPU energy every answer took.</p>
+          <p class="hero-sub">Same 48 questions, 7 languages, my own Sinhala included. I counted the tokens, then measured how long every answer took, what it cost, and how much GPU energy it used.</p>
           <ul class="bl-kit">
             <li>{log.date}</li>
             <li>NVIDIA Tesla T4</li>
@@ -70,7 +70,14 @@ ar,144,11,45587,22528,0.494,76`;
     <article class="bl-main">
 
       <h2>The short answer</h2>
-      <p>No. On my GPU, a Sinhala answer took <b>4 times</b> the energy of an English one: 0.1712 Wh vs 0.0429 Wh. Tamil was 3.6 times. Hindi and Arabic were about 2 times. Spanish and Chinese were about the same as English, or cheaper.</p>
+      <p>No. Same model, same GPU, same 48 questions, and Sinhala cost about <b>4 times</b> English every way I measured it:</p>
+      <ul>
+        <li><b>Waiting:</b> a typical Sinhala answer took about <b>2 minutes</b> (122.6 s). English took 28 seconds.</li>
+        <li><b>GPU time and money:</b> 1,000 Sinhala answers need about 2 h 32 min of GPU time, <b>63.5 credits</b> at my KodeBox rate. English needs 38 minutes, 15.9 credits.</li>
+        <li><b>A per-token bill:</b> a whole Sinhala request, question and answer, is <b>3.8 times</b> the tokens of English.</li>
+        <li><b>Energy:</b> the GPU's own meter says <b>0.1712 Wh</b> a Sinhala answer, against 0.0429 Wh for English. That's the hard proof under all of the above.</li>
+      </ul>
+      <p>Tamil was close behind at about 3.6 times. Hindi and Arabic were about 2 times on the GPU. Spanish and Chinese were about the same as English, or cheaper.</p>
       <p>But the reason wasn't what I expected. I thought Sinhala just needs more tokens. It does, a lot more. But when I opened the answers, <b>103 of the 144 Sinhala answers never finished</b>. The model got stuck saying the same few words again and again, until it hit the limit. 91% of all the Sinhala tokens it wrote were in those stuck answers.</p>
       <figure class="bl-shot"><img src={f('summary.webp')} width="1480" height="280" loading="eager" alt="Terminal: gpu_summary.py for the recorded run. Median of 3 runs: English 439 tokens an answer and 0.0429 Wh, Sinhala 1595 and 0.1712 Wh (4.0x, 103 of 144 capped), Tamil 1417 and 0.1531 Wh (3.6x, 80 capped), Hindi 0.0947 Wh, Spanish 0.0392, Chinese 0.0259, Arabic 0.0844" />
         <figcaption>The real summary from the GPU server. "capped" means the answer hit the 2,048-token limit.</figcaption></figure>
@@ -253,6 +260,37 @@ ar,144,11,45587,22528,0.494,76`;
       <p class="small">Worked out from the measured times, not billed: median time for 48 answers, times 1,000 / 48, at 25 credits an hour. A real service would see the same ratios in its own GPU bill, whatever its price.</p>
       <p>So serving the same 1,000 questions in Sinhala needs about 4 times the GPU time of English. Most of that extra time is the loops, which nobody gets anything useful from.</p>
 
+      <h3>How much of that pays for the loops</h3>
+      <p>For Sinhala and Tamil I can split that cost. Both used almost the same energy per 1,000 tokens as English (0.107 and 0.108 Wh, against 0.098), so the share of tokens is close to the share of the cost. 91% of the Sinhala tokens and 77% of the Tamil tokens were in looping answers. So, roughly:</p>
+      <ul>
+        <li><b>Sinhala:</b> of the 63.5 credits for 1,000 answers, about <b>58 pay for loops</b>. About 5.5 pay for the answers that finished.</li>
+        <li><b>Tamil:</b> of the 56.8 credits, about <b>44 pay for loops</b> and 13 for finished answers.</li>
+      </ul>
+      <p>So for Sinhala, the loops are most of the bill. I left Arabic out of this split on purpose: its loops ran mostly alone at the end of each run, so they cost more per token than the rest, and a token share would undercount them.</p>
+
+      <h3>If you pay per token instead</h3>
+      <p>Most people don't run their own GPU. They use an API and pay per token, for the question and the answer both. Part 1 counted the question tokens, and Part 2 counted the answer tokens, both on Llama 3.1's tokenizer. Put the two together and you get what one request would cost in tokens:</p>
+      <div class="bl-scroll">
+        <table class="bl-table bl-results">
+          <thead><tr><th>Language</th><th>Question tokens</th><th>Answer tokens</th><th>Whole request</th><th>x English</th><th>GPU time, x English</th></tr></thead>
+          <tbody>
+            <tr class="bad"><td>Sinhala</td><td>88 (7.5x)</td><td>1,605</td><td><b>1,693</b></td><td><b>3.8x</b></td><td>4.0x</td></tr>
+            <tr class="bad"><td>Tamil</td><td>71 (6.0x)</td><td>1,441</td><td><b>1,512</b></td><td><b>3.4x</b></td><td>3.6x</td></tr>
+            <tr><td>Hindi</td><td>24 (2.0x)</td><td>709</td><td>733</td><td>1.6x</td><td>2.2x</td></tr>
+            <tr><td>English</td><td>12</td><td>438</td><td>449</td><td>1.0x</td><td>1.0x</td></tr>
+            <tr><td>Spanish</td><td>15 (1.2x)</td><td>356</td><td>371</td><td>0.8x</td><td>0.9x</td></tr>
+            <tr><td>Arabic</td><td>15 (1.3x)</td><td>317</td><td>332</td><td><b>0.7x</b></td><td><b>1.9x</b></td></tr>
+            <tr><td>Chinese</td><td>12 (1.1x)</td><td>210</td><td>222</td><td>0.5x</td><td>0.6x</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Averages per request, Llama 3.1 tokenizer. Question tokens: the Part 1 total for 48 questions, divided by 48. Answer tokens: all tokens written in 3 runs, divided by 144. Ollama also wraps each question in a short chat template, which isn't counted here. "GPU time, x English" is from the 1,000-answers table above.</p>
+      <p>Two things I didn't see coming:</p>
+      <ul>
+        <li><b>The question is the small part.</b> Sinhala questions take 7.5 times the tokens of English, which sounds terrible. But a question is about 90 tokens and the answer is over 1,600. The whole request ends up at 3.8x, and nearly all of that comes from the answers, which means the loops. A lot of APIs also charge more for answer tokens than for question tokens, which makes the answer side count even more.</li>
+        <li><b>A token bill and a GPU bill can tell different stories.</b> Arabic used fewer tokens than English, so on a per-token bill it looks about 25% cheaper. On my GPU it took almost twice the time, because of those few looping answers running alone. If you pay per token, that's the API company's problem. If you run your own GPU, it's yours.</li>
+      </ul>
+
       <h3>All 21 runs</h3>
       <p>Here's every run, in the order they ran. Nothing is left out, including the two runs with a retry and the slow Chinese run in round 3.</p>
       <div class="bl-scroll">
@@ -294,6 +332,15 @@ ar,144,11,45587,22528,0.494,76`;
         <li><b>Server time and credits</b>, from the KodeBox logs: the GPU server ran 104 minutes, including 6 to stop, and used 41 credits. The CPU server ran 3 minutes and used 1 credit. Details are in the box at the end.</li>
       </ul>
 
+      <h2>If I ran this as a real service</h2>
+      <p>The loops are the expensive part, so that's where I'd start. Here's what I'd do, and what the numbers from this run say about each one:</p>
+      <ul>
+        <li><b>Set a lower answer limit.</b> Every loop ran to 2,048 tokens. With a 1,024 limit, each loop stops 1,024 tokens earlier. Just from the loops, that cuts at least <b>46% of the Sinhala tokens</b> (an average answer drops from 1,605 tokens to 872 or less), 39% of Tamil, 25% of Arabic and 9% of Hindi. English and Spanish had no loops, so nothing changes for them. The catch: some real answers are long too. In my practice run with a 1,024 limit, two out of three Sinhala and Tamil answers hit it, so pick the limit from your own answers, not from mine.</li>
+        <li><b>Catch loops while the answer is still being written.</b> The <code>zlib</code> check from <a href={`${TOOL}/loops.py`}>loops.py</a> is a few lines of Python. Run it on the last part of the answer as it streams in, and stop the answer once it starts repeating, instead of paying for the full 2,048 tokens. I only ran it after the fact here, so I haven't measured how early it catches a loop.</li>
+        <li><b>Pick a model that knows your language.</b> Part 1 already shows the difference: Gemma 2's tokenizer needs 3.4x for Sinhala and GPT-4o's needs 2.4x, against 7.5x on Llama 3.1. A model trained on more Sinhala would probably loop less too. I haven't tested that yet. It's the obvious next Bench Log.</li>
+        <li><b>Try some randomness or a repeat penalty.</b> Ollama has a <code>repeat_penalty</code> setting, and a temperature above 0 can also knock a model out of a loop. Both are untested here. I kept them fixed so the runs could be compared.</li>
+      </ul>
+
       <h2>What this test doesn't tell you</h2>
       <ul>
         <li>It's one model. Llama 3.1 8B doesn't list Sinhala or Tamil as supported. A model trained on more of them would probably loop less, and Part 1 shows some tokenizers handle them way better.</li>
@@ -304,7 +351,7 @@ ar,144,11,45587,22528,0.494,76`;
         <li>It's GPU energy only, on one T4, 16 at a time. The rest of the server isn't counted. Bench Log #5 explains what that leaves out.</li>
         <li>Two runs (Sinhala in round 2, Tamil in round 3) each had one failed request that got retried. Their energy includes the failed part. The medians mostly hide it.</li>
         <li>In round 3, Chinese took 102 seconds instead of 66, for about the same number of tokens. I don't know why. The median uses the other two.</li>
-        <li>Part 1 counts the questions, not the answers. On a paid API you pay for both.</li>
+        <li>The per-token table uses Llama 3.1's tokenizer for both questions and answers. A paid API runs a different model with a different tokenizer, so its answers, and its loops, would be different.</li>
       </ul>
 
       <h2>Try it yourself</h2>
@@ -328,7 +375,20 @@ ar,144,11,45587,22528,0.494,76`;
 
     <aside class="bl-side" aria-label="Bench Log #6 at a glance">
       <div class="bl-card">
-        <p class="bl-card-tag">At a glance</p>
+        <p class="bl-card-tag">Wait for one answer</p>
+        <ul class="bl-meter">
+          <li class="bad"><span>Sinhala</span><b>123 s</b><i style="--w:100%"></i></li>
+          <li class="bad"><span>Tamil</span><b>121 s</b><i style="--w:98.5%"></i></li>
+          <li><span>Hindi</span><b>37 s</b><i style="--w:30.4%"></i></li>
+          <li><span>English</span><b>28 s</b><i style="--w:23.1%"></i></li>
+          <li><span>Spanish</span><b>22 s</b><i style="--w:17.7%"></i></li>
+          <li><span>Chinese</span><b>15 s</b><i style="--w:11.8%"></i></li>
+          <li><span>Arabic</span><b>6 s</b><i style="--w:5.1%"></i></li>
+        </ul>
+        <p class="bl-card-foot">Median time for one answer, from asking to the last token, 16 people asking at once. Arabic answers were short, but a few loops still made each Arabic run take about twice as long as English.</p>
+      </div>
+      <div class="bl-card" style="margin-top:16px">
+        <p class="bl-card-tag">GPU energy per answer</p>
         <ul class="bl-meter">
           <li class="bad"><span>Sinhala</span><b>0.171 Wh</b><i style="--w:100%"></i></li>
           <li class="bad"><span>Tamil</span><b>0.153 Wh</b><i style="--w:89%"></i></li>

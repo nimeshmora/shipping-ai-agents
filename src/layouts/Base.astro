@@ -46,7 +46,7 @@ const navLinks = [
 const fullTitle = hub ? (title && title !== 'Ship It with Nimesha' ? `${title} | Ship It with Nimesha` : 'Ship It with Nimesha') : page === 'cover' ? `${nb!.title} | Ship It with Nimesha` : `${title} | ${nb!.title}`;
 ---
 <!doctype html>
-<!-- Light is the default look. A reader who presses "Go dark" gets dark from then on (saved in this browser). -->
+<!-- Light unless the computer is set to dark. A reader who presses the button keeps that choice (saved in this browser). -->
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
@@ -69,7 +69,8 @@ const fullTitle = hub ? (title && title !== 'Ship It with Nimesha' ? `${title} |
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter:wght@400;500;600;700;800&family=Itim&family=JetBrains+Mono&family=Nunito:ital,wght@0,400;0,700;0,800;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
   <script is:inline>
-    try { var s = JSON.parse(localStorage.getItem('sai-notebook') || '{}'); if (s.theme) document.documentElement.setAttribute('data-theme', s.theme); } catch (e) {}
+    // The reader's own pick wins. Without one, follow the computer's setting (most developers run dark).
+    try { var s = JSON.parse(localStorage.getItem('sai-notebook') || '{}'); var t = s.theme || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : null); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
   </script>
   {import.meta.env.PROD && GOATCOUNTER && (
     <script is:inline async data-goatcounter={`https://${GOATCOUNTER}.goatcounter.com/count`} src="https://gc.zgo.at/count.js"></script>

@@ -1,0 +1,26 @@
+---
+// One quiet line at the end of a chapter: the KodeKloud courses that let you practise this notebook with labs.
+// The list per notebook is FOR_NOTEBOOK in src/lib/courses.ts. Clicks are counted in GoatCounter as labs/<notebook>/<course>.
+import { COURSES, FOR_NOTEBOOK } from '../lib/courses';
+const { nb } = Astro.props as { nb: string };
+const list = (FOR_NOTEBOOK[nb] ?? []).map((k) => ({ key: k, ...COURSES[k] })).filter((c) => c.link);
+---
+{list.length > 0 && (
+  <aside class="ch-labs" aria-label="Practise this with labs">
+    <span class="ch-labs-h">Practise it with labs</span>
+    <span class="ch-labs-list">
+      {list.map((c) => (
+        <a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`labs/${nb}/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title} <span aria-hidden="true">&#8599;</span></a>
+      ))}
+    </span>
+  </aside>
+)}
+
+<style>
+  .ch-labs{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin:28px 0 0;padding:12px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--soft);font-family:'Inter',system-ui,sans-serif;font-size:.74rem}
+  .ch-labs-h{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .ch-labs-list{display:flex;flex-wrap:wrap;gap:6px 16px}
+  .ch-labs a{font-weight:600;color:var(--hand);text-decoration:none}
+  .ch-labs a:hover{text-decoration:underline}
+  .ch-labs a span{opacity:.7}
+</style>

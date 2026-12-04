@@ -7,8 +7,8 @@
    The notebook chapters keep their hand-drawn look inside the page; only the top bar and side menu change.
    Rules start with "html:root body" so they win over the older rules without !important. */
 
-/* ---- Tokens ---- */
-html:root body.hub-page{
+/* ---- Tokens (every page) ---- */
+html:root body{
   --x-bg:#07080d;--x-card:#0e1017;--x-soft:#151822;--x-line:#1f2331;--x-line2:#2c3245;
   --x-text:#eceef5;--x-muted:#959cb0;--x-accent:#8f80ff;--x-on-accent:#fff;--x-link:#ab9fff;
   --x-ok:#3ddc84;--x-grid:rgba(255,255,255,.028);--x-glow:rgba(124,104,255,.20);
@@ -20,7 +20,7 @@ html:root body.hub-page{
   --x-band-a:transparent;--x-band-b:transparent;--x-band-dot:transparent;
   --tc-glow:rgba(143,128,255,.10);
 }
-html:root[data-theme="light"] body.hub-page{
+html:root[data-theme="light"] body{
   --x-bg:#f5f6fb;--x-card:#ffffff;--x-soft:#f1f2f8;--x-line:#e4e6f0;--x-line2:#d2d6e4;
   --x-text:#0f1222;--x-muted:#5b6176;--x-accent:#5546f5;--x-on-accent:#fff;--x-link:#4a3bea;
   --x-ok:#11924f;--x-grid:rgba(15,18,34,.04);--x-glow:rgba(85,70,245,.10);
@@ -29,14 +29,16 @@ html:root[data-theme="light"] body.hub-page{
   --tc-glow:rgba(85,70,245,.07);
 }
 
-/* ---- Page background: faint grid and two soft glows at the top ---- */
-html:root body.hub-page{
+/* ---- Page background: faint grid and two soft glows at the top (every page) ---- */
+html:root body,html:root body.hub-page{
   background:
     radial-gradient(900px 420px at 12% -120px,var(--x-glow),transparent 70%),
     radial-gradient(700px 360px at 92% -80px,rgba(34,211,238,.08),transparent 70%),
     linear-gradient(var(--x-grid) 1px,transparent 1px) 0 0/44px 44px,
     linear-gradient(90deg,var(--x-grid) 1px,transparent 1px) 0 0/44px 44px,
     var(--x-bg);
+}
+html:root body.hub-page{
   & .band,& .rl-band,& .nbp-band,& .strip-band{background:transparent;border-bottom:0}
   & .hero-band{background:transparent;border-bottom:0}
   & .hero-band::before{display:none}
@@ -278,8 +280,50 @@ html:root body.hub-page{
   & .er-idx{border-radius:8px;color:var(--x-accent);border-color:color-mix(in srgb,var(--x-accent) 40%,var(--x-line))}
 }
 
-/* ---- Notebook chapters: only the frame around the page ---- */
-html:root body:not(.hub-page) .toc h2{font-family:'Space Grotesk','Inter',system-ui,sans-serif;letter-spacing:-.02em}
+/* ---- Notebook pages (cover, how to use, chapters, word list): the same frame as the rest of the site ----
+   The page itself keeps its drawings, sticky notes and hand lettering. Only what is around it changes:
+   colours, top bar, side menu, the paper card, buttons and Previous / Next. */
+html:root body:not(.hub-page){
+  --desk:var(--x-bg);--paper:var(--x-card);--rule:var(--x-line2);--soft:var(--x-soft);--muted:var(--x-muted);--hand:var(--x-link);
+  & .bar{background:color-mix(in srgb,var(--x-bg) 78%,transparent);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--x-line)}
+  & .brand,& .brand>span:last-child{color:var(--x-text)}
+  & .brand i{color:var(--x-muted)}
+  & .where{font-family:var(--x-font);font-size:.82rem;color:var(--x-muted)}
+  & .bar button,& .gh{border:1px solid var(--x-line2);border-radius:999px;background:transparent;color:var(--x-text);box-shadow:none}
+  & .gh a{color:var(--x-text)}
+  & .bar button:hover,& .gh a:hover{background:var(--x-soft)}
+  & .site-nav a{color:var(--x-muted)}
+  & .site-nav a:hover{color:var(--x-text);background:var(--x-soft)}
+
+  /* side menu */
+  & .toc{font-family:var(--x-font)}
+  & .toc .tohub{font-family:var(--x-mono);font-size:.68rem;font-weight:600;letter-spacing:.04em;color:var(--x-muted);margin:0 0 14px 8px}
+  & .toc .tohub:hover{color:var(--x-text);text-decoration:none}
+  & .toc h2{font-family:var(--x-head);font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--x-text);margin:0 0 10px 8px}
+  & .toc a{font-family:var(--x-font);font-size:.7rem;color:var(--x-text);border-radius:10px;padding:6px 8px}
+  & .toc a .n{font-family:var(--x-mono);font-size:.66rem;font-weight:600;border:1px solid var(--x-line2);border-radius:6px;line-height:1.8;color:var(--x-muted)}
+  & .toc a .ok{font-family:var(--x-font);color:var(--x-ok)}
+  & .toc a:hover{background:var(--x-soft)}
+  & .toc a[aria-current="page"]{background:color-mix(in srgb,var(--x-accent) 14%,transparent);box-shadow:none}
+  & .toc a[aria-current="page"] .n{border-color:var(--x-accent);color:var(--x-accent);background:var(--x-card)}
+  & .toc .sep{font-family:var(--x-mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--x-muted);margin:16px 8px 6px}
+
+  /* the page */
+  & .paper{border:1px solid var(--x-line);border-radius:22px;box-shadow:var(--x-shadow)}
+  & .btn{font-family:var(--x-font);font-weight:600;border:1px solid var(--x-line2);border-radius:10px;background:var(--x-card);color:var(--x-text);box-shadow:none;transform:none}
+  & .btn:hover{background:var(--x-soft);box-shadow:none;transform:none}
+  & .btn.primary{background:var(--x-grad);border:0;color:#fff}
+  & .btn.primary:hover{background:var(--x-grad);transform:translateY(-1px);box-shadow:0 10px 24px -12px var(--x-accent)}
+  & .pagenav{border-top:1px solid var(--x-line)}
+  & .pagenav a{border:1px solid var(--x-line);border-radius:14px;background:var(--x-card);font-family:var(--x-mono);font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;color:var(--x-muted);transition:border-color .15s ease,transform .15s ease}
+  & .pagenav a b{font-family:var(--x-head);font-size:.95rem;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--x-text)}
+  & .pagenav a:hover{background:var(--x-card);border-color:var(--x-accent);transform:translateY(-2px)}
+  & .foot{font-family:var(--x-font);font-size:.72rem;color:var(--x-muted)}
+  & .foot a{color:var(--x-link)}
+}
+@media (max-width:900px){
+  html:root body:not(.hub-page) .toc{background:var(--x-card);border-right:1px solid var(--x-line)}
+}
 
 /* ---- Smaller screens ---- */
 @media (max-width:1100px){

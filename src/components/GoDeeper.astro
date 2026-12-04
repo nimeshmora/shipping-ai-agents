@@ -2,7 +2,6 @@
 // The "Go deeper" box at the end of a notebook. Set it with `goDeeper` in src/lib/notebooks.ts.
 // It can also go inside a chapter: <GoDeeper nb="..." intro="..." courses={[...]} lab={{...}} />.
 // `lab` changes the little terminal picture; leave it out to show the kubectl one.
-// The links are affiliate links, so the box always says so, right next to them.
 // rel="sponsored" tells search engines they're paid links. GoatCounter counts each click as "go-deeper/<notebook>/<course number>".
 type Course = { name: string; url: string; for: string; label: string; tags: string[] };
 type Lab = { title: string; command: string; output: string; task: string };
@@ -36,5 +35,4 @@ const { nb, intro, courses, lab = defaultLab } = Astro.props;
       </a>
     ))}
   </div>
-  <small>{courses.length > 1 ? 'These are affiliate links' : 'This is an affiliate link'}. If you sign up through one, I get a small share, at no extra cost to you. It helps keep these notebooks free.</small>
 </aside>

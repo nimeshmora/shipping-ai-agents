@@ -18,7 +18,7 @@ export const COURSES = {
   'ollama': { title: 'Running Local LLMs With Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: 'https://tidd.ly/4gbtfN8' },
   'linux-basics': { title: 'Linux Basics', page: 'https://kodekloud.com/courses/the-linux-basics-course', link: 'https://tidd.ly/3X5PMEE' },
   'shell-scripts': { title: 'Shell Scripts for Beginners', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: 'https://tidd.ly/4CD55F3' },
-  'docker-beginners': { title: 'Docker for the Absolute Beginner', page: 'https://kodekloud.com/courses/docker-for-the-absolute-beginner', link: '' },
+  'docker-beginners': { title: 'Docker for the Absolute Beginner', page: 'https://kodekloud.com/courses/docker-training-course-for-the-absolute-beginner', link: 'https://tidd.ly/4CyJ9e6' },
   'k8s-beginners': { title: 'Kubernetes for the Absolute Beginners', page: 'https://kodekloud.com/courses/kubernetes-for-the-absolute-beginners-hands-on', link: 'https://tidd.ly/4B19Ia8' },
   'cka': { title: 'Certified Kubernetes Administrator (CKA)', page: 'https://kodekloud.com/courses/cka-certification-course-certified-kubernetes-administrator', link: 'https://tidd.ly/3Xm8tEb' },
   'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: 'https://tidd.ly/4zV2Gmr' },
@@ -83,6 +83,7 @@ export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
     courses: [
       { course: 'linux-basics', why: 'Stage 1. Every GPU server runs Linux, so start here if the terminal is new to you.' },
       { course: 'shell-scripts', why: 'Stage 1. Put the commands you repeat into scripts, so the server does the work.' },
+      { course: 'docker-beginners', why: 'Stage 2. Images, containers and Dockerfiles from zero, with labs.' },
       { course: 'k8s-beginners', why: 'Stage 3. Pods, deployments and services from zero, with labs.' },
       { course: 'cka', why: 'Stage 3. Running and fixing Kubernetes properly, for the on-call side of the job.' },
       { course: 'ai-foundations', why: 'Stage 4. What models and tokens really are, and how to pick a model.' },

@@ -3,10 +3,14 @@
 //   me and the Learning Path button | the newest run with its numbers
 //   the 7 stages of the Learning Path, as a strip
 //   what an AI infra engineer runs (drawing) | the log of every run
+//   hands-on courses for each stage | the GPU server the tests ran on (KodeBox)
+// The course and KodeBox links are there because they are the next practical step, not as adverts:
+// each one says plainly what it is and what it gives you.
 // Runs come from src/lib/latest.ts (newest first), stages from src/lib/stages.ts. Styles: src/styles/modern.css.
 import { url } from '../lib/url';
 import { runs } from '../lib/latest';
-import { GOATCOUNTER } from '../lib/site';
+import { GOATCOUNTER, KODEBOX } from '../lib/site';
+import { COURSES } from '../lib/courses';
 import { STAGES, DEVOPS_START } from '../lib/stages';
 import { pastTalks } from '../lib/talks';
 import InfraSketch from './InfraSketch.astro';
@@ -14,6 +18,8 @@ const { notebooks, chapters } = Astro.props as { notebooks: number; chapters: nu
 const [top] = runs;
 const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
+const labTests = runs.filter((r) => r.href.startsWith('engine-room/logs/')).length;
+const pad = (n: number) => String(n).padStart(2, '0');
 const facts = [
   { n: String(runs.length), l: 'runs logged' },
   { n: String(chapters), l: 'free chapters' },
@@ -23,6 +29,7 @@ const facts = [
 ---
 <section class="bento" aria-label="Ship It with Nimesha">
   <div class="b-card b-hero">
+    <p class="b-prompt" aria-hidden="true"><span class="p-user">nimesha@lab</span>:<span class="p-dir">~</span>$ whoami<span class="p-cur"></span></p>
     <p class="b-status"><span class="b-live" aria-hidden="true"></span>AI infrastructure, measured</p>
     <div class="b-me">
       <img class="b-photo" src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" />
@@ -53,7 +60,10 @@ const facts = [
           {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
         </dl>
       )}
-      <a class="b-more" href={url(top.href)}>{top.cta ?? 'Read it'} <span aria-hidden="true">&rarr;</span></a>
+      <p class="b-links">
+        <a class="b-more" href={url(top.href)}>{top.cta ?? 'Read it'} <span aria-hidden="true">&rarr;</span></a>
+        {top.href.startsWith('engine-room/logs/') && <a class="b-sub" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-latest-rerun">Run it yourself on a KodeBox <span aria-hidden="true">&#8599;</span></a>}
+      </p>
     </article>
   )}
 
@@ -67,7 +77,7 @@ const facts = [
       {STAGES.map((s, i) => (
         <li style={`--h:${s.hue}`} class={i + 1 === DEVOPS_START ? 'is-start' : undefined}>
           <a href={url(`learning-path/#step-${i + 1}`)}>
-            <span class="b-sn">{i + 1}</span>
+            <span class="b-sn">{pad(i + 1)}</span>
             <span class="b-st">{s.short}</span>
             {i + 1 === DEVOPS_START && <span class="b-flag">DevOps starts here</span>}
           </a>
@@ -76,13 +86,36 @@ const facts = [
     </ol>
   </nav>
 
+  <div class="b-col b-col-l">
   <div class="b-sketch"><InfraSketch /></div>
 
+  <div class="b-card b-labs">
+    <div class="b-labs-head">
+      <p class="b-kick">Hands-on labs, by stage</p>
+      <p class="b-note">The chapters here are free. These KodeKloud courses add labs, so you type the commands yourself.</p>
+    </div>
+    <ol class="b-labs-list">
+      {STAGES.map((s, i) => (
+        <li style={`--h:${s.hue}`}>
+          <a class="b-lab-stage" href={url(`learning-path/#step-${i + 1}`)}><span>{pad(i + 1)}</span>{s.short}</a>
+          <span class="b-lab-courses">
+            {s.courses.map((k) => COURSES[k]).filter((c) => c.link).map((c, j) => (
+              <a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/home/stage-${i + 1}/${s.courses[j]}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title} <span aria-hidden="true">&#8599;</span></a>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ol>
+  </div>
+  </div>
+
+  <div class="b-col b-col-r">
   <div class="b-card b-log">
     <div class="b-log-head">
-      <p class="b-kick">Run log</p>
+      <p class="b-cmd"><span>$</span> ls runs/ --sort=date</p>
       <a class="b-more" href={url('engine-room/')}>AI Infra Lab <span aria-hidden="true">&rarr;</span></a>
     </div>
+    <p class="b-cols" aria-hidden="true"><span>DATE</span><span>RUN</span><span>RESULT</span></p>
     <ol>
       {runs.map((r) => (
         <li>
@@ -94,5 +127,22 @@ const facts = [
         </li>
       ))}
     </ol>
+  </div>
+
+  <div class="b-card b-box">
+    <p class="b-kick">The GPU server I test on</p>
+    <h2>KodeBox, "AI on GPU" template</h2>
+    <dl class="b-spec">
+      <div><dt>gpu</dt><dd>NVIDIA Tesla T4, 16 GB</dd></div>
+      <div><dt>cpu</dt><dd>4 vCPU</dd></div>
+      <div><dt>ready</dt><dd>NVIDIA driver, Docker, Ollama</dd></div>
+      <div><dt>start</dt><dd>about a minute</dd></div>
+    </dl>
+    <p class="b-note">All {labTests} tests in the AI Infra Lab ran on KodeBox servers. Each test page says how many minutes and credits it used.</p>
+    <p class="b-box-go">
+      <a class="btn kb-btn" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-gpu-card"><span class="kb-chip"><img src={url('kodebox-mark.png')} alt="" width="18" height="18" /></span>Start a KodeBox <span aria-hidden="true">&rarr;</span></a>
+      <a class="b-more" href={url('engine-room/')}>See the tests <span aria-hidden="true">&rarr;</span></a>
+    </p>
+  </div>
   </div>
 </section>

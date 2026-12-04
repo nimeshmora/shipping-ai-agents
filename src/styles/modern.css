@@ -171,6 +171,73 @@ html:root body.hub-page{
 }
 @keyframes b-pulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.6)}70%,100%{box-shadow:0 0 0 8px rgba(61,220,132,0)}}
 
+/* ---- Front page: the developer touches and the two "do it yourself" tiles ---- */
+html:root body.hub-page{
+  /* a shell prompt above my name */
+  & .b-prompt{margin:0;font:500 .82rem var(--x-mono);color:#8d93ab}
+  & .b-prompt .p-user{color:#3ddc84}
+  & .b-prompt .p-dir{color:#7aa2ff}
+  & .p-cur{display:inline-block;width:8px;height:1.05em;margin-left:6px;vertical-align:-2px;background:#cfd3e6;animation:b-blink 1.1s steps(1) infinite}
+  & .b-hero{gap:16px}
+
+  /* stage numbers as 01..07 */
+  & .b-sn{align-self:flex-start;width:auto;min-width:30px;padding:0 6px;font:700 .8rem var(--x-mono);letter-spacing:.02em}
+
+  /* run log: a command line and column names, like a CLI table */
+  & .b-cmd{margin:0;font:600 .82rem var(--x-mono);color:var(--x-text)}
+  & .b-cmd span{color:var(--x-ok)}
+  & .b-cols{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;margin:6px 0 0;padding:0 0 6px;font:600 .66rem var(--x-mono);letter-spacing:.1em;color:var(--x-muted)}
+  & .b-cols span:last-child{text-align:right}
+
+  /* latest run: second link */
+  & .b-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:auto !important}
+  & .b-sub{font-size:.85rem;font-weight:600;color:var(--x-muted);text-decoration:none;border-bottom:1px dashed var(--x-line2)}
+  & .b-sub:hover{color:var(--x-text);border-bottom-color:var(--x-text)}
+
+  /* two columns under the stages */
+  & .b-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  & .b-col-l{grid-column:span 5}
+  & .b-col-r{grid-column:span 7}
+  & .b-col>:last-child{flex:1}
+  & .b-col .b-sketch,& .b-col .b-log,& .b-col .b-labs,& .b-col .b-box{grid-column:auto}
+  & .b-sketch .isk{align-content:start}
+
+  /* hands-on labs table */
+  & .b-labs{grid-column:span 7;padding:22px 24px 14px}
+  & .b-note{margin:6px 0 0;font-size:.88rem;line-height:1.5;color:var(--x-muted)}
+  & .b-labs-list{list-style:none;margin:14px 0 0;padding:0}
+  & .b-labs-list li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:baseline;margin:0;padding:9px 0;border-top:1px solid var(--x-line)}
+  & .b-lab-stage{display:flex;gap:10px;align-items:baseline;font-weight:600;font-size:.9rem;color:var(--x-text);text-decoration:none}
+  & .b-lab-stage span{font:700 .74rem var(--x-mono);color:var(--h)}
+  & .b-lab-stage:hover{color:var(--h)}
+  & .b-lab-courses{display:flex;flex-wrap:wrap;gap:6px 8px}
+  & .b-lab-courses a{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;font-size:.8rem;font-weight:600;color:var(--x-text);text-decoration:none;background:var(--x-soft);border:1px solid var(--x-line);transition:border-color .15s ease,color .15s ease}
+  & .b-lab-courses a span{color:var(--x-muted);font-size:.8em}
+  & .b-lab-courses a:hover{border-color:var(--h);color:var(--h)}
+
+  /* the GPU server card */
+  & .b-box{grid-column:span 5;display:flex;flex-direction:column;gap:12px;padding:22px 24px}
+  & .b-box h2{margin:0;font-size:1.25rem;font-weight:700}
+  & .b-box .b-note{margin:0}
+  & .b-spec{margin:0;padding:12px 14px;border-radius:12px;background:#0b0d14;border:1px solid #23273a;font:500 .82rem/1.7 var(--x-mono)}
+  & .b-spec div{display:grid;grid-template-columns:64px minmax(0,1fr)}
+  & .b-spec dt{color:#7aa2ff}
+  & .b-spec dt::after{content:":";color:#5d637a}
+  & .b-spec dd{margin:0;color:#e6e8f2}
+  & .b-box-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:auto 0 0}
+  & .b-box .btn.kb-btn{background:var(--x-grad);box-shadow:0 10px 26px -12px var(--x-accent)}
+}
+@keyframes b-blink{50%{opacity:0}}
+@media (max-width:1100px){
+  html:root body.hub-page .b-col{grid-column:1 / -1}
+}
+@media (max-width:640px){
+  html:root body.hub-page .b-cols{display:none}
+  html:root body.hub-page .b-labs-list li{grid-template-columns:minmax(0,1fr);gap:6px}
+  html:root body.hub-page .b-labs{padding:18px}
+}
+@media (prefers-reduced-motion:reduce){html:root body.hub-page .p-cur{animation:none}}
+
 /* ---- Front page: notebooks, talks, newsletter, help ---- */
 html:root body.hub-page{
   & .layout.hub{padding-top:40px}

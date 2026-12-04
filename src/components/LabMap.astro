@@ -1,0 +1,141 @@
+---
+// The AI Infra Lab map: six areas of AI infrastructure, their smaller areas, and every Bench Log as a point
+// in the area it tested. Hover (or tap) a point to see the test, click it to open the log.
+// Thin lines go to the other areas the test touched. Dashed areas have no test yet.
+// Areas and places: src/lib/labmap.ts. Tests: src/lib/benchlogs.ts. Styles: src/styles/modern.css ("Lab map").
+import { url } from '../lib/url';
+import { benchLogs } from '../lib/benchlogs';
+import { AREAS, PLACES } from '../lib/labmap';
+
+const W = 1040, H = 750, R = 150, SR = 38;
+const centres = [[180, 200], [520, 190], [860, 200], [180, 560], [520, 570], [860, 560]];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// Where everything goes
+const subPos: Record<string, { x: number; y: number }> = {};
+const areas = AREAS.map((a, i) => {
+  const [cx, cy] = centres[i];
+  const ring = a.subs.length >= 5 ? 84 : a.subs.length === 4 ? 80 : 72;
+  const subs = a.subs.map((s, j) => {
+    const t = -Math.PI / 2 + (j * 2 * Math.PI) / a.subs.length + (a.subs.length === 4 ? Math.PI / 4 : 0);
+    const x = Math.round(cx + ring * Math.cos(t)), y = Math.round(cy + ring * Math.sin(t));
+    subPos[`${a.id}/${s.id}`] = { x, y };
+    // short names on one line, longer ones on two
+    const words = s.name.split(' ');
+    const lines = s.name.length > 11 && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [s.name];
+    return { ...s, key: `${a.id}/${s.id}`, x, y, lines };
+  });
+  return { ...a, cx, cy, subs };
+});
+const areaOf = (key: string) => areas.find((a) => a.id === key.split('/')[0])!;
+const subOf = (key: string) => areaOf(key).subs.find((s) => s.key === key)!;
+
+// The tests, placed
+const placed = benchLogs.filter((l) => PLACES[l.slug]).map((l) => ({ ...l, place: PLACES[l.slug] }));
+const mainCount: Record<string, number> = {};
+const points = placed.map((l) => {
+  const k = l.place.main, n = mainCount[k] ?? 0;
+  mainCount[k] = n + 1;
+  const p = subPos[k];
+  return { ...l, x: p.x + (n === 0 ? 0 : n % 2 ? 13 : -13), y: p.y - 10, hue: areaOf(k).hue };
+});
+const touched = new Set(placed.flatMap((l) => [l.place.main, ...l.place.also]));
+const mains = new Set(placed.map((l) => l.place.main));
+const testsIn = (id: string) => placed.filter((l) => [l.place.main, ...l.place.also].some((k) => k.startsWith(id + '/'))).length;
+const path = (k: string) => `${areaOf(k).name} › ${subOf(k).name}`;
+---
+<div class="lm" id="lab-map">
+  <div class="lm-stage">
+    <svg class="lm-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Map of AI infrastructure areas with each Bench Log placed in the area it tested">
+      <defs>
+        <pattern id="lm-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="rgba(255,255,255,.045)" /></pattern>
+        <radialGradient id="lm-glow"><stop offset="0" stop-color="#fff" stop-opacity=".18" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></radialGradient>
+      </defs>
+      <rect width={W} height={H} fill="url(#lm-grid)" />
+
+      {areas.map((a) => (
+        <g class="lm-area" data-area={a.id} style={`--h:${a.hue}`}>
+          <circle class="lm-ring" cx={a.cx} cy={a.cy} r={R} />
+          <text class="lm-aname" x={a.cx} y={a.cy - R - 12} text-anchor="middle">{a.name}</text>
+          {a.subs.map((s) => (
+            <g class={`lm-sub${mains.has(s.key) ? ' is-main' : touched.has(s.key) ? ' is-touched' : ' is-empty'}`} data-sub={s.key}>
+              <title>{touched.has(s.key) ? s.name : `${s.name}: no test yet`}</title>
+              <circle cx={s.x} cy={s.y} r={SR} />
+              {s.lines.map((ln, i) => <text x={s.x} y={s.y + (s.lines.length === 1 ? 20 : 15) + i * 11} text-anchor="middle">{ln}</text>)}
+            </g>
+          ))}
+        </g>
+      ))}
+
+      <g class="lm-links">
+        {points.flatMap((p) => p.place.also.filter((k) => subPos[k]).map((k) => {
+          const q = subPos[k], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2 - 40;
+          return <path class="lm-link" data-log={p.slug} d={`M${p.x} ${p.y} Q${mx} ${my} ${q.x} ${q.y}`} style={`--h:${p.hue}`} />;
+        }))}
+      </g>
+
+      {points.map((p) => (
+        <a class="lm-dot" href={url(`engine-room/logs/${p.slug}/`)} data-log={p.slug} style={`--h:${p.hue}`} aria-label={`Bench Log ${p.number}: ${p.title}`}>
+          <circle class="lm-halo" cx={p.x} cy={p.y} r="26" />
+          <circle class="lm-core" cx={p.x} cy={p.y} r="15" />
+          <text x={p.x} y={p.y + 4.5} text-anchor="middle">{pad(p.number)}</text>
+        </a>
+      ))}
+    </svg>
+  </div>
+
+  <aside class="lm-panel" aria-live="polite">
+    <div class="lm-info is-on" data-for="">
+      <p class="lm-k">How to read it</p>
+      <p class="lm-lead">Each big circle is one area of AI infrastructure. The small circles inside are the parts of it. Each numbered point is one test, sitting where it mainly measured, with lines to the other parts it touched.</p>
+      <p class="lm-lead">Point at a test to see it, click to open it. Dashed circles have no test yet.</p>
+      <ul class="lm-legend">
+        {areas.map((a) => (
+          <li><button type="button" data-area={a.id} style={`--h:${a.hue}`}><i></i>{a.name}<span>{testsIn(a.id)}</span></button></li>
+        ))}
+      </ul>
+    </div>
+    {points.map((p) => (
+      <div class="lm-info" data-for={p.slug} style={`--h:${p.hue}`} hidden>
+        <p class="lm-k">bench-log-{pad(p.number)} <span>{p.date}</span></p>
+        <p class="lm-path">{path(p.place.main)}</p>
+        <h3>{p.title}</h3>
+        <p class="lm-a">{p.answer}</p>
+        {p.place.also.length > 0 && <p class="lm-also"><b>Also touches</b>{p.place.also.map((k) => <span>{subOf(k).name}</span>)}</p>}
+        <p class="lm-cost">{p.kit.slice(0, 3).join(' · ')}<br />{p.cost.minutes} min, {p.cost.credits} credits</p>
+        <a class="btn primary" href={url(`engine-room/logs/${p.slug}/`)}>Open the log <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    ))}
+  </aside>
+</div>
+
+<script is:inline>
+(function () {
+  var map = document.getElementById('lab-map');
+  if (!map) return;
+  var sel = '', touch = false;
+  function select(slug) {
+    sel = slug;
+    map.classList.toggle('has-sel', !!slug);
+    map.querySelectorAll('.lm-dot').forEach(function (d) { d.classList.toggle('on', d.getAttribute('data-log') === slug); });
+    map.querySelectorAll('.lm-link').forEach(function (l) { l.classList.toggle('on', l.getAttribute('data-log') === slug); });
+    map.querySelectorAll('.lm-info').forEach(function (p) { var on = p.getAttribute('data-for') === slug; p.hidden = !on; p.classList.toggle('is-on', on); });
+  }
+  function focusArea(id) {
+    var now = map.getAttribute('data-focus') === id ? '' : id;
+    if (now) map.setAttribute('data-focus', now); else map.removeAttribute('data-focus');
+    map.querySelectorAll('.lm-legend button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-area') === now); });
+  }
+  map.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
+  map.querySelectorAll('.lm-dot').forEach(function (d) {
+    var slug = d.getAttribute('data-log');
+    d.addEventListener('mouseenter', function () { if (!touch) select(slug); });
+    d.addEventListener('focus', function () { select(slug); });
+    // On a touch screen the first tap shows the test, the second opens it.
+    d.addEventListener('click', function (e) { if (touch && sel !== slug) { e.preventDefault(); select(slug); } });
+  });
+  map.querySelector('.lm-stage').addEventListener('click', function (e) { if (!e.target.closest('.lm-dot')) select(''); });
+  map.querySelectorAll('.lm-legend button').forEach(function (b) { b.addEventListener('click', function () { focusArea(b.getAttribute('data-area')); }); });
+  map.querySelectorAll('.lm-area').forEach(function (g) { g.addEventListener('click', function (e) { if (!e.target.closest('.lm-dot')) focusArea(g.getAttribute('data-area')); }); });
+})();
+</script>

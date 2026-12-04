@@ -16,12 +16,12 @@ const day = (d: string, long = false) =>
       <h1 class="rl-name">Ship It <span>with</span> Nimesha</h1>
       <p class="rl-brand">AI infrastructure, measured.</p>
       <p class="rl-what">I run AI on real GPUs, Linux servers and Kubernetes, and write down every command and every number. Fifteen years in tech.</p>
+      <p class="rl-path"><a class="btn primary" href={url('learning-path/')}>New here? Start the AI Infrastructure Learning Path <span aria-hidden="true">&rarr;</span></a></p>
       {GOATCOUNTER && <p class="rl-visits" id="visits" hidden><b id="visits-n"></b> visits so far</p>}
     </div>
     <InfraSketch />
   </div>
 
-  <p class="rl-path"><a class="btn primary" href={url('learning-path/')}>New here? Follow the AI Infrastructure Learning Path <span aria-hidden="true">&rarr;</span></a></p>
 
   {top && (
     <article class="rl-top">

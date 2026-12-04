@@ -584,14 +584,14 @@
 :root body.hub-page{
   & .rl-band{border-bottom:1px solid var(--x-line);background:var(--x-bg)}
   & .rl{padding:40px 0 48px}
-  & .rl-me{display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding-bottom:28px;border-bottom:1px solid var(--x-line)}
-  & .rl-me > div{flex:1 1 320px;min-width:0}
+  & .rl-me{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:20px 28px;padding-bottom:28px;border-bottom:1px solid var(--x-line)}
+  & .rl-me > div{min-width:0}
   & .rl-photo{flex:none;width:88px;height:88px;object-fit:cover;object-position:50% 18%;border-radius:50%;background:var(--x-soft);border:1px solid var(--x-line)}
   & .rl-name{margin:0;font-size:clamp(1.6rem,2.6vw,2.2rem);font-weight:800;letter-spacing:-.02em;line-height:1.1}
   & .rl-name span{font-weight:500;color:var(--x-muted)}
   & .rl-what{margin:6px 0 0;font-size:clamp(1rem,1.3vw,1.15rem);color:var(--x-muted);line-height:1.45;max-width:760px}
   & .rl-brand{margin:6px 0 0;font-size:clamp(1.05rem,1.5vw,1.3rem);font-weight:700;color:var(--x-accent);letter-spacing:-.01em}
-  & .rl-path{margin:20px 0 0}
+  & .rl-path{margin:16px 0 0}
   & .rl-path .btn{display:inline-flex;align-items:center;gap:6px;white-space:normal;text-align:left;line-height:1.35}
   & .rl-visits{margin:6px 0 0;font-size:.85rem;color:var(--x-muted)}
   & .rl-visits b{color:var(--x-text)}
@@ -628,6 +628,8 @@
 }
 @media (max-width:900px){
   :root body.hub-page .rl-top{grid-template-columns:1fr}
+  :root body.hub-page .rl-me{grid-template-columns:auto minmax(0,1fr)}
+  :root body.hub-page .rl-me .isk{grid-column:1 / -1}
 }
 @media (max-width:640px){
   :root body.hub-page .rl{padding:28px 0 36px}

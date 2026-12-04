@@ -3,6 +3,7 @@ import { render, getCollection } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import Strip from '../../../components/Strip.astro';
 import GoDeeper from '../../../components/GoDeeper.astro';
+import ChapterLabs from '../../../components/ChapterLabs.astro';
 import { allChapters, notebookOf, slugOf } from '../../../lib/chapters';
 import { notebook } from '../../../lib/notebooks';
 import { REPO } from '../../../lib/site';
@@ -19,6 +20,8 @@ const nb = notebookOf(entry.id);
 const chapters = await allChapters(nb);
 const isLast = chapters[chapters.length - 1].id === entry.id;
 const deeper = isLast ? notebook(nb).goDeeper : undefined;
+// Chapters with their own courses box, or the Go deeper box, don't need the labs line too.
+const ownBox = !!deeper || (entry.body ?? '').includes('<CoursesBox');
 const checked = d.lastChecked ? d.lastChecked.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 const label = encodeURIComponent(`Chapter ${d.number}: ${d.title}`);
 ---
@@ -28,6 +31,7 @@ const label = encodeURIComponent(`Chapter ${d.number}: ${d.title}`);
     {d.quote && <Strip who={d.quote.who} text={d.quote.text} />}
     <Content />
     {deeper && <GoDeeper nb={nb} intro={deeper.intro} courses={deeper.courses} />}
+    {!ownBox && <ChapterLabs nb={nb} />}
     {checked && <p class="checked">Facts in this chapter last checked on {checked}.</p>}
     <p class="contribute">
       <a href={`${REPO}/edit/main/src/content/notebooks/${entry.id}.mdx`}>Edit this page</a>

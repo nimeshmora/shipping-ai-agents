@@ -6,7 +6,6 @@ import Base from '../layouts/Base.astro';
 import { url } from '../lib/url';
 import { REPO, GOATCOUNTER, BUTTONDOWN, FRONT_PAGE_NOTEBOOKS } from '../lib/site';
 import NotebookCard from '../components/NotebookCard.astro';
-import KodeBoxPopup from '../components/KodeBoxPopup.astro';
 import { notebooks } from '../lib/notebooks';
 import Talks from '../components/Talks.astro';
 import Subscribe from '../components/Subscribe.astro';
@@ -35,7 +34,6 @@ const totalChapters = Object.values(counts).reduce((a, b) => a + (b as number), 
     </div>
   </div>
 
-  <KodeBoxPopup />
   <dialog class="stage-panel" id="share-the-stage" aria-labelledby="stage-title">
     <button class="stage-close" type="button" data-close-stage aria-label="Close">&times;</button>
     <div class="stage">

@@ -103,6 +103,16 @@ export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
   },
 };
 
+// FOR_NOTEBOOK: the courses shown in one quiet line at the end of every chapter of a notebook
+// (src/components/ChapterLabs.astro). A chapter that has its own courses box, or the "Go deeper" box, skips it.
+export const FOR_NOTEBOOK: Record<string, CourseKey[]> = {
+  'learn-linux-the-linux-way': ['linux-basics', 'shell-scripts'],
+  'kubernetes-from-the-beginning': ['k8s-beginners', 'cka'],
+  'inside-the-machine': ['ai-foundations', 'ai-infrastructure'],
+  'running-your-own-models': ['ollama', 'ai-infrastructure', 'llm-d'],
+  'shipping-ai-agents': ['docker-beginners', 'k8s-beginners', 'k8s-finops-agent'],
+};
+
 /** The courses for a post, ready to show, or null until every one of them has a link (so a post never shows half its list). */
 export function coursesFor(slug: string) {
   const p = FOR_POST[slug];

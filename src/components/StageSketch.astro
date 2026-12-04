@@ -1,0 +1,125 @@
+---
+// A small line drawing for each stage of the Learning Path (src/pages/learning-path.astro).
+// `n` is the stage number, 1 to 7. Lines use the page colours, and `--h` (the stage colour) for the part that matters.
+const { n } = Astro.props as { n: number };
+---
+<svg class="sk" viewBox="0 0 260 160" role="img" aria-hidden="true" focusable="false">
+  {n === 1 && (
+    <g>
+      <rect class="sk-l" x="20" y="18" width="220" height="124" rx="10" />
+      <line class="sk-l" x1="20" y1="40" x2="240" y2="40" />
+      <circle class="sk-f" cx="34" cy="29" r="4" /><circle class="sk-f" cx="47" cy="29" r="4" /><circle class="sk-f" cx="60" cy="29" r="4" />
+      <text class="sk-m" x="34" y="64">$ ssh gpu-server</text>
+      <text class="sk-m" x="34" y="84">$ systemctl status ollama</text>
+      <text class="sk-m sk-h" x="34" y="104">● active (running)</text>
+      <text class="sk-m" x="34" y="124">$ journalctl -u ollama</text>
+      <rect class="sk-hf" x="186" y="114" width="8" height="13" />
+    </g>
+  )}
+  {n === 2 && (
+    <g>
+      <rect class="sk-h2" x="18" y="30" width="104" height="100" rx="10" />
+      <text class="sk-t sk-h" x="70" y="22" text-anchor="middle">one image</text>
+      <rect class="sk-l" x="32" y="44" width="76" height="22" rx="5" /><text class="sk-s" x="70" y="59" text-anchor="middle">your app</text>
+      <rect class="sk-l" x="32" y="72" width="76" height="22" rx="5" /><text class="sk-s" x="70" y="87" text-anchor="middle">Python 3.11</text>
+      <rect class="sk-l" x="32" y="100" width="76" height="22" rx="5" /><text class="sk-s" x="70" y="115" text-anchor="middle">libraries</text>
+      <path class="sk-a" d="M128 80 h26" /><path class="sk-a" d="M148 74 l7 6 l-7 6" />
+      <rect class="sk-l" x="166" y="26" width="76" height="30" rx="6" /><text class="sk-s" x="204" y="45" text-anchor="middle">laptop ✓</text>
+      <rect class="sk-l" x="166" y="65" width="76" height="30" rx="6" /><text class="sk-s" x="204" y="84" text-anchor="middle">test server ✓</text>
+      <rect class="sk-l" x="166" y="104" width="76" height="30" rx="6" /><text class="sk-s" x="204" y="123" text-anchor="middle">GPU server ✓</text>
+    </g>
+  )}
+  {n === 3 && (
+    <g>
+      <text class="sk-t sk-h" x="130" y="20" text-anchor="middle">"3 copies, always running"</text>
+      <rect class="sk-l" x="14" y="36" width="72" height="96" rx="8" /><text class="sk-s" x="50" y="124" text-anchor="middle">server 1</text>
+      <rect class="sk-l" x="94" y="36" width="72" height="96" rx="8" /><text class="sk-s" x="130" y="124" text-anchor="middle">server 2</text>
+      <rect class="sk-l" x="174" y="36" width="72" height="96" rx="8" /><text class="sk-s" x="210" y="124" text-anchor="middle">server 3</text>
+      <circle class="sk-hf2" cx="50" cy="72" r="18" /><text class="sk-s" x="50" y="76" text-anchor="middle">pod</text>
+      <circle class="sk-hf2" cx="130" cy="72" r="18" /><text class="sk-s" x="130" y="76" text-anchor="middle">pod</text>
+      <circle class="sk-d" cx="210" cy="72" r="18" /><path class="sk-x" d="M200 62 l20 20 M220 62 l-20 20" />
+      <path class="sk-a" d="M196 100 q14 12 28 0" /><path class="sk-a" d="M218 96 l6 4 l-5 5" />
+      <text class="sk-s sk-h" x="210" y="150" text-anchor="middle">restarted for you</text>
+    </g>
+  )}
+  {n === 4 && (
+    <g>
+      <text class="sk-t" x="20" y="22">GPU memory (VRAM), 16 GB</text>
+      <rect class="sk-l" x="20" y="32" width="220" height="30" rx="6" />
+      <rect class="sk-hf" x="22" y="34" width="100" height="26" rx="4" /><text class="sk-w" x="72" y="51" text-anchor="middle">4-bit model</text>
+      <rect class="sk-hf2" x="124" y="34" width="44" height="26" rx="4" /><text class="sk-s" x="146" y="51" text-anchor="middle">chat</text>
+      <text class="sk-s sk-h" x="206" y="51" text-anchor="middle">fits ✓</text>
+      <rect class="sk-l" x="20" y="76" width="220" height="30" rx="6" />
+      <rect class="sk-warn" x="22" y="78" width="216" height="26" rx="4" /><text class="sk-w" x="130" y="95" text-anchor="middle">16-bit model</text>
+      <rect class="sk-warn" x="240" y="78" width="16" height="26" rx="4" opacity=".55" />
+      <text class="sk-s sk-r" x="130" y="122" text-anchor="middle">too big: part of it spills to the CPU, slow</text>
+      <rect class="sk-l" x="20" y="136" width="36" height="18" rx="4" /><text class="sk-s" x="38" y="149" text-anchor="middle">The</text>
+      <rect class="sk-l" x="60" y="136" width="36" height="18" rx="4" /><text class="sk-s" x="78" y="149" text-anchor="middle">pod</text>
+      <rect class="sk-l" x="100" y="136" width="36" height="18" rx="4" /><text class="sk-s" x="118" y="149" text-anchor="middle">is</text>
+      <text class="sk-s sk-h" x="144" y="149">one token at a time</text>
+    </g>
+  )}
+  {n === 5 && (
+    <g>
+      {[30, 52, 74, 96, 118].map((y) => (<g><circle class="sk-l" cx="26" cy={y - 6} r="5" /><path class="sk-l" d={`M18 ${y + 8} q8 -10 16 0`} /><path class="sk-a" d={`M42 ${y} L96 80`} /></g>))}
+      <text class="sk-s" x="26" y="144" text-anchor="middle">16 people</text>
+      <rect class="sk-h2" x="98" y="56" width="74" height="48" rx="8" />
+      <text class="sk-t sk-h" x="135" y="76" text-anchor="middle">vLLM</text>
+      <text class="sk-m" x="135" y="93" text-anchor="middle">/v1/chat</text>
+      <path class="sk-a" d="M172 80 h18" /><path class="sk-a" d="M185 75 l6 5 l-6 5" />
+      <rect class="sk-l" x="196" y="52" width="54" height="56" rx="6" />
+      <rect class="sk-hf" x="204" y="62" width="38" height="24" rx="3" />
+      <text class="sk-w" x="223" y="78" text-anchor="middle">GPU</text>
+      <text class="sk-s" x="223" y="100" text-anchor="middle">1 card</text>
+      <text class="sk-s sk-h" x="160" y="136" text-anchor="middle">answered together:</text>
+      <text class="sk-s sk-h" x="160" y="150" text-anchor="middle">each answer far cheaper</text>
+    </g>
+  )}
+  {n === 6 && (
+    <g>
+      <rect class="sk-d" x="12" y="14" width="236" height="134" rx="12" />
+      <text class="sk-s" x="24" y="30">Kubernetes node</text>
+      {[0, 1, 2, 3].map((i) => (<g><rect class="sk-hf2" x={24 + i * 56} y="40" width="46" height="34" rx="7" /><text class="sk-s" x={47 + i * 56} y="61" text-anchor="middle">pod</text><path class="sk-a" d={`M${47 + i * 56} 76 L130 100`} /></g>))}
+      <rect class="sk-hf" x="84" y="100" width="92" height="28" rx="6" />
+      <text class="sk-w" x="130" y="118" text-anchor="middle">1 GPU</text>
+      <text class="sk-m sk-h" x="130" y="142" text-anchor="middle">nvidia.com/gpu: 1</text>
+    </g>
+  )}
+  {n === 7 && (
+    <g>
+      <rect class="sk-l" x="12" y="14" width="160" height="104" rx="10" />
+      <text class="sk-s" x="24" y="32">answer time</text>
+      <line class="sk-d" x1="24" y1="70" x2="160" y2="70" /><text class="sk-s sk-r" x="26" y="66">alert line</text>
+      <path class="sk-hl" d="M24 100 L46 96 L66 98 L86 92 L104 94 L120 84 L136 62 L152 56" />
+      <circle class="sk-warn" cx="152" cy="56" r="4" />
+      <text class="sk-s" x="24" y="140">dashboard</text>
+      <path class="sk-l" d="M206 30 a14 14 0 0 1 14 14 v12 l6 8 h-40 l6 -8 v-12 a14 14 0 0 1 14 -14 z" />
+      <circle class="sk-warn" cx="206" cy="70" r="4" />
+      <text class="sk-s sk-r" x="206" y="92" text-anchor="middle">slow answers</text>
+      <rect class="sk-h2" x="180" y="106" width="70" height="40" rx="8" />
+      <text class="sk-t sk-h" x="215" y="124" text-anchor="middle">$ / 1,000</text>
+      <text class="sk-s" x="215" y="139" text-anchor="middle">answers</text>
+    </g>
+  )}
+</svg>
+
+<style>
+  .sk{display:block;width:100%;height:auto;max-width:340px;overflow:visible}
+  .sk-l{fill:none;stroke:var(--x-text);stroke-opacity:.55;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .sk-d{fill:none;stroke:var(--x-text);stroke-opacity:.4;stroke-width:1.4;stroke-dasharray:5 4}
+  .sk-a{fill:none;stroke:var(--h,var(--x-accent));stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+  .sk-h2{fill:color-mix(in srgb,var(--h,var(--x-accent)) 10%,transparent);stroke:var(--h,var(--x-accent));stroke-width:1.8}
+  .sk-hf{fill:var(--h,var(--x-accent))}
+  .sk-hf2{fill:color-mix(in srgb,var(--h,var(--x-accent)) 16%,transparent);stroke:var(--h,var(--x-accent));stroke-width:1.6}
+  .sk-hl{fill:none;stroke:var(--h,var(--x-accent));stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .sk-f{fill:var(--x-text);fill-opacity:.25}
+  .sk-x{stroke:#d64545;stroke-width:2;stroke-linecap:round}
+  .sk-warn{fill:#d64545}
+  .sk text{font-family:inherit;fill:var(--x-text)}
+  .sk-t{font-size:12px;font-weight:800}
+  .sk-s{font-size:10.5px;font-weight:600}
+  .sk-m{font:500 11px ui-monospace,Menlo,monospace}
+  .sk-w{font-size:11px;font-weight:800;fill:#fff !important}
+  .sk .sk-h{fill:var(--h,var(--x-accent))}
+  .sk .sk-r{fill:#d64545}
+</style>

@@ -8,52 +8,116 @@ import { notebook } from '../lib/notebooks';
 import { allChapters, chapterHref } from '../lib/chapters';
 import { benchLogs } from '../lib/benchlogs';
 import CoursesBox from '../components/CoursesBox.astro';
+import StageSketch from '../components/StageSketch.astro';
+import { COURSES, type CourseKey } from '../lib/courses';
 
 type Read = { nb: string; chapters?: number[]; all?: boolean; note?: string };
-type Step = { title: string; why: string; after: string; read: Read[]; logs?: number[] };
+// One stage of the path. `words` are the terms you'll hear, each with a one-line meaning.
+// `proof` is one headline number from a Bench Log in `logs`, copied from that log's page.
+// `courses` are keys from src/lib/courses.ts; a course without a link is skipped.
+type Step = {
+  title: string; short: string; hue: string; what: string; why: string;
+  words: [string, string][]; practise: string; after: string;
+  read: Read[]; logs?: number[]; proof?: { big: string; line: string }; courses?: CourseKey[];
+};
 
 const steps: Step[] = [
   {
-    title: 'How a computer runs AI',
-    why: 'Before you run AI on a server, it helps to know what the server is doing. This starts from zero: what a CPU and memory are, the maths a model does, and why AI needs a GPU.',
-    after: 'You can explain why a model needs a GPU, and why the speed of its memory, not its maths, usually sets the pace.',
-    read: [{ nb: 'inside-the-machine', chapters: [1, 2, 3, 4, 5, 6, 7] }],
-    logs: [1],
-  },
-  {
-    title: 'Work on a Linux server',
-    why: 'Almost every AI server runs Linux, and you reach it through a terminal. This notebook is real experiments on a real server, with every command and every result.',
-    after: 'You are at home in a terminal on a server you can\'t see.',
+    title: 'Linux and the terminal',
+    short: 'Linux',
+    hue: '#0e9f8e',
+    what: 'Linux is the system almost every server runs. You don\'t click around on it. You type commands into a terminal, usually from your laptop over SSH.',
+    why: 'Every GPU server is a Linux machine. When a model server stops at 2 a.m., you\'ll be in a terminal reading its logs.',
+    words: [['SSH', 'logging into a server from your laptop'], ['Process', 'a running program, like the model server'], ['systemd', 'keeps a program running and restarts it if it dies'], ['Logs', 'what a program writes about what it\'s doing, errors included'], ['Port', 'the number an app listens on, like 11434 for Ollama']],
+    practise: 'Get a small server, SSH in, install a web server and make it start on boot. Then break it and fix it from the logs.',
+    after: 'You can fix a broken service with nothing but a terminal.',
     read: [{ nb: 'learn-linux-the-linux-way', all: true, note: 'A new chapter comes with each new experiment.' }],
+    courses: ['linux-basics', 'shell-scripts'],
   },
   {
-    title: 'Put an app in a container',
-    why: 'Meet Botley, the AI agent the notebooks follow. See why "it worked on my laptop" isn\'t enough, give it an API, and pack it into a container image. Kubernetes runs containers, so this comes first.',
-    after: 'You can build a container image of an app and run it anywhere.',
+    title: 'Containers',
+    short: 'Containers',
+    hue: '#1c8fd6',
+    what: 'A container packs an app with everything it needs, the right Python, the libraries and the settings, so it runs the same on any machine.',
+    why: 'Model servers like vLLM ship as container images. GPU setups break when versions don\'t match, and a container pins them.',
+    words: [['Image', 'the packed app'], ['Container', 'a running copy of an image'], ['Dockerfile', 'the recipe for an image'], ['Registry', 'where images are stored, like Docker Hub'], ['Volume', 'storage that survives a restart, where model files live']],
+    practise: 'Write a Dockerfile for a small API, build it, run it, and push the image to a registry.',
+    after: 'Your app runs the same anywhere with one command.',
     read: [{ nb: 'shipping-ai-agents', chapters: [1, 2, 3, 4] }],
   },
   {
-    title: 'Run it on Kubernetes',
-    why: 'Run Botley on a Kubernetes cluster on your own laptop, one piece at a time. No cloud account needed.',
-    after: 'You can deploy, update, debug and scale an app on Kubernetes.',
+    title: 'Kubernetes',
+    short: 'Kubernetes',
+    hue: '#3b6ef5',
+    what: 'Kubernetes runs containers across many servers. You tell it what you want, like "3 copies, always running", and it keeps it that way.',
+    why: 'In most companies, models run on Kubernetes next to everything else. That\'s where you\'ll deploy them, scale them and fix them.',
+    words: [['Pod', 'one or more running containers'], ['Deployment', 'keeps the right number of pods running'], ['Service', 'one fixed address in front of your pods'], ['Requests and limits', 'how much CPU, memory or GPU a pod gets'], ['kubectl', 'the command you talk to Kubernetes with']],
+    practise: 'Deploy an app and scale it to 3 copies. Then break it on purpose and find the cause with kubectl describe and kubectl logs.',
+    after: 'You can find why a pod is broken without searching online.',
     read: [{ nb: 'kubernetes-from-the-beginning', all: true }],
     logs: [4],
+    proof: { big: '10 / 10', line: 'broken pods where a small AI on my own GPU named the right reason' },
+    courses: ['k8s-beginners', 'cka'],
   },
   {
-    title: 'Serve your own model on a GPU',
-    why: 'Run an open model yourself instead of paying per answer: how a model uses GPU memory, serving it with vLLM, running it on Kubernetes, and when it pays off.',
-    after: 'You can pick a GPU for a model, serve it, and tell whether running your own is worth it.',
-    read: [{ nb: 'running-your-own-models', all: true }, { nb: 'inside-the-machine', chapters: [8] }],
-    logs: [2, 3, 5, 6],
+    title: 'How a model runs on a GPU',
+    short: 'Model on a GPU',
+    hue: '#7c4dff',
+    what: 'A model is a big file of numbers called weights. It writes an answer one small piece at a time, a token, and reads its weights again for every token. GPUs are fast at that, but their memory is small and expensive.',
+    why: 'This is the new part if you come from DevOps. Before you load a model, you need to know whether it fits and how fast it will run.',
+    words: [['8B', 'the model\'s size: 8 billion numbers'], ['Token', 'a small piece of a word. Speed is counted in tokens a second'], ['VRAM', 'the GPU\'s own memory. The model has to fit in it'], ['Quantization', 'storing each number in fewer bits (16, 8 or 4): less memory, a little less quality'], ['KV cache', 'memory the conversation itself takes. Longer chats take more']],
+    practise: 'Rent a GPU by the hour. Run an 8B model at 4-bit, 8-bit and 16-bit, and watch nvidia-smi while it answers.',
+    after: 'You can say whether a model fits on a GPU before you load it, and be right.',
+    read: [{ nb: 'inside-the-machine', chapters: [1, 2, 3, 4, 5, 6, 7] }, { nb: 'running-your-own-models', chapters: [1, 2, 3, 4] }],
+    logs: [1, 2],
+    proof: { big: '41 vs 8.6', line: 'tokens a second for Llama 3.1 8B at 4-bit against 16-bit on a 16 GB GPU, where 16-bit didn\'t fit' },
+    courses: ['ai-foundations'],
   },
   {
-    title: 'Take it to production',
-    why: 'Put it all together in the cloud: where an agent can live, keeping it safe, sessions and memory, who is allowed in, and a full deployment on AWS, Azure or Google Cloud. Then see what runs underneath, down to the data center.',
-    after: 'You can choose where an AI agent should run in production and deploy it there.',
-    read: [{ nb: 'shipping-ai-agents', chapters: [5, 6, 7, 8, 9, 10, 11, 12, 13] }, { nb: 'inside-the-machine', chapters: [9, 10, 11, 12] }],
+    title: 'Serving models',
+    short: 'Serving',
+    hue: '#b04ad9',
+    what: 'Serving means putting the model behind an API, so apps, agents and people can send it questions and get answers back.',
+    why: 'This is the core of the job. One GPU answering one person at a time wastes money. Answering many at once makes each answer far cheaper.',
+    words: [['Ollama', 'the easy way to run a model. Great for learning'], ['vLLM', 'built for many users at once. Common in production'], ['Batching', 'answering many requests together on one GPU'], ['Time to first token', 'how long before the answer starts to appear'], ['Max tokens', 'the longest answer allowed. It stops runaway answers']],
+    practise: 'Serve a model with Ollama, then with vLLM. Send 1 request, then 16 at once, and measure tokens a second and how long people wait.',
+    after: 'You\'ve served 16 people at once and can explain speed per person against cost per answer.',
+    read: [{ nb: 'running-your-own-models', chapters: [5, 6] }],
+    logs: [5, 6],
+    proof: { big: '5x', line: 'less GPU energy per answer when 16 people ask at once instead of one (0.2 Wh against 0.04 Wh)' },
+    courses: ['ollama', 'ai-infrastructure'],
+  },
+  {
+    title: 'GPUs on Kubernetes',
+    short: 'GPUs on Kubernetes',
+    hue: '#e8701c',
+    what: 'Kubernetes doesn\'t know about GPUs on its own. NVIDIA\'s tools teach it, so a pod can ask for a GPU, share one, or spread a big model over many.',
+    why: 'GPUs are the most expensive thing in the cluster. Using them well is what companies pay this job for.',
+    words: [['GPU Operator', 'sets up drivers and GPU support on the cluster'], ['nvidia.com/gpu: 1', 'how a pod asks for a GPU'], ['Time-slicing', 'pods taking turns on one GPU'], ['Autoscaling', 'more model pods when it\'s busy, fewer at night'], ['llm-d', 'serving a big model across many GPUs on Kubernetes']],
+    practise: 'Run vLLM in a pod on a small cluster with one GPU (k3s is fine) and load-test it. Then try sharing the GPU between pods.',
+    after: 'vLLM runs on your cluster and survives a load test, and you can say when sharing a GPU is a bad idea.',
+    read: [{ nb: 'running-your-own-models', chapters: [7, 8] }, { nb: 'inside-the-machine', chapters: [8] }],
+    logs: [3],
+    proof: { big: '1.7x', line: 'faster for 16 people with one big pod on the GPU than four small pods sharing it (481.5 against 281.7 tokens a second)' },
+    courses: ['llm-d'],
+  },
+  {
+    title: 'Production, agents included',
+    short: 'Production',
+    hue: '#d6336c',
+    what: 'Keeping it working for real people every day: watching it, updating it safely, keeping it secure and keeping the bill down. An agent system is the same job, with services that call the model many times for one task.',
+    why: 'A model can be up and still be failing: too slow, stuck in a loop, or costing far more than it should.',
+    words: [['Prometheus and Grafana', 'collect the numbers and draw the dashboards'], ['Alert', 'a message when something\'s wrong, before users notice'], ['Cost per 1,000 answers', 'the number your manager will ask for'], ['Gateway', 'sits in front of the models: keys, limits, a fallback model'], ['Tracing', 'following one request, or one agent task, through every step']],
+    practise: 'Add a dashboard to your model server, set one alert for slow answers, and work out what 1,000 answers cost.',
+    after: 'Your model server has a dashboard, one working alert and a known cost per 1,000 answers.',
+    read: [{ nb: 'running-your-own-models', chapters: [9, 10, 11] }, { nb: 'shipping-ai-agents', chapters: [5, 6, 7, 8, 9, 10, 11, 12, 13] }, { nb: 'inside-the-machine', chapters: [9, 10, 11, 12] }],
+    logs: [6],
+    proof: { big: '4x', line: 'the GPU time for the same answers in Sinhala as in English, mostly answers stuck in a loop' },
+    courses: ['k8s-finops-agent'],
   },
 ];
-
+// Where people coming from DevOps, platform or SRE work should start (1-based).
+const devopsStart = 4;
 
 // The job, part by part: what an AI infrastructure engineer does, the Bench Logs that show each part on a real GPU,
 // and what isn't on the site yet. When a new Bench Log covers a part, add its number to `logs` and take it out of `notYet`.
@@ -80,7 +144,7 @@ const parts: Part[] = [
     tasks: ['Work out the memory a model needs at 16, 8 and 4 bits', 'Size the KV cache, the memory the conversation itself takes', 'Decide which GPU, and how many, a model needs'],
     logs: [1, 2],
     notYet: ['The same model on two different GPUs, side by side'],
-    step: 1,
+    step: 4,
   },
   {
     title: 'Running it on Kubernetes',
@@ -91,7 +155,7 @@ const parts: Part[] = [
     tasks: ['Give pods access to GPUs, and share one GPU between pods', 'Roll out a new model version without dropping users', 'Debug pods that are stuck, crashing or out of memory'],
     logs: [3, 4],
     notYet: ['Scaling a model up and down on Kubernetes as traffic changes', 'Spreading one model across several GPUs with llm-d'],
-    step: 4,
+    step: 6,
   },
   {
     title: 'Cost and efficiency',
@@ -102,7 +166,7 @@ const parts: Part[] = [
     tasks: ['Measure cost per answer, tokens per second and GPU time', 'Choose quantization, batching and smaller models to save money', 'Find waste, like answers that loop until they hit the limit'],
     logs: [5, 6, 1],
     notYet: ['Renting a GPU against paying an API per token, for the same work'],
-    step: 5,
+    step: 7,
   },
   {
     title: 'Keeping it running',
@@ -113,7 +177,7 @@ const parts: Part[] = [
     tasks: ['Watch latency, queue length, GPU memory and errors', 'Handle failures like the server replying with an error mid-answer', 'Plan for busy hours so the GPUs aren\'t full when it matters'],
     logs: [6],
     notYet: ['A monitoring dashboard for a model server, built from zero', 'What happens to answer times when the GPU is overloaded'],
-    step: 6,
+    step: 7,
   },
 ];
 const job = parts.map((p) => ({ ...p, bench: p.logs.map((n) => benchLogs.find((l) => l.number === n)!) }));
@@ -128,15 +192,17 @@ const view = steps.map((s) => ({
     list: cache[r.nb].filter((c) => r.all || r.chapters!.includes(c.data.number)).map((c) => ({ n: c.data.number, title: c.data.title, href: chapterHref(c.id) })),
   })),
   bench: (s.logs ?? []).map((n) => benchLogs.find((l) => l.number === n)!),
+  courses: (s.courses ?? []).map((k) => ({ key: k, ...COURSES[k] })).filter((c) => c.link),
+  chapters: s.read.reduce((a, r) => a + cache[r.nb].filter((c) => r.all || r.chapters!.includes(c.data.number)).length, 0),
 }));
 const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.length, 0), 0);
 ---
-<Base title="AI Infrastructure Learning Path: become an AI infrastructure engineer" page="hub" where="AI Infrastructure Learning Path" description="What an AI infrastructure engineer does, part by part, with a real GPU test for each. Then learn it from zero, in order: how a GPU runs AI, Linux, containers, Kubernetes, serving your own model, and taking an AI agent to production. Free illustrated chapters and real GPU tests.">
+<Base title="AI Infrastructure Learning Path: become an AI infrastructure engineer" page="hub" where="AI Infrastructure Learning Path" description="What an AI infrastructure engineer does, part by part, with a real GPU test for each. Then the path in 7 stages: Linux, containers, Kubernetes, how a model runs on a GPU, serving models, GPUs on Kubernetes, and production. Free chapters, real GPU tests, and where DevOps people should start.">
   <div slot="top" class="band nbp-band">
     <div class="wrap nbp-head">
       <h1>AI Infrastructure Learning Path</h1>
-      <p>How to become an AI infrastructure engineer: what the job is, part by part, with my own GPU tests for each part. Then everything on this site in the order I'd learn it. {steps.length} steps, {total} free chapters, and real GPU tests you can repeat.</p>
-      <p class="aie-jump"><a href="#the-job">What the job is</a> · <a href="#steps">The {steps.length} steps</a></p>
+      <p>How to become an AI infrastructure engineer: what the job is, part by part, with my own GPU tests for each part. Then the path in {steps.length} stages, in the order I'd learn it, with {total} free chapters, real GPU tests you can repeat, and a course for each stage.</p>
+      <p class="aie-jump"><a href="#the-job">What the job is</a> · <a href="#steps">The {steps.length} stages</a></p>
     </div>
   </div>
 
@@ -188,7 +254,7 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
           <footer class="aie-row-foot">
             <span class="aie-sub">Next on the bench</span>
             {p.notYet.map((n) => <span class="aie-chip">{n}</span>)}
-            <a class="aie-learn" href={`#step-${p.step}`}>Learn the basics: step {p.step} &darr;</a>
+            <a class="aie-learn" href={`#step-${p.step}`}>Learn it: stage {p.step} &darr;</a>
           </footer>
         </article>
       ))}
@@ -206,40 +272,111 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
     </div>
 
     <p class="aie-kicker aie-kicker2" id="steps">The path</p>
-    <h2 class="aie-h">Learn it, step by step</h2>
-    <p class="aie-lead">Linux, then containers and Kubernetes, then how a model runs on a GPU, then serving it, then production. Every chapter is free.</p>
+    <h2 class="aie-h">Learn it in {steps.length} stages</h2>
+    <p class="aie-lead">Three stages of ground most DevOps people already stand on, then four stages of the new part: GPUs, models, serving and production. Each stage has the words you'll hear, one thing to practise, how you know you're done, and free chapters to read.</p>
+
+    <nav class="rm" aria-label="The path at a glance">
+      <div class="rm-zone rm-z1"><span>The ground</span><small>Skip what you know</small></div>
+      <div class="rm-zone rm-z2"><span>The AI part</span><small>From DevOps? Start at {devopsStart}</small></div>
+      <ol class="rm-line">
+        {view.map((s, i) => (
+          <li class:list={['rm-stop', { 'rm-start': i + 1 === devopsStart }]} style={`--h:${s.hue}`}>
+            <a href={`#step-${i + 1}`}>
+              <span class="rm-dot">{i + 1}</span>
+              <span class="rm-name">{s.short}</span>
+              {i + 1 === devopsStart && <span class="rm-flag">DevOps starts here</span>}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
   </section>
 
-  <ol class="lp">
+  <ol class="st-list">
     {view.map((s, i) => (
-      <li class="lp-step" id={`step-${i + 1}`}>
-        <span class="lp-n" aria-hidden="true">{i + 1}</span>
-        <div class="lp-body">
-          <h2>{s.title}</h2>
-          <p class="lp-why">{s.why}</p>
-          {s.read.map((r) => (
-            <div class="lp-read">
-              <p class="lp-nb"><a href={url(`notebooks/${r.nb}/`)}>{r.title}</a>{r.all ? `, all ${r.list.length} ${r.list.length === 1 ? 'chapter' : 'chapters'}` : `, chapter${r.list.length === 1 ? '' : 's'} ${r.list[0].n}${r.list.length > 1 ? ` to ${r.list[r.list.length - 1].n}` : ''}`}</p>
-              <ul class="lp-ch">
-                {r.list.map((c) => <li><a href={url(c.href)}><span>{c.n}</span>{c.title}</a></li>)}
-              </ul>
-              {r.note && <p class="lp-note">{r.note}</p>}
+      <>
+        {i + 1 === devopsStart && (
+          <li class="st-devops">
+            <b>Coming from DevOps, platform or SRE?</b> You already have stages 1 to 3. Start here. This is the new part: GPUs, models and serving.
+          </li>
+        )}
+        <li class="st" id={`step-${i + 1}`} style={`--h:${s.hue}`}>
+          <div class="st-rail" aria-hidden="true"><span class="st-n">{i + 1}</span></div>
+          <article class="st-card">
+            <header class="st-head">
+              <div class="st-sketch"><StageSketch n={i + 1} /></div>
+              <p class="st-kicker">Stage {i + 1} of {steps.length}{i + 1 < devopsStart ? ' · the ground' : ' · the AI part'}</p>
+              <h2>{s.title}</h2>
+              <p class="st-what">{s.what}</p>
+              <p class="st-why"><b>Why you need it:</b> {s.why}</p>
+            </header>
+
+            <div class="st-grid">
+              <div class="st-words">
+                <p class="st-sub">Words you'll hear</p>
+                <dl>
+                  {s.words.map(([t, m]) => (<div><dt>{t}</dt><dd>{m}</dd></div>))}
+                </dl>
+              </div>
+              <div class="st-side">
+                <div class="st-box st-do">
+                  <p class="st-sub">Practise</p>
+                  <p>{s.practise}</p>
+                </div>
+                <div class="st-box st-done">
+                  <p class="st-sub">You're done when</p>
+                  <p>{s.after}</p>
+                </div>
+                {s.proof && (
+                  <div class="st-box st-proof">
+                    <p class="st-sub">Measured on a real GPU</p>
+                    <p class="st-big">{s.proof.big}</p>
+                    <p class="st-big-line">{s.proof.line}</p>
+                    <ul>
+                      {s.bench.map((l) => <li><a href={url(`engine-room/logs/${l.slug}/`)}><b>Bench Log #{l.number}</b> {l.title}</a></li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
             </div>
-          ))}
-          {s.bench.length > 0 && (
-            <div class="lp-try">
-              <p class="lp-try-h">See it on a real GPU</p>
-              <ul>
-                {s.bench.map((l) => <li><a href={url(`engine-room/logs/${l.slug}/`)}>Bench Log #{l.number}: {l.title}</a></li>)}
-              </ul>
-            </div>
-          )}
-          <p class="lp-after"><b>After this step:</b> {s.after}</p>
-        </div>
-      </li>
+
+            <details class="st-read">
+              <summary>Read it free: {s.chapters} {s.chapters === 1 ? 'chapter' : 'chapters'}</summary>
+              {s.read.map((r) => (
+                <div class="lp-read">
+                  <p class="lp-nb"><a href={url(`notebooks/${r.nb}/`)}>{r.title}</a>{r.all ? `, all ${r.list.length} ${r.list.length === 1 ? 'chapter' : 'chapters'}` : `, chapter${r.list.length === 1 ? '' : 's'} ${r.list[0].n}${r.list.length > 1 ? ` to ${r.list[r.list.length - 1].n}` : ''}`}</p>
+                  <ul class="lp-ch">
+                    {r.list.map((c) => <li><a href={url(c.href)}><span>{c.n}</span>{c.title}</a></li>)}
+                  </ul>
+                  {r.note && <p class="lp-note">{r.note}</p>}
+                </div>
+              ))}
+            </details>
+
+            {s.courses.length > 0 && (
+              <footer class="st-courses">
+                <span class="st-sub">{s.courses.length === 1 ? 'Course' : 'Courses'} for this stage</span>
+                {s.courses.map((c) => (
+                  <a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/stage-${i + 1}/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title} <span aria-hidden="true">&rarr;</span></a>
+                ))}
+              </footer>
+            )}
+          </article>
+        </li>
+      </>
     ))}
   </ol>
-  <div class="aie"><CoursesBox slug="learning-path" /></div>
+
+  <section class="aie st-end">
+    <h2 class="aie-h">How to go through it</h2>
+    <ol class="st-how">
+      <li><b>Learn</b> The idea, from the free chapters or a course.</li>
+      <li><b>Run</b> It yourself. Rent a GPU by the hour, don't buy one.</li>
+      <li><b>Measure</b> One number: speed, memory, energy or cost.</li>
+      <li><b>Write it down</b> What broke included. Four real write-ups beat any certificate.</li>
+    </ol>
+    <CoursesBox slug="learning-path" />
+  </section>
 </Base>
 
 <style>
@@ -316,5 +453,101 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
     .aie-mlops,.aie-base{grid-column:auto}
     .aie-me{transform:none}
   }
-  @media (prefers-reduced-motion:reduce){.aie-layer{transition:none}.aie-layer:hover{transform:none}}
+
+  /* The path at a glance: a line of 7 stops in two zones */
+  .rm{position:relative;margin:28px 0 8px;padding:20px 24px 26px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);display:grid;grid-template-columns:3fr 4fr;column-gap:14px;box-shadow:0 18px 40px -30px rgba(15,30,60,.35)}
+  .rm-zone{display:flex;align-items:baseline;gap:10px;padding:0 4px 12px;border-bottom:2px solid var(--x-line2)}
+  .rm-z2{border-bottom-color:var(--x-accent)}
+  .rm-zone span{font-size:.75rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .rm-z2 span{color:var(--x-accent)}
+  .rm-zone small{font-size:.8rem;color:var(--x-muted)}
+  .rm-line{grid-column:1 / -1;list-style:none;margin:0;padding:22px 0 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative}
+  .rm-line::before{content:"";position:absolute;left:calc(100% / 14);right:calc(100% / 14);top:44px;height:6px;border-radius:3px;
+    background:linear-gradient(90deg,#0e9f8e,#1c8fd6,#3b6ef5,#7c4dff,#b04ad9,#e8701c,#d6336c)}
+  .rm-stop{margin:0;padding:0;position:relative}
+  .rm-stop::before{content:none}
+  .rm-stop a{display:grid;justify-items:center;gap:8px;text-align:center;text-decoration:none;color:var(--x-text);padding:0 4px}
+  .rm a,.rm a:hover{color:var(--x-text);text-decoration:none}
+  .rm-dot{position:relative;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--h);color:#fff;font-weight:900;font-size:1.2rem;
+    box-shadow:0 0 0 5px var(--x-card),0 10px 20px -8px var(--h);transition:transform .15s ease}
+  .rm-stop a:hover .rm-dot{transform:translateY(-4px) scale(1.06)}
+  .rm-name{font-size:.88rem;font-weight:700;line-height:1.25}
+  .rm-start .rm-dot{box-shadow:0 0 0 5px var(--x-card),0 0 0 8px var(--h),0 12px 24px -8px var(--h)}
+  .rm-flag{font-size:.7rem;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--x-accent);color:var(--x-on-accent);white-space:nowrap}
+
+  /* The stages */
+  .st-list{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:0}
+  .st{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:20px;margin:0;padding:0 0 34px;scroll-margin-top:80px}
+  .st::before{content:none}
+  .st-rail{position:relative;display:flex;justify-content:center}
+  .st-rail::after{content:"";position:absolute;top:64px;bottom:-34px;width:4px;border-radius:2px;background:linear-gradient(var(--h),color-mix(in srgb,var(--h) 20%,transparent))}
+  .st:last-child .st-rail::after{content:none}
+  .st-n{position:relative;z-index:1;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--h);color:#fff;font-weight:900;font-size:1.6rem;box-shadow:0 12px 26px -12px var(--h)}
+  .st-card{border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);border-top:5px solid var(--h);overflow:hidden}
+  .st-head{padding:22px 26px 0;display:flow-root}
+  .st-sketch{float:right;width:min(340px,36%);margin:0 0 8px 28px;padding:14px;border-radius:14px;background:var(--x-soft);border:1px solid var(--x-line)}
+  .st-kicker{margin:0;font-size:.74rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--h)}
+  .st-head h2{margin:4px 0 0;font-size:1.55rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .st-what{margin:10px 0 0;font-size:1.05rem;line-height:1.6;max-width:820px}
+  .st-why{margin:8px 0 0;line-height:1.55;color:var(--x-muted);max-width:820px}
+  .st-why b{color:var(--x-text)}
+  .st-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;padding:20px 26px 22px}
+  .st-sub{margin:0 0 10px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--x-muted)}
+  .st-words dl{margin:0;display:grid;gap:8px}
+  .st-words dl div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 12px;border-radius:10px;background:var(--x-soft)}
+  .st-words dt{font-weight:800;color:var(--h);font-size:.92rem}
+  .st-words dd{margin:0;font-size:.92rem;line-height:1.45}
+  .st-side{display:grid;gap:12px;align-content:start}
+  .st-box{padding:14px 16px;border-radius:12px;border:1px solid var(--x-line)}
+  .st-box p{margin:0;line-height:1.5}
+  .st-box .st-sub{margin-bottom:6px}
+  .st-done{background:color-mix(in srgb,var(--h) 8%,var(--x-card));border-color:color-mix(in srgb,var(--h) 30%,transparent)}
+  .st-done p:last-child{font-weight:700}
+  .st-done p:last-child::before{content:"\2713";display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border-radius:50%;background:var(--h);color:#fff;font-size:.7rem;font-weight:900;vertical-align:1px}
+  .st-proof{background:var(--x-soft)}
+  .st-big{font-size:2.3rem !important;line-height:1 !important;font-weight:900;letter-spacing:-.04em;color:var(--h)}
+  .st-big-line{margin:6px 0 8px !important;font-size:.9rem}
+  .st-proof ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.88rem}
+  .st-proof li{margin:0;padding:0}
+  .st-proof li::before{content:none}
+  .st-proof a{color:var(--x-text);text-decoration:none}
+  .st-proof a b{color:var(--h);margin-right:4px}
+  .st-proof a:hover{text-decoration:underline}
+  .st-read{margin:0 26px 18px;border-radius:12px;border:1px solid var(--x-line2)}
+  .st-read summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style:none;display:flex;align-items:center;gap:10px}
+  .st-read summary::-webkit-details-marker{display:none}
+  .st-read summary::before{content:"+";display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:color-mix(in srgb,var(--h) 14%,var(--x-card));color:var(--h);font-weight:900}
+  .st-read[open] summary::before{content:"\2212"}
+  .st-read .lp-read{margin:0 12px 12px}
+  .st-courses{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 26px;border-top:1px dashed var(--x-line2);background:var(--x-soft)}
+  .st-courses .st-sub{margin:0 4px 0 0}
+  .st-courses a{font-size:.9rem;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--x-card);border:1px solid color-mix(in srgb,var(--h) 45%,transparent);color:var(--h);text-decoration:none}
+  .st-courses a:hover{background:color-mix(in srgb,var(--h) 10%,var(--x-card))}
+  .st-devops{list-style:none;margin:6px 0 34px 84px;padding:16px 20px;border-radius:14px;background:var(--x-accent);color:var(--x-on-accent);font-size:1.02rem;line-height:1.5;box-shadow:0 14px 30px -18px var(--x-accent)}
+  .st-devops::before{content:none}
+  .st-end{margin-top:24px}
+  .st-how{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:h}
+  .st-how li{counter-increment:h;margin:0;padding:16px;border-radius:14px;background:var(--x-card);border:1px solid var(--x-line);line-height:1.5}
+  .st-how li::before{content:counter(h);display:grid;place-items:center;width:28px;height:28px;margin-bottom:8px;border-radius:50%;background:var(--x-accent);color:var(--x-on-accent);font-weight:900;font-size:.9rem;position:static}
+  .st-how b{display:block;font-size:1.05rem}
+
+  @media (max-width:860px){
+    .rm{grid-template-columns:1fr;padding:18px}
+    .rm-zone{display:none}
+    .rm-line{grid-template-columns:1fr;gap:10px;padding:0}
+    .rm-line::before{left:24px;right:auto;top:25px;bottom:25px;width:6px;height:auto;background:linear-gradient(180deg,#0e9f8e,#1c8fd6,#3b6ef5,#7c4dff,#b04ad9,#e8701c,#d6336c)}
+    .rm-stop a{grid-template-columns:50px auto auto;justify-content:start;justify-items:start;align-items:center;text-align:left;gap:12px;padding:0}
+    .st{grid-template-columns:40px minmax(0,1fr);gap:12px}
+    .st-n{width:40px;height:40px;font-size:1.1rem}
+    .st-rail::after{top:40px}
+    .st-head{padding:18px 18px 0}
+    .st-sketch{float:none;width:auto;margin:0 0 14px}
+    .st-grid{grid-template-columns:1fr;padding:16px 18px 18px}
+    .st-words dl div{grid-template-columns:1fr;gap:2px}
+    .st-read{margin:0 18px 16px}
+    .st-courses{padding:12px 18px}
+    .st-devops{margin-left:0}
+    .st-how{grid-template-columns:1fr 1fr}
+  }
+  @media (prefers-reduced-motion:reduce){.aie-layer,.rm-dot{transition:none}.aie-layer:hover,.rm-stop a:hover .rm-dot{transform:none}}
 </style>

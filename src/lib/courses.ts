@@ -79,13 +79,17 @@ export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
     ],
   },
   'learning-path': {
-    intro: 'If you want a guided course for the parts of the job above, these are the KodeKloud ones I\'d start with.',
+    intro: 'Every course for the path, in stage order. The free chapters teach the idea; these add guided labs.',
     courses: [
-      { course: 'linux-basics', why: 'Step 2 of the path. Every GPU server runs Linux, so start here if the terminal is new to you.' },
-      { course: 'k8s-beginners', why: 'Pods, deployments and services from zero, with labs. Where most models run in a company.' },
-      { course: 'ai-infrastructure', why: 'GPUs and serving models with vLLM. The core of the job.' },
-      { course: 'llm-d', why: 'Serving models across many GPUs on Kubernetes, once one GPU isn\'t enough.' },
-      { course: 'cka', why: 'Running and fixing Kubernetes properly, for the on-call side of the job.' },
+      { course: 'linux-basics', why: 'Stage 1. Every GPU server runs Linux, so start here if the terminal is new to you.' },
+      { course: 'shell-scripts', why: 'Stage 1. Put the commands you repeat into scripts, so the server does the work.' },
+      { course: 'k8s-beginners', why: 'Stage 3. Pods, deployments and services from zero, with labs.' },
+      { course: 'cka', why: 'Stage 3. Running and fixing Kubernetes properly, for the on-call side of the job.' },
+      { course: 'ai-foundations', why: 'Stage 4. What models and tokens really are, and how to pick a model.' },
+      { course: 'ollama', why: 'Stage 5. The easy way to run and serve a model on your own machine.' },
+      { course: 'ai-infrastructure', why: 'Stages 5 and 6. GPUs and serving models with vLLM. The core of the job.' },
+      { course: 'llm-d', why: 'Stage 6. Serving models across many GPUs on Kubernetes, once one GPU isn\'t enough.' },
+      { course: 'k8s-finops-agent', why: 'Stage 7. Keeping Kubernetes costs down, with an AI agent that helps.' },
     ],
   },
   'will-it-fit': {

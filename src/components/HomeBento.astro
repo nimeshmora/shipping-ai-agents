@@ -62,7 +62,7 @@ const facts = [
       )}
       <p class="b-links">
         <a class="b-more" href={url(top.href)}>{top.cta ?? 'Read it'} <span aria-hidden="true">&rarr;</span></a>
-        {top.href.startsWith('engine-room/logs/') && <a class="b-sub" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-latest-rerun">Rerun it on your own GPU <span aria-hidden="true">&#8599;</span></a>}
+        {top.href.startsWith('engine-room/logs/') && <a class="b-sub" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-latest-rerun">Run it yourself on a KodeBox <span aria-hidden="true">&#8599;</span></a>}
       </p>
     </article>
   )}
@@ -92,7 +92,7 @@ const facts = [
   <div class="b-card b-labs">
     <div class="b-labs-head">
       <p class="b-kick">Hands-on labs, by stage</p>
-      <p class="b-note">The free chapters here teach the idea. These KodeKloud courses add labs where you type the commands yourself, in the browser.</p>
+      <p class="b-note">The chapters here are free. These KodeKloud courses add labs, so you type the commands yourself.</p>
     </div>
     <ol class="b-labs-list">
       {STAGES.map((s, i) => (
@@ -138,7 +138,7 @@ const facts = [
       <div><dt>ready</dt><dd>NVIDIA driver, Docker, Ollama</dd></div>
       <div><dt>start</dt><dd>about a minute</dd></div>
     </dl>
-    <p class="b-note">All {labTests} tests in the AI Infra Lab ran on KodeBox servers. Each test page lists the minutes and credits it used, so you know the cost before you rerun it.</p>
+    <p class="b-note">All {labTests} tests in the AI Infra Lab ran on KodeBox servers. Each test page says how many minutes and credits it used.</p>
     <p class="b-box-go">
       <a class="btn kb-btn" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-gpu-card"><span class="kb-chip"><img src={url('kodebox-mark.png')} alt="" width="18" height="18" /></span>Start a KodeBox <span aria-hidden="true">&rarr;</span></a>
       <a class="b-more" href={url('engine-room/')}>See the tests <span aria-hidden="true">&rarr;</span></a>

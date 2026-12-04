@@ -1,82 +1,372 @@
 // The AI infrastructure map on the front page (src/components/LabMap.astro).
-// Three levels: areas, the parts of each area, and the topics inside each part.
-// Every run in src/lib/latest.ts sits on the map as one point, at the topic it mainly measured (`main`),
-// with lines to the other topics it touched (`also`). Parts with no run yet show dashed.
-// Put a new run on the map by adding the last part of its page address to PLACES below.
-
-export type Leaf = { id: string; name: string };
-export type Part = { id: string; name: string; leaves: Leaf[] };
-export type Area = { id: string; name: string; hue: string; subs: Part[] };
-
-const L = (s: string): Leaf[] => s.split('|').map((x) => { const [id, name] = x.split(':'); return { id, name }; });
-
-export const AREAS: Area[] = [
-  { id: 'gpu', name: 'GPUs and hardware', hue: '#8b5cf6', subs: [
-    { id: 'vram', name: 'GPU memory', leaves: L('sizing:Will it fit|oom:Out of memory|weights:Weights') },
-    { id: 'quant', name: 'Quantization', leaves: L('q4:4-bit|q8:8-bit|gguf:GGUF') },
-    { id: 'energy', name: 'Energy', leaves: L('perans:Per answer|idle:Idle power|meter:NVML meter') },
-    { id: 'cpu', name: 'CPU vs GPU', leaves: L('offload:Offload|cpuonly:CPU only') },
-    { id: 'multi', name: 'Multi-GPU', leaves: L('tp:Tensor parallel|nvlink:NVLink') },
-    { id: 'chips', name: 'Other chips', leaves: L('tpu:TPU|trainium:Trainium') },
-  ] },
-  { id: 'serve', name: 'Serving models', hue: '#c026d3', subs: [
-    { id: 'servers', name: 'Model servers', leaves: L('ollama:Ollama|vllm:vLLM|tgi:TGI') },
-    { id: 'batching', name: 'Many users', leaves: L('concurrency:16 at once|cbatch:Continuous batching') },
-    { id: 'kv', name: 'KV cache', leaves: L('long:Long context|kv8:8-bit cache|paged:Paged attention') },
-    { id: 'routing', name: 'Routing', leaves: L('prefix:Prefix cache|llmd:llm-d') },
-    { id: 'speed', name: 'Speed', leaves: L('ttft:First token|tps:Tokens a second') },
-  ] },
-  { id: 'k8s', name: 'Kubernetes', hue: '#3b82f6', subs: [
-    { id: 'gpusched', name: 'GPUs on pods', leaves: L('plugin:Device plugin|slicing:Time-slicing|mig:MIG') },
-    { id: 'debug', name: 'Debugging', leaves: L('crash:CrashLoop|pending:Pending|pull:ImagePull') },
-    { id: 'scale', name: 'Autoscaling', leaves: L('hpa:HPA|keda:KEDA|nodes:Node scaling') },
-    { id: 'storage', name: 'Storage', leaves: L('pvc:PVC|modelfiles:Model files') },
-    { id: 'sched', name: 'Scheduling', leaves: L('taints:Taints|pools:Node pools') },
-  ] },
-  { id: 'models', name: 'Models', hue: '#10b981', subs: [
-    { id: 'tokens', name: 'Tokens', leaves: L('tokenizers:Tokenizers|langs:Other languages|loops:Loops') },
-    { id: 'size', name: 'Model size', leaves: L('small:Small models|params:Parameters') },
-    { id: 'tune', name: 'Fine-tuning', leaves: L('lora:LoRA|qlora:QLoRA') },
-    { id: 'rag', name: 'RAG', leaves: L('embed:Embeddings|vdb:Vector DB') },
-    { id: 'pick', name: 'Picking one', leaves: L('open:Open weights|licence:Licences') },
-  ] },
-  { id: 'ops', name: 'Running it', hue: '#f59e0b', subs: [
-    { id: 'cost', name: 'Cost', leaves: L('credits:Credits|per1k:Per 1,000 answers') },
-    { id: 'observe', name: 'Monitoring', leaves: L('gpumetrics:GPU metrics|latency:Latency') },
-    { id: 'reliable', name: 'Reliability', leaves: L('slo:SLOs|failover:Failover') },
-    { id: 'security', name: 'Security', leaves: L('secrets:Secrets|isolation:Isolation') },
-    { id: 'capacity', name: 'Capacity', leaves: L('plan:Planning|quotas:Quotas') },
-  ] },
-  { id: 'agents', name: 'Agents and apps', hue: '#f43f5e', subs: [
-    { id: 'aiops', name: 'AI for ops', leaves: L('kubectl:kubectl helper|triage:Triage') },
-    { id: 'gateway', name: 'Gateways', leaves: L('api:Chat API|limits:Rate limits') },
-    { id: 'evals', name: 'Evals', leaves: L('right:Right answers|badfix:Bad fixes') },
-    { id: 'tools', name: 'Tool use', leaves: L('mcp:MCP|funcs:Functions') },
-    { id: 'multiagent', name: 'Multi-agent', leaves: L('handoff:Hand-offs|memory:Memory') },
-  ] },
-  { id: 'cloud', name: 'Cloud and platforms', hue: '#06b6d4', subs: [
-    { id: 'managed', name: 'Managed models', leaves: L('bedrock:Bedrock|vertex:Agent Platform|foundry:Foundry') },
-    { id: 'gpucloud', name: 'GPU servers', leaves: L('kodebox:KodeBox|spot:Spot GPUs') },
-    { id: 'serverless', name: 'Serverless', leaves: L('zero:Scale to zero|cold:Cold starts') },
-    { id: 'regions', name: 'Regions', leaves: L('distance:Distance|datarules:Data rules') },
-  ] },
-  { id: 'linux', name: 'Linux and the server', hue: '#84cc16', subs: [
-    { id: 'shell', name: 'Shell', leaves: L('ssh:SSH|systemd:systemd|journal:journalctl') },
-    { id: 'drivers', name: 'Drivers', leaves: L('nvidia:NVIDIA driver|cuda:CUDA') },
-    { id: 'containers', name: 'Containers', leaves: L('docker:Docker|gpuct:GPU containers') },
-    { id: 'memory', name: 'Memory', leaves: L('swap:Swap|ram:RAM') },
-    { id: 'desktop', name: 'Remote desktop', leaves: L('xfce:XFCE|tunnel:SSH tunnel') },
-  ] },
-];
-
-// Where each run sits: "area/part/topic" (or "area/part"). Keep it to what the run really measured.
+//
+// OUTLINE is the field, four levels deep: area > part > topic > detail. Two spaces of indent per level.
+// Each line is "Name [id]"; an area line also has its colour. Keep it to AI infrastructure work.
+//
+// PLACES puts every run (src/lib/latest.ts) on the map: `main` is the deepest point it really measured,
+// `also` the other points it touched. Paths are ids joined with "/". The build stops if a path doesn't exist.
 // The key is the last part of the run's page address.
+
+export const OUTLINE = `
+GPUs and compute [gpu] #8b5cf6
+  GPU hardware [hw]
+    Inside the chip [chip]
+      SMs and cores [sm]
+      Tensor cores [tensor]
+      HBM memory [hbm]
+    GPU models [models]
+      T4 [t4]
+      L4 [l4]
+      A100 [a100]
+      H100 [h100]
+    Links between GPUs [links]
+      PCIe [pcie]
+      NVLink [nvlink]
+      InfiniBand [ib]
+  GPU memory [mem]
+    Model weights [weights]
+      16-bit [b16]
+      8-bit [b8]
+      4-bit [b4]
+    KV cache [kv]
+      Per token [pertoken]
+      Context length [ctx]
+    Will it fit [fit]
+      Sizing [sizing]
+      Out of memory [oom]
+      Offload to CPU [offload]
+  Energy and power [power]
+    Energy per answer [perans]
+      One user [one]
+      Many users [many]
+    Idle power [idle]
+    Measuring [measure]
+      NVML [nvml]
+      nvidia-smi [smi]
+  Other chips [chips]
+    TPU [tpu]
+    Trainium and Inferentia [trn]
+    AMD and ROCm [amd]
+  CPU inference [cpu]
+    CPU only [cpuonly]
+    llama.cpp [llamacpp]
+Serving models [serve] #c026d3
+  Inference engines [engines]
+    vLLM [vllm]
+      PagedAttention [paged]
+      Continuous batching [cbatch]
+    Ollama [ollama]
+      GGUF files [gguf]
+      Modelfile [modelfile]
+    TGI [tgi]
+    TensorRT-LLM [trtllm]
+    SGLang [sglang]
+  Performance [perf]
+    Latency [latency]
+      Time to first token [ttft]
+      Tokens per second [tps]
+    Throughput [throughput]
+      Many users at once [concurrency]
+      Batching [batching]
+    Speculative decoding [spec]
+  Memory tricks [memtricks]
+    Quantization [quant]
+      GPTQ [gptq]
+      AWQ [awq]
+      q4_K_M [q4km]
+      8-bit KV cache [kv8]
+    Prefix caching [prefix]
+    Long context [longctx]
+  APIs [apis]
+    OpenAI-compatible API [openai]
+    Streaming [stream]
+    Structured output [structured]
+  Scaling out [scaleout]
+    Load balancing [lb]
+    Cache-aware routing [kvroute]
+      llm-d [llmd]
+    Prefill and decode split [pd]
+Kubernetes for AI [k8s] #3b82f6
+  GPU access [gpuaccess]
+    Device plugin [plugin]
+    GPU Operator [operator]
+    Sharing a GPU [sharing]
+      Time-slicing [slicing]
+      MIG [mig]
+      MPS [mps]
+  Scheduling [sched]
+    Node pools [pools]
+    Taints and tolerations [taints]
+    Gang scheduling [gang]
+      Kueue [kueue]
+      Volcano [volcano]
+  Autoscaling [autoscale]
+    HPA [hpa]
+    KEDA [keda]
+    Node autoscaling [nodes]
+      Cluster Autoscaler [ca]
+      Karpenter [karpenter]
+    Scale to zero [zero]
+  Model workloads [workloads]
+    Deployments [deploy]
+    KServe [kserve]
+    LeaderWorkerSet [lws]
+    Jobs [jobs]
+  Troubleshooting [debug]
+    Pending [pending]
+    CrashLoopBackOff [crash]
+    ImagePullBackOff [pull]
+    OOMKilled [oomkilled]
+  Model storage [storage]
+    PVC [pvc]
+    Object storage [objects]
+    Load time [loadtime]
+Models [models] #10b981
+  Model basics [basics]
+    Parameters [params]
+    Tokens [tokens]
+      Tokenizers [tokenizers]
+      Other languages [langs]
+    Context window [window]
+  Choosing a model [choose]
+    Open weights [open]
+      Llama [llama]
+      Qwen [qwen]
+      Mistral [mistral]
+    Small models [small]
+    Licences [licence]
+  Adapting a model [adapt]
+    Fine-tuning [tune]
+      LoRA [lora]
+      QLoRA [qlora]
+      Full fine-tuning [full]
+    Distillation [distill]
+    Prompting [prompt]
+  Model behaviour [behave]
+    Repetition loops [loops]
+    Hallucination [halluc]
+    Evaluation [eval]
+      Benchmarks [bench]
+      Task tests [task]
+Data and retrieval [data] #14b8a6
+  RAG [rag]
+    Chunking [chunk]
+    Embeddings [embed]
+    Vector databases [vdb]
+      pgvector [pgvector]
+      Qdrant [qdrant]
+      Milvus [milvus]
+    Reranking [rerank]
+  Data pipelines [pipes]
+    Ingestion [ingest]
+    Datasets [datasets]
+  Caching answers [cache]
+    Semantic cache [semcache]
+    Exact cache [exact]
+Training [train] #6366f1
+  Distributed training [dist]
+    Data parallel [dp]
+    Tensor parallel [tp]
+    Pipeline parallel [pp]
+    FSDP and DeepSpeed [fsdp]
+  Training runs [runs]
+    Checkpoints [ckpt]
+    Experiment tracking [tracking]
+  Training on Kubernetes [k8strain]
+    Kubeflow Trainer [kubeflow]
+    Ray [ray]
+Running it [ops] #f59e0b
+  Monitoring [observe]
+    GPU metrics [gpumetrics]
+      DCGM exporter [dcgm]
+      Utilisation [util]
+    Model metrics [modelmetrics]
+      Latency [lat]
+      Tokens per second [tps]
+      Queue length [queue]
+    Logs and traces [traces]
+      OpenTelemetry [otel]
+  Cost [cost]
+    Cost per answer [perans]
+      Credits [credits]
+      Per 1,000 answers [per1k]
+    GPU utilisation [gpuutil]
+    Spot and reserved [spot]
+  Reliability [reliable]
+    SLOs [slo]
+    Failover [failover]
+    Rolling out models [rollout]
+      Canary [canary]
+      Model versions [versions]
+  Capacity [capacity]
+    Planning [plan]
+    Quotas [quotas]
+Security [sec] #ef4444
+  Access [access]
+    API keys [keys]
+    Secrets [secrets]
+    RBAC [rbac]
+  Isolation [isolation]
+    Shared GPUs [sharedgpu]
+    Network policies [netpol]
+  Safety [safety]
+    Prompt injection [injection]
+    Guardrails [guard]
+    Data privacy [privacy]
+  Supply chain [supply]
+    Model files [modelfiles]
+    Image scanning [scan]
+Agents and apps [agents] #f43f5e
+  Agents [agent]
+    Tool use [tools]
+      MCP [mcp]
+      Function calling [funcs]
+    Memory [memory]
+    Multi-agent [multi]
+  AI for ops [aiops]
+    Broken pod helper [kubectl]
+    Incident triage [triage]
+    Runbooks [runbooks]
+  AI gateways [gateway]
+    Rate limits [limits]
+    Model routing [mroute]
+    Fallbacks [fallback]
+    Usage tracking [usage]
+  Evals [evals]
+    Right answers [right]
+    Bad fixes [badfix]
+    Regression tests [regress]
+Cloud and platforms [cloud] #06b6d4
+  Managed models [managed]
+    Amazon Bedrock [bedrock]
+    Google Agent Platform [agentplatform]
+    Microsoft Foundry [foundry]
+  GPU servers [gpuservers]
+    Cloud GPU VMs [vms]
+    KodeBox [kodebox]
+    Spot GPUs [spotgpu]
+  Serverless GPUs [serverless]
+    Cold starts [cold]
+    Pay per second [persecond]
+  Internal AI platform [platform]
+    Self-service [selfserve]
+    Golden paths [golden]
+Linux and the server [linux] #84cc16
+  Shell [shell]
+    SSH [ssh]
+    systemd [systemd]
+    journalctl [journal]
+  GPU drivers [drivers]
+    NVIDIA driver [nvidia]
+    CUDA [cuda]
+    Container toolkit [ctk]
+  Containers [containers]
+    Docker [docker]
+    GPU containers [gpuct]
+  Resources [res]
+    Memory and swap [swap]
+    Disk [disk]
+    Remote desktop [desktop]
+      XFCE [xfce]
+      SSH tunnel [tunnel]
+`;
+
 export const PLACES: Record<string, { main: string; also: string[] }> = {
-  'will-it-fit': { main: 'gpu/vram/sizing', also: ['gpu/quant/q4', 'gpu/cpu/offload', 'serve/servers/ollama', 'cloud/gpucloud/kodebox'] },
-  'long-context': { main: 'serve/kv/long', also: ['serve/kv/kv8', 'gpu/vram/oom'] },
-  'k8s-gpu-sharing': { main: 'k8s/gpusched/slicing', also: ['k8s/gpusched/plugin', 'serve/servers/vllm', 'serve/batching/concurrency', 'serve/routing/prefix'] },
-  'kubectl-why': { main: 'agents/aiops/kubectl', also: ['k8s/debug/pending', 'models/size/small', 'agents/evals/badfix'] },
-  'energy-per-answer': { main: 'gpu/energy/perans', also: ['gpu/energy/idle', 'serve/batching/concurrency', 'ops/cost/per1k'] },
-  'same-question-seven-languages': { main: 'models/tokens/langs', also: ['models/tokens/loops', 'gpu/energy/perans', 'ops/cost/credits'] },
-  '01-giving-my-server-a-screen': { main: 'linux/desktop/xfce', also: ['linux/desktop/tunnel', 'linux/memory/swap', 'linux/shell/ssh'] },
+  'will-it-fit': { main: 'gpu/mem/fit/sizing', also: ['gpu/mem/weights/b4', 'gpu/mem/fit/offload', 'gpu/hw/models/t4', 'serve/engines/ollama', 'cloud/gpuservers/kodebox'] },
+  'long-context': { main: 'serve/memtricks/longctx', also: ['serve/memtricks/quant/kv8', 'gpu/mem/kv/ctx', 'gpu/mem/fit/oom'] },
+  'k8s-gpu-sharing': { main: 'k8s/gpuaccess/sharing/slicing', also: ['k8s/gpuaccess/plugin', 'serve/engines/vllm', 'serve/perf/throughput/concurrency', 'serve/scaleout/kvroute/llmd', 'serve/memtricks/prefix'] },
+  'kubectl-why': { main: 'agents/aiops/kubectl', also: ['k8s/debug/pending', 'models/choose/small', 'agents/evals/badfix', 'gpu/cpu/cpuonly'] },
+  'energy-per-answer': { main: 'gpu/power/perans/many', also: ['gpu/power/perans/one', 'gpu/power/idle', 'gpu/power/measure/nvml', 'serve/perf/throughput/batching', 'ops/cost/perans/per1k'] },
+  'same-question-seven-languages': { main: 'models/basics/tokens/langs', also: ['models/basics/tokens/tokenizers', 'models/behave/loops', 'gpu/power/perans/many', 'ops/cost/perans/credits'] },
+  '01-giving-my-server-a-screen': { main: 'linux/res/desktop/xfce', also: ['linux/res/desktop/tunnel', 'linux/res/swap', 'linux/shell/ssh'] },
 };
+
+export type MapNode = { path: string; name: string; depth: number; hue: string; kids: MapNode[] };
+
+/** The outline as a tree. */
+export function mapTree(): MapNode {
+  const root: MapNode = { path: '', name: 'AI infrastructure', depth: 0, hue: '#8f80ff', kids: [] };
+  const stack: MapNode[] = [root];
+  for (const raw of OUTLINE.split('\n')) {
+    if (!raw.trim()) continue;
+    const depth = (raw.match(/^ */)![0].length / 2) + 1;
+    const m = raw.trim().match(/^(.*?) \[([a-z0-9]+)\](?: (#[0-9a-f]{6}))?$/i);
+    if (!m) throw new Error(`labmap: can't read line "${raw}"`);
+    const parent = stack[depth - 1];
+    const node: MapNode = { path: parent.path ? `${parent.path}/${m[2]}` : m[2], name: m[1], depth, hue: m[3] ?? parent.hue, kids: [] };
+    parent.kids.push(node);
+    stack[depth] = node;
+    stack.length = depth + 1;
+  }
+  return root;
+}
+
+export type Placed = { path: string; name: string; depth: number; hue: string; x: number; y: number; r: number; parent: string | null; kids: Placed[] };
+
+/** Circles inside circles: each node's children are packed tightly inside it, and the root fills `size`. */
+export function packTree(root: MapNode, size: number): Placed[] {
+  type C = { x: number; y: number; r: number };
+  const pad = (depth: number) => (depth === 0 ? 0.9 : depth === 1 ? 0.55 : 0.35);
+  const local = new Map<MapNode, C[]>(); // child positions around their parent's centre
+  const radius = new Map<MapNode, number>();
+  const fits = (c: C, placed: C[]) => placed.every((p) => Math.hypot(c.x - p.x, c.y - p.y) >= p.r + c.r - 1e-6);
+
+  function place(rs: number[]): C[] {
+    const placed: C[] = [];
+    for (const r of rs) {
+      if (!placed.length) { placed.push({ x: 0, y: 0, r }); continue; }
+      const cands: C[] = [];
+      for (const a of placed) {
+        for (let t = 0; t < 24; t++) cands.push({ x: a.x + (a.r + r) * Math.cos((t * Math.PI) / 12), y: a.y + (a.r + r) * Math.sin((t * Math.PI) / 12), r });
+        for (const b of placed) {
+          if (a === b) continue;
+          const d = Math.hypot(b.x - a.x, b.y - a.y), ra = a.r + r, rb = b.r + r;
+          if (d === 0 || d > ra + rb || d < Math.abs(ra - rb)) continue;
+          const l = (ra * ra - rb * rb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, ra * ra - l * l));
+          const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, mx = a.x + ux * l, my = a.y + uy * l;
+          cands.push({ x: mx - uy * h, y: my + ux * h, r }, { x: mx + uy * h, y: my - ux * h, r });
+        }
+      }
+      // keep the group round: take the spot that grows the outer circle least
+      const outer = Math.max(...placed.map((p) => Math.hypot(p.x, p.y) + p.r));
+      const grow = (c: C) => Math.max(outer, Math.hypot(c.x, c.y) + c.r);
+      placed.push(cands.filter((c) => fits(c, placed)).sort((p, q) => grow(p) - grow(q) || Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y))[0]);
+    }
+    return placed;
+  }
+
+  function measure(n: MapNode): number {
+    if (!n.kids.length) { radius.set(n, 1); return 1; }
+    const rs = n.kids.map(measure);
+    const order = rs.map((_, i) => i).sort((a, b) => rs[b] - rs[a]);
+    const sorted = place(order.map((i) => rs[i]));
+    const placed: C[] = [];
+    order.forEach((i, k) => { placed[i] = sorted[k]; });
+    // centre the group on its smallest enclosing circle: step toward the farthest circle, smaller each time
+    let cx = 0, cy = 0;
+    for (let it = 0; it < 600; it++) {
+      let far = placed[0], fd = -1;
+      for (const p of placed) { const d = Math.hypot(p.x - cx, p.y - cy) + p.r; if (d > fd) { fd = d; far = p; } }
+      const step = 0.5 / (it + 2);
+      cx += (far.x - cx) * step; cy += (far.y - cy) * step;
+    }
+    const R = Math.max(...placed.map((p) => Math.hypot(p.x - cx, p.y - cy) + p.r));
+    local.set(n, placed.map((p) => ({ x: p.x - cx, y: p.y - cy, r: p.r })));
+    const r = R + pad(n.depth);
+    radius.set(n, r);
+    return r;
+  }
+  measure(root);
+
+  const out: Placed[] = [];
+  const k = size / 2 / radius.get(root)!;
+  function walk(n: MapNode, x: number, y: number, parent: string | null): Placed {
+    const p: Placed = { path: n.path, name: n.name, depth: n.depth, hue: n.hue, x, y, r: radius.get(n)! * k, parent, kids: [] };
+    out.push(p);
+    const ls = local.get(n) ?? [];
+    p.kids = n.kids.map((c, i) => walk(c, x + ls[i].x * k, y + ls[i].y * k, n.path));
+    return p;
+  }
+  walk(root, size / 2, size / 2, null);
+  return out;
+}

@@ -2,6 +2,7 @@
 // The top of the front page, as one screen of tiles (a "bento" grid):
 //   me and the Learning Path button | the newest run with its numbers
 //   the 7 stages of the Learning Path, as a strip
+//   the AI infrastructure map: every run placed where it measured (src/components/LabMap.astro)
 //   what an AI infra engineer runs (drawing) | the log of every run
 //   hands-on courses for each stage | the GPU server the tests ran on (KodeBox)
 // The course and KodeBox links are there because they are the next practical step, not as adverts:
@@ -14,6 +15,7 @@ import { COURSES } from '../lib/courses';
 import { STAGES, DEVOPS_START } from '../lib/stages';
 import { pastTalks } from '../lib/talks';
 import InfraSketch from './InfraSketch.astro';
+import LabMap from './LabMap.astro';
 const { notebooks, chapters } = Astro.props as { notebooks: number; chapters: number };
 const [top] = runs;
 const day = (d: string, long = false) =>
@@ -85,6 +87,8 @@ const facts = [
       ))}
     </ol>
   </nav>
+
+  <div class="b-map"><LabMap /></div>
 
   <div class="b-col b-col-l">
   <div class="b-sketch"><InfraSketch /></div>

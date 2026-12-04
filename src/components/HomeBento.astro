@@ -1,0 +1,98 @@
+---
+// The top of the front page, as one screen of tiles (a "bento" grid):
+//   me and the Learning Path button | the newest run with its numbers
+//   the 7 stages of the Learning Path, as a strip
+//   what an AI infra engineer runs (drawing) | the log of every run
+// Runs come from src/lib/latest.ts (newest first), stages from src/lib/stages.ts. Styles: src/styles/modern.css.
+import { url } from '../lib/url';
+import { runs } from '../lib/latest';
+import { GOATCOUNTER } from '../lib/site';
+import { STAGES, DEVOPS_START } from '../lib/stages';
+import { pastTalks } from '../lib/talks';
+import InfraSketch from './InfraSketch.astro';
+const { notebooks, chapters } = Astro.props as { notebooks: number; chapters: number };
+const [top] = runs;
+const day = (d: string, long = false) =>
+  new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
+const facts = [
+  { n: String(runs.length), l: 'runs logged' },
+  { n: String(chapters), l: 'free chapters' },
+  { n: String(notebooks), l: 'notebooks' },
+  { n: pastTalks.count, l: 'talks given' },
+];
+---
+<section class="bento" aria-label="Ship It with Nimesha">
+  <div class="b-card b-hero">
+    <p class="b-status"><span class="b-live" aria-hidden="true"></span>AI infrastructure, measured</p>
+    <div class="b-me">
+      <img class="b-photo" src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" />
+      <h1 class="b-name">Ship It <span>with</span> Nimesha</h1>
+    </div>
+    <p class="b-lead">I run AI on real <b>GPUs</b>, <b>Linux servers</b> and <b>Kubernetes</b>, and write down every command and every number. Fifteen years in tech.</p>
+    <p class="b-actions">
+      <a class="btn primary" href={url('learning-path/')}>Start the AI Infrastructure Learning Path <span aria-hidden="true">&rarr;</span></a>
+      <a class="btn ghost" href={url('engine-room/')}>See the GPU tests</a>
+      <a class="btn ghost" id="resume" href={url()} hidden>Continue reading</a>
+    </p>
+    <dl class="b-facts">
+      {facts.map((f) => <div><dt>{f.n}</dt><dd>{f.l}</dd></div>)}
+    </dl>
+    {GOATCOUNTER && <p class="b-visits" id="visits" hidden><b id="visits-n"></b> visits so far</p>}
+  </div>
+
+  {top && (
+    <article class="b-card b-latest">
+      <a class="b-shot" href={url(top.href)} tabindex="-1" aria-hidden="true">
+        {top.imageBar && <span class="b-bar"><i></i><i></i><i></i><span>{top.imageBar}</span></span>}
+        {top.image && <img src={url(top.image)} alt="" loading="eager" />}
+      </a>
+      <p class="b-kick"><span class="b-pill">Latest run</span>{top.series} <span aria-hidden="true">·</span> <time datetime={top.date}>{day(top.date, true)}</time></p>
+      <h2 class="b-title"><a href={url(top.href)}>{top.title}</a></h2>
+      {top.stats && (
+        <dl class="b-stats">
+          {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
+        </dl>
+      )}
+      <a class="b-more" href={url(top.href)}>{top.cta ?? 'Read it'} <span aria-hidden="true">&rarr;</span></a>
+    </article>
+  )}
+
+  <nav class="b-card b-path" aria-label="AI Infrastructure Learning Path">
+    <div class="b-path-head">
+      <p class="b-kick">Learning Path</p>
+      <h2>From DevOps to AI infrastructure engineer, in 7 stages</h2>
+      <a class="b-more" href={url('learning-path/')}>Open the path <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <ol class="b-stages">
+      {STAGES.map((s, i) => (
+        <li style={`--h:${s.hue}`} class={i + 1 === DEVOPS_START ? 'is-start' : undefined}>
+          <a href={url(`learning-path/#step-${i + 1}`)}>
+            <span class="b-sn">{i + 1}</span>
+            <span class="b-st">{s.short}</span>
+            {i + 1 === DEVOPS_START && <span class="b-flag">DevOps starts here</span>}
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+
+  <div class="b-sketch"><InfraSketch /></div>
+
+  <div class="b-card b-log">
+    <div class="b-log-head">
+      <p class="b-kick">Run log</p>
+      <a class="b-more" href={url('engine-room/')}>AI Infra Lab <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <ol>
+      {runs.map((r) => (
+        <li>
+          <a href={url(r.href)}>
+            <time datetime={r.date}>{day(r.date)}</time>
+            <span class="b-t"><span class="b-series">{r.series}</span>{r.title}</span>
+            <span class="b-r">{r.result}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

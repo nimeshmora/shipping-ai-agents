@@ -1,264 +1,326 @@
 ---
-// The AI infrastructure map (front page). Eight areas, the parts inside each, and the topics inside each part.
-// Every run (src/lib/latest.ts) is a point at the topic it mainly measured, with lines to the other topics it touched.
+// The AI infrastructure map (front page): circles inside circles, four levels deep.
+//   area (GPUs and compute) > part (GPU memory) > topic (KV cache) > detail (per token)
+// Every run (src/lib/latest.ts) is a numbered point on the deepest circle it measured, with lines to the other circles it touched.
+// - Click a circle: the map zooms one level in and names what is inside. Click outside it, the path at the top or Esc: one level out.
 // - Point at a run: its lines light up and the side panel shows it. Click: open it (on phones: tap to see, tap again to open).
-// - Click an area: the map zooms in and shows its topics. Esc, the back button or a click on empty space zooms out.
-// - Moving parts: packets run along the links, rings turn, topics twinkle. All of it stops for "reduce motion".
-// Areas and places: src/lib/labmap.ts. Styles: src/styles/modern.css ("Lab map").
+// - Moving parts: packets run along the lines, the outer ring turns, tested circles glow. All of it stops for "reduce motion".
+// The outline and the places: src/lib/labmap.ts. Styles: src/styles/modern.css ("Lab map").
 import { url } from '../lib/url';
 import { runs } from '../lib/latest';
 import { benchLogs } from '../lib/benchlogs';
-import { AREAS, PLACES } from '../lib/labmap';
+import { mapTree, packTree, PLACES, type Placed } from '../lib/labmap';
 
-const W = 1200, H = 660, R = 128, SR = 28;
-const cols = [150, 450, 750, 1050], rowsY = [175, 492];
+const W = 1000, H = 760, SIZE = 740;
+const nodes = packTree(mapTree(), SIZE);
+const byPath = new Map(nodes.map((n) => [n.path, n]));
+const root = nodes[0];
 const slugOf = (href: string) => href.replace(/\/+$/, '').split('/').pop()!;
 const pad = (n: number) => String(n).padStart(2, '0');
+const f = (n: number) => n.toFixed(1);
 
-// Layout: areas in a 4 x 2 grid, parts on a ring inside, topics fanned out from each part.
-const pos: Record<string, { x: number; y: number }> = {};
-const areas = AREAS.map((a, i) => {
-  const cx = cols[i % 4], cy = rowsY[Math.floor(i / 4)];
-  const n = a.subs.length, ring = n >= 6 ? 76 : n === 5 ? 72 : 66;
-  pos[a.id] = { x: cx, y: cy };
-  const subs = a.subs.map((s, j) => {
-    const t = -Math.PI / 2 + (j * 2 * Math.PI) / n;
-    const x = cx + ring * Math.cos(t), y = cy + ring * Math.sin(t);
-    const key = `${a.id}/${s.id}`;
-    pos[key] = { x, y };
-    const m = s.leaves.length;
-    const leaves = s.leaves.map((l, k) => {
-      const u = t + (k - (m - 1) / 2) * 0.62;
-      const lx = x + 40 * Math.cos(u), ly = y + 40 * Math.sin(u);
-      pos[`${key}/${l.id}`] = { x: lx, y: ly };
-      return { ...l, key: `${key}/${l.id}`, x: lx, y: ly, anchor: Math.cos(u) > 0.35 ? 'start' : Math.cos(u) < -0.35 ? 'end' : 'middle', dx: Math.cos(u) * 6, dy: Math.sin(u) * 6 + 2 };
-    });
-    const words = s.name.split(' ');
-    const lines = s.name.length > 10 && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [s.name];
-    return { ...s, key, x, y, lines, leaves };
-  });
-  return { ...a, cx, cy, subs };
-});
-const areaOf = (k: string) => areas.find((a) => a.id === k.split('/')[0])!;
-const partOf = (k: string) => areaOf(k).subs.find((s) => s.key === k.split('/').slice(0, 2).join('/'))!;
-const leafOf = (k: string) => partOf(k).leaves.find((l) => l.key === k);
-const label = (k: string) => leafOf(k)?.name ?? partOf(k).name;
-const at = (k: string) => pos[k] ?? pos[k.split('/').slice(0, 2).join('/')];
-
-// Runs on the map
+// Runs on the map. The build stops if a place points at a circle that isn't in the outline.
 const points = runs.filter((r) => PLACES[slugOf(r.href)]).map((r) => {
-  const slug = slugOf(r.href), place = PLACES[slug], p = at(place.main);
+  const slug = slugOf(r.href), place = PLACES[slug];
+  for (const p of [place.main, ...place.also]) if (!byPath.has(p)) throw new Error(`labmap: ${slug} points at "${p}", which isn't in the outline`);
   const log = benchLogs.find((b) => b.slug === slug);
-  return { slug, place, x: p.x, y: p.y, hue: areaOf(place.main).hue, href: r.href, title: r.title, date: r.date, series: r.series,
-    tag: log ? `bench-log-${pad(log.number)}` : r.series.toLowerCase().replace(/\s+/g, '-'),
+  return { slug, place, hue: byPath.get(place.main)!.hue, href: url(r.href), title: r.title, date: r.date,
+    tag: log ? `Bench Log ${log.number}` : r.series,
     // The number on the point: the Bench Log number, or L1, L2... for the Linux experiments (oldest first).
     num: log ? pad(log.number) : '',
     answer: log?.answer ?? r.line ?? r.result, cost: log ? `${log.cost.minutes} min, ${log.cost.credits} credits` : r.result };
 });
 points.filter((p) => !p.num).reverse().forEach((p, i) => { p.num = `L${i + 1}`; });
+
+// Which circles a run reached: every circle on the way down to each place it touched.
+const ancestors = (p: string) => p.split('/').map((_, i, a) => a.slice(0, i + 1).join('/'));
+const hit = new Set(points.flatMap((p) => [p.place.main, ...p.place.also]).flatMap(ancestors));
+const main = new Set(points.flatMap((p) => ancestors(p.place.main)));
+const crumbs = (p: string) => ancestors(p).map((a) => byPath.get(a)!.name).join(' › ');
 const day = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const hit = new Set(points.flatMap((p) => [p.place.main, ...p.place.also]).flatMap((k) => [k, k.split('/').slice(0, 2).join('/')]));
-const mainParts = new Set(points.map((p) => p.place.main.split('/').slice(0, 2).join('/')));
-const runsIn = (id: string) => points.filter((p) => [p.place.main, ...p.place.also].some((k) => k.startsWith(id + '/')));
-const partCount = areas.reduce((a, x) => a + x.subs.length, 0);
-const topicCount = areas.reduce((a, x) => a + x.subs.reduce((b, s) => b + s.leaves.length, 0), 0);
-const testedParts = areas.reduce((a, x) => a + x.subs.filter((s) => hit.has(s.key)).length, 0);
+const count = (d: number) => nodes.filter((n) => n.depth === d).length;
+const areas = root.kids;
+const runsIn = (path: string) => points.filter((p) => [p.place.main, ...p.place.also].some((k) => k === path || k.startsWith(path + '/')));
 
-// The network between neighbouring areas, and the curves from each run to what else it touched
-const mesh: string[] = [];
-areas.forEach((a, i) => {
-  const right = areas[i + 1], below = areas[i + 4];
-  if (right && i % 4 !== 3) mesh.push(`M${a.cx + R} ${a.cy} L${right.cx - R} ${right.cy}`);
-  if (below) mesh.push(`M${a.cx} ${a.cy + R} L${below.cx} ${below.cy - R}`);
-});
-const curve = (a: { x: number; y: number }, b: { x: number; y: number }) => {
-  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.min(90, Math.hypot(b.x - a.x, b.y - a.y) / 4);
-  return `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+// Labels: long names on two lines.
+const lines = (n: Placed) => {
+  const w = n.name.split(' ');
+  if (n.name.length <= 13 || w.length < 2) return [n.name];
+  let best = 1, diff = Infinity;
+  for (let i = 1; i < w.length; i++) { const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length); if (d < diff) { diff = d; best = i; } }
+  return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
 };
-const f = (n: number) => n.toFixed(1);
+// Where things sit before the script runs: the whole map in view.
+const sx = (x: number) => W / 2 + (x - root.x) * ((H - 20) / (2 * root.r));
+const sy = (y: number) => H / 2 + (y - root.y) * ((H - 20) / (2 * root.r));
+const k0 = (H - 20) / (2 * root.r);
+const curve = (a: Placed, b: Placed) => {
+  const ax = sx(a.x), ay = sy(a.y) + Math.min(a.r * k0 * 0.5, 34), bx = sx(b.x), by = sy(b.y);
+  const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.min(110, Math.hypot(bx - ax, by - ay) / 3);
+  return `M${f(ax)} ${f(ay)} Q${f(mx)} ${f(my)} ${f(bx)} ${f(by)}`;
+};
+const data = {
+  W, H,
+  n: nodes.map((n) => [n.path, +f(n.x), +f(n.y), +f(n.r), n.depth, n.name, hit.has(n.path) ? 1 : 0]),
+  runs: points.map((p) => [p.slug, p.place.main, p.place.also, p.title, p.href]),
+};
 ---
-<div class="lm" id="lab-map" data-w={W} data-h={H}>
+<div class="lm" id="lab-map">
   <div class="lm-stage">
-    <button class="lm-back" type="button" hidden>&larr; All areas</button>
-    <svg class="lm-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Map of AI infrastructure: areas, parts and topics, with each run placed where it measured">
+    <nav class="lm-crumbs" aria-label="Where you are on the map"><button type="button" data-go="">AI infrastructure</button></nav>
+    <svg class="lm-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Map of AI infrastructure in four levels: ${areas.map((a) => a.name).join(', ')}. Each run is placed where it measured.`}>
       <defs>
-        <pattern id="lm-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="rgba(255,255,255,.04)" /></pattern>
+        <pattern id="lm-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="rgba(255,255,255,.035)" /></pattern>
       </defs>
-      <rect x="-600" y="-400" width={W + 1200} height={H + 800} fill="url(#lm-grid)" />
+      <rect width={W} height={H} fill="url(#lm-grid)" class="lm-bg" />
+      <circle class="lm-orbit" cx={W / 2} cy={H / 2} r={H / 2 - 4} />
 
-      <g class="lm-mesh">
-        {mesh.map((d, i) => (
-          <g>
-            <path d={d} />
-            <circle r="2.4" class="lm-pkt"><animateMotion dur={`${3 + (i % 4) * 0.7}s`} repeatCount="indefinite" path={d} /></circle>
-            <circle r="2.4" class="lm-pkt"><animateMotion dur={`${3.6 + (i % 3) * 0.8}s`} begin="1.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path={d} /></circle>
+      <g class="lm-nodes">
+        {nodes.map((n) => (
+          <g class={`lm-n d${n.depth}${hit.has(n.path) ? ' is-hit' : ''}${main.has(n.path) ? ' is-main' : ''}${n.kids.length ? '' : ' is-leaf'}`}
+             data-p={n.path} style={`--h:${n.hue}`} transform={`translate(${f(sx(n.x))} ${f(sy(n.y))})`}>
+            <circle r={f(n.r * k0)}><title>{n.depth ? crumbs(n.path) : 'AI infrastructure'}</title></circle>
           </g>
         ))}
       </g>
-
-      {areas.map((a, i) => (
-        <g class="lm-area" data-area={a.id} style={`--h:${a.hue}`} tabindex="0" role="button" aria-label={`${a.name}: zoom in`}>
-          <circle class="lm-ring" cx={a.cx} cy={a.cy} r={R} />
-          <circle class="lm-orbit" cx={a.cx} cy={a.cy} r={R + 7}>
-            <animateTransform attributeName="transform" type="rotate" from={`${i % 2 ? 360 : 0} ${a.cx} ${a.cy}`} to={`${i % 2 ? 0 : 360} ${a.cx} ${a.cy}`} dur={`${50 + i * 6}s`} repeatCount="indefinite" />
-          </circle>
-          <text class="lm-aname" x={a.cx} y={a.cy - R - 14} text-anchor="middle">{a.name}</text>
-          {a.subs.map((s) => (
-            <g class={`lm-sub${mainParts.has(s.key) ? ' is-main' : hit.has(s.key) ? ' is-touched' : ' is-empty'}`}>
-              <line class="lm-spoke" x1={a.cx} y1={a.cy} x2={f(s.x)} y2={f(s.y)} />
-              {s.leaves.map((l, k) => (
-                <g class={`lm-leaf${hit.has(l.key) ? ' is-hit' : ''}`}>
-                  <line x1={f(s.x)} y1={f(s.y)} x2={f(l.x)} y2={f(l.y)} />
-                  <circle cx={f(l.x)} cy={f(l.y)} r="3" style={`animation-delay:${((i * 7 + k * 3) % 10) * 0.35}s`} />
-                  <text x={f(l.x + l.dx)} y={f(l.y + l.dy)} text-anchor={l.anchor}>{l.name}</text>
-                </g>
-              ))}
-              <circle class="lm-sc" cx={f(s.x)} cy={f(s.y)} r={SR} />
-              {s.lines.map((ln, k) => <text class="lm-sl" x={f(s.x)} y={f(s.y + (s.lines.length === 1 ? 3.5 : -2 + k * 10))} text-anchor="middle">{ln}</text>)}
-            </g>
-          ))}
-          <circle class="lm-core-a" cx={a.cx} cy={a.cy} r="5" />
-        </g>
-      ))}
-
-      <g class="lm-links">
-        {points.flatMap((p) => p.place.also.map((k, j) => {
-          const d = curve(p, at(k));
-          return (
-            <g class="lm-link" data-log={p.slug} style={`--h:${p.hue}`}>
-              <path d={d} />
-              <circle r="2.6" class="lm-pkt2"><animateMotion dur={`${2.2 + j * 0.4}s`} repeatCount="indefinite" path={d} /></circle>
-            </g>
-          );
-        }))}
+      <g class="lm-names" aria-hidden="true">
+        {nodes.filter((n) => n.depth > 0).map((n) => (
+          <text class={`lm-t d${n.depth}${hit.has(n.path) ? ' is-hit' : ''}${n.depth === 1 ? ' lbl' : ''}`} data-p={n.path} style={`--h:${n.hue}`} text-anchor="middle"
+                transform={`translate(${f(sx(n.x))} ${f(sy(n.y))})`}>{lines(n).map((ln, i, all) => <tspan x="0" dy={i === 0 ? `${(0.35 - (all.length - 1) * 0.55).toFixed(2)}em` : '1.1em'}>{ln}</tspan>)}</text>
+        ))}
       </g>
 
-      {points.map((p, i) => (
-        <a class="lm-dot" href={url(p.href)} data-log={p.slug} data-area={p.place.main.split('/')[0]} style={`--h:${p.hue}`} aria-label={`${p.title}`}>
-          <circle class="lm-halo" cx={f(p.x)} cy={f(p.y)} r="20" style={`animation-delay:${i * 0.4}s`} />
-          <circle class="lm-core" cx={f(p.x)} cy={f(p.y)} r="11" />
-          <text x={f(p.x)} y={f(p.y + 3.5)} text-anchor="middle">{p.num}</text>
-        </a>
-      ))}
+      <g class="lm-links">
+        {points.flatMap((p, i) => p.place.also.map((k, j) => (
+          <g class="lm-link" data-log={p.slug} data-to={k} style={`--h:${p.hue}`}>
+            <path id={`lm-l${i}-${j}`} d={curve(byPath.get(p.place.main)!, byPath.get(k)!)} />
+            <circle r="2.6" class="lm-pkt"><animateMotion dur={`${2.4 + j * 0.5}s`} repeatCount="indefinite"><mpath href={`#lm-l${i}-${j}`} /></animateMotion></circle>
+          </g>
+        )))}
+      </g>
+
+      {points.map((p, i) => {
+        const m = byPath.get(p.place.main)!;
+        return (
+          <a class="lm-dot" href={p.href} data-log={p.slug} style={`--h:${p.hue}`} transform={`translate(${f(sx(m.x))} ${f(sy(m.y) + Math.min(m.r * k0 * 0.5, 34))})`} aria-label={p.title}>
+            <g class="lm-dz">
+              <circle class="lm-halo" r="20" style={`animation-delay:${i * 0.4}s`} />
+              <circle class="lm-core" r="11" />
+              <text y="3.5" text-anchor="middle">{p.num}</text>
+            </g>
+          </a>
+        );
+      })}
     </svg>
-    <p class="lm-hint" aria-hidden="true">Click an area to zoom in. Point at a run to see it.</p>
+    <p class="lm-hint" aria-hidden="true">Click a circle to go one level in. Click outside it to come back.</p>
   </div>
 
   <aside class="lm-panel" aria-live="polite">
     <div class="lm-info is-on" data-for="">
       <p class="lm-k">AI infrastructure map</p>
       <h3>Where each run sits</h3>
-      <p class="lm-lead">{areas.length} areas, {partCount} parts, {topicCount} topics. Every numbered point is a run I did, placed where it measured, with lines to what else it touched.</p>
-      <p class="lm-live"><span class="lm-livedot"></span>{points.length} runs on the map &middot; {testedParts} of {partCount} parts tested</p>
+      <p class="lm-lead">{areas.length} areas, {count(2)} parts, {count(3)} topics, {count(4)} details: the work an AI infrastructure engineer does, as circles inside circles. Every numbered point is a run I did, placed where it measured.</p>
+      <p class="lm-live"><span class="lm-livedot"></span>{points.length} runs on the map &middot; {nodes.filter((n) => n.depth === 2 && hit.has(n.path)).length} of {count(2)} parts tested</p>
       <ul class="lm-legend">
         {areas.map((a) => (
-          <li><button type="button" data-zoom={a.id} style={`--h:${a.hue}`}><i></i>{a.name}<span>{runsIn(a.id).length}</span></button></li>
+          <li><button type="button" data-go={a.path} style={`--h:${a.hue}`}><i></i>{a.name}<span>{runsIn(a.path).length}</span></button></li>
         ))}
       </ul>
     </div>
 
-    {areas.map((a) => (
-      <div class="lm-info" data-for={`area:${a.id}`} style={`--h:${a.hue}`} hidden>
-        <p class="lm-k">Area</p>
-        <h3>{a.name}</h3>
-        <ul class="lm-parts">
-          {a.subs.map((s) => (
-            <li class={hit.has(s.key) ? 'is-hit' : ''}>
-              <b>{s.name}</b>
-              <span>{s.leaves.map((l) => <em class={hit.has(l.key) ? 'is-hit' : ''}>{l.name}</em>)}</span>
-            </li>
-          ))}
-        </ul>
-        {runsIn(a.id).length > 0 ? (
-          <div class="lm-runs"><p class="lm-k">Runs here</p>{runsIn(a.id).map((p) => <a href={url(p.href)} data-pick={p.slug}>{p.title}</a>)}</div>
-        ) : <p class="lm-lead">No run here yet. This is where the next tests can go.</p>}
-      </div>
-    ))}
+    <div class="lm-info" data-for="node" hidden></div>
 
     {points.map((p) => (
       <div class="lm-info" data-for={p.slug} style={`--h:${p.hue}`} hidden>
         <p class="lm-k">{p.tag} <span>{day(p.date)}</span></p>
-        <p class="lm-path">{areaOf(p.place.main).name} › {partOf(p.place.main).name} › {label(p.place.main)}</p>
+        <p class="lm-path">{crumbs(p.place.main)}</p>
         <h3>{p.title}</h3>
         <p class="lm-a">{p.answer}</p>
-        <p class="lm-also"><b>Also touched</b>{p.place.also.map((k) => <span>{label(k)}</span>)}</p>
+        <p class="lm-also"><b>Also touched</b>{p.place.also.map((k) => <span>{byPath.get(k)!.name}</span>)}</p>
         <p class="lm-cost">{p.cost}</p>
-        <a class="btn primary" href={url(p.href)}>Open it <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn primary" href={p.href}>Open it <span aria-hidden="true">&rarr;</span></a>
       </div>
     ))}
   </aside>
+  <script type="application/json" class="lm-data" set:html={JSON.stringify(data)} />
 </div>
 
 <script is:inline>
 (function () {
   var map = document.getElementById('lab-map');
   if (!map) return;
-  var svg = map.querySelector('.lm-svg'), back = map.querySelector('.lm-back');
-  var W = +map.dataset.w, H = +map.dataset.h, view = [0, 0, W, H], zoomed = '', sel = '', touch = false, raf = 0;
+  var D = JSON.parse(map.querySelector('.lm-data').textContent);
+  var W = D.W, H = D.H, orbit = map.querySelector('.lm-orbit'), svg = map.querySelector('.lm-svg'), crumbsEl = map.querySelector('.lm-crumbs'), nodePanel = map.querySelector('[data-for="node"]');
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still && svg.pauseAnimations) svg.pauseAnimations();
+  var LEVEL = ['', 'Area', 'Part', 'Topic', 'Detail'];
 
+  // nodes: path -> {x, y, r, d, name, hit, kids, parent, el}
+  var N = {}, list = [];
+  D.n.forEach(function (a) { var n = { p: a[0], x: a[1], y: a[2], r: a[3], d: a[4], name: a[5], hit: a[6], kids: [] }; N[n.p] = n; list.push(n); });
+  list.forEach(function (n) {
+    n.parent = n.p ? N[n.p.indexOf('/') < 0 ? '' : n.p.slice(0, n.p.lastIndexOf('/'))] : null;
+    if (n.parent) n.parent.kids.push(n);
+    n.el = map.querySelector('.lm-n[data-p="' + n.p + '"]');
+    n.c = n.el.querySelector('circle');
+    n.t = map.querySelector('.lm-t[data-p="' + n.p + '"]');
+  });
+  var root = N[''], runs = D.runs.map(function (r) { return { slug: r[0], main: r[1], also: r[2], title: r[3], href: r[4] }; });
+  var dots = Array.prototype.map.call(map.querySelectorAll('.lm-dot'), function (el) { return { el: el, run: runs.filter(function (r) { return r.slug === el.getAttribute('data-log'); })[0] }; });
+  var links = Array.prototype.map.call(map.querySelectorAll('.lm-link'), function (el) { return { el: el, path: el.querySelector('path'), from: N[runs.filter(function (r) { return r.slug === el.getAttribute('data-log'); })[0].main], to: N[el.getAttribute('data-to')] }; });
+
+  var view = [root.x, root.y, root.r * 2], focus = root, sel = '', picked = '', touch = false, raf = 0;
+  function draw() {
+    var k = (H - 20) / view[2];
+    function X(x) { return W / 2 + (x - view[0]) * k; }
+    function Y(y) { return H / 2 + (y - view[1]) * k; }
+    list.forEach(function (n) {
+      var tr = 'translate(' + X(n.x).toFixed(1) + ' ' + Y(n.y).toFixed(1) + ')';
+      n.el.setAttribute('transform', tr); n.c.setAttribute('r', Math.max(0, n.r * k).toFixed(1));
+      if (n.t) n.t.setAttribute('transform', tr);
+    });
+    // a run sits in the lower half of its circle, so the circle's name stays readable
+    dots.forEach(function (d) { var n = N[d.run.main]; d.el.setAttribute('transform', 'translate(' + X(n.x).toFixed(1) + ' ' + (Y(n.y) + Math.min(n.r * k * 0.5, 34)).toFixed(1) + ')'); });
+    links.forEach(function (l) {
+      var ax = X(l.from.x), ay = Y(l.from.y) + Math.min(l.from.r * k * 0.5, 34), bx = X(l.to.x), by = Y(l.to.y);
+      var mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.min(110, Math.hypot(bx - ax, by - ay) / 3);
+      l.path.setAttribute('d', 'M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1));
+    });
+  }
+  function animateTo(t) {
+    cancelAnimationFrame(raf); clearTimeout(animateTo.t);
+    var from = view.slice(), start = 0, dur = still ? 0 : 750;
+    function step(now) {
+      if (!start) start = now;
+      var q = dur ? Math.min(1, (now - start) / dur) : 1, e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+      view = [from[0] + (t[0] - from[0]) * e, from[1] + (t[1] - from[1]) * e, Math.exp(Math.log(from[2]) + (Math.log(t[2]) - Math.log(from[2])) * e)];
+      draw();
+      if (q < 1) raf = requestAnimationFrame(step);
+    }
+    raf = requestAnimationFrame(step);
+    // If the browser isn't drawing frames (a background tab), jump straight to the end.
+    animateTo.t = setTimeout(function () { cancelAnimationFrame(raf); view = t.slice(); draw(); }, dur + 150);
+  }
+
+  function runsIn(p) { return runs.filter(function (r) { return [r.main].concat(r.also).some(function (k) { return k === p || k.indexOf(p + '/') === 0; }); }); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function trail(n) { var a = []; for (var m = n; m && m.p; m = m.parent) a.unshift(m); return a; }
+  function fillPanel(n) {
+    nodePanel.textContent = '';
+    nodePanel.style.setProperty('--h', getComputedStyle(n.el).getPropertyValue('--h'));
+    var k = el('p', 'lm-k', LEVEL[n.d]); nodePanel.appendChild(k);
+    if (n.d > 1) nodePanel.appendChild(el('p', 'lm-path', trail(n.parent).map(function (m) { return m.name; }).join(' › ')));
+    nodePanel.appendChild(el('h3', '', n.name));
+    if (n.kids.length) {
+      var tested = n.kids.filter(function (c) { return c.hit; }).length;
+      nodePanel.appendChild(el('p', 'lm-lead', n.kids.length + ' inside, ' + (tested ? tested + ' tested in a run' : 'none tested yet') + '.'));
+      var ul = el('ul', 'lm-kids');
+      n.kids.forEach(function (c) {
+        var li = el('li'), b = el('button', c.hit ? 'is-hit' : '');
+        b.type = 'button'; b.setAttribute('data-go', c.p);
+        b.appendChild(el('span', '', c.name));
+        if (c.kids.length) b.appendChild(el('small', '', c.kids.length + ''));
+        li.appendChild(b); ul.appendChild(li);
+      });
+      nodePanel.appendChild(ul);
+    }
+    var rs = runsIn(n.p);
+    if (rs.length) {
+      var box = el('div', 'lm-runs'); box.appendChild(el('p', 'lm-k', rs.length === 1 ? 'The run here' : 'Runs here'));
+      rs.forEach(function (r) { var a = el('a', '', r.title); a.href = r.href; a.setAttribute('data-pick', r.slug); box.appendChild(a); });
+      nodePanel.appendChild(box);
+    } else nodePanel.appendChild(el('p', 'lm-lead', 'No run here yet. This is where the next tests can go.'));
+  }
   function show(key) {
     map.querySelectorAll('.lm-info').forEach(function (p) { var on = p.getAttribute('data-for') === key; p.hidden = !on; p.classList.toggle('is-on', on); });
+  }
+  function panel() {
+    if (sel) return show(sel);
+    var n = picked ? N[picked] : focus;
+    if (n === root) return show('');
+    fillPanel(n); show('node');
   }
   function select(slug) {
     sel = slug;
     map.classList.toggle('has-sel', !!slug);
-    map.querySelectorAll('.lm-dot').forEach(function (d) { d.classList.toggle('on', d.getAttribute('data-log') === slug); });
-    map.querySelectorAll('.lm-link').forEach(function (l) { l.classList.toggle('on', l.getAttribute('data-log') === slug); });
-    show(slug || (zoomed ? 'area:' + zoomed : ''));
+    dots.forEach(function (d) { d.el.classList.toggle('on', d.run.slug === slug); });
+    links.forEach(function (l) { l.el.classList.toggle('on', l.el.getAttribute('data-log') === slug); });
+    panel();
   }
-  function animateTo(t) {
-    cancelAnimationFrame(raf);
-    var from = view.slice(), start = 0, dur = still ? 0 : 650;
-    function step(now) {
-      if (!start) start = now;
-      var k = dur ? Math.min(1, (now - start) / dur) : 1, e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      view = from.map(function (v, i) { return v + (t[i] - v) * e; });
-      svg.setAttribute('viewBox', view.join(' '));
-      if (k < 1) raf = requestAnimationFrame(step);
-    }
-    raf = requestAnimationFrame(step);
-    // If the browser isn't drawing frames (a background tab), jump straight to the end.
-    clearTimeout(animateTo.t);
-    animateTo.t = setTimeout(function () { cancelAnimationFrame(raf); view = t.slice(); svg.setAttribute('viewBox', view.join(' ')); }, dur + 120);
+  function crumbs() {
+    crumbsEl.textContent = '';
+    [root].concat(trail(focus)).forEach(function (n, i, all) {
+      if (i) crumbsEl.appendChild(el('span', '', '›'));
+      var b = el('button', i === all.length - 1 ? 'is-here' : '', n.name || 'AI infrastructure'); b.type = 'button'; b.setAttribute('data-go', n.p); crumbsEl.appendChild(b);
+    });
   }
-  function zoom(id) {
-    zoomed = id;
-    map.setAttribute('data-zoom', id || '');
-    back.hidden = !id;
-    var g = id && map.querySelector('.lm-area[data-area="' + id + '"] .lm-ring');
-    if (g) {
-      var cx = +g.getAttribute('cx'), cy = +g.getAttribute('cy'), h = 2 * 128 + 90, w = h * W / H;
-      animateTo([cx - w / 2, cy - h / 2 - 6, w, h]);
-    } else animateTo([0, 0, W, H]);
+  function go(p) {
+    var n = N[p] || root;
+    // A circle with nothing inside: zoom to the one around it and point at it.
+    picked = n.kids.length ? '' : n.p;
+    if (!n.kids.length) n = n.parent;
+    focus = n;
+    map.setAttribute('data-depth', n.d);
+    list.forEach(function (m) {
+      if (m.t) m.t.classList.toggle('lbl', m.parent === n);
+      m.el.classList.toggle('in', m === n || trail(m).indexOf(n) >= 0 || n === root);
+      m.el.classList.toggle('picked', m.p === picked);
+    });
+    crumbs();
+    animateTo([n.x, n.y, n === root ? n.r * 2 : n.r * 2.15]);
     select('');
   }
 
   map.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
-  map.querySelectorAll('.lm-dot').forEach(function (d) {
-    var slug = d.getAttribute('data-log');
-    d.addEventListener('mouseenter', function () { if (!touch) select(slug); });
-    d.addEventListener('mouseleave', function () { if (!touch) select(''); });
-    d.addEventListener('focus', function () { select(slug); });
-    d.addEventListener('click', function (e) { e.stopPropagation(); if (touch && sel !== slug) { e.preventDefault(); select(slug); } });
+  svg.addEventListener('click', function (e) {
+    if (e.target.closest('.lm-dot')) return;
+    var g = e.target.closest('.lm-n'), p = g ? g.getAttribute('data-p') : null;
+    var n = p != null ? N[p] : null;
+    // Outside the circle in view (or on it, not inside a child): one level out.
+    var inside = n && n !== focus && (focus === root || trail(n).indexOf(focus) >= 0);
+    if (!inside) { if (focus !== root) go(focus.parent.p); else select(''); return; }
+    // Inside it: go to the child of the circle in view that holds what was clicked (indexOf is -1 for the whole map).
+    var t = trail(n);
+    go(t[t.indexOf(focus) + 1].p);
   });
-  map.querySelectorAll('.lm-area').forEach(function (g) {
-    function go() { var id = g.getAttribute('data-area'); if (zoomed !== id) zoom(id); }
-    g.addEventListener('click', function (e) { e.stopPropagation(); go(); });
-    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  map.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-go]');
+    if (b) { e.preventDefault(); go(b.getAttribute('data-go')); }
   });
-  svg.addEventListener('click', function () { if (zoomed) zoom(''); else select(''); });
-  back.addEventListener('click', function () { zoom(''); });
-  map.querySelectorAll('[data-zoom]').forEach(function (b) { b.addEventListener('click', function () { zoom(b.getAttribute('data-zoom')); }); });
-  map.querySelectorAll('[data-pick]').forEach(function (a) {
-    a.addEventListener('mouseenter', function () { var s = a.getAttribute('data-pick'); map.querySelectorAll('.lm-dot').forEach(function (d) { d.classList.toggle('on', d.getAttribute('data-log') === s); }); map.querySelectorAll('.lm-link').forEach(function (l) { l.classList.toggle('on', l.getAttribute('data-log') === s); }); map.classList.add('has-sel'); });
-    a.addEventListener('mouseleave', function () { map.classList.remove('has-sel'); map.querySelectorAll('.lm-dot.on,.lm-link.on').forEach(function (x) { x.classList.remove('on'); }); });
+  dots.forEach(function (d) {
+    var slug = d.run.slug;
+    d.el.addEventListener('mouseenter', function () { if (!touch) select(slug); });
+    d.el.addEventListener('mouseleave', function () { if (!touch) select(''); });
+    d.el.addEventListener('focus', function () { select(slug); });
+    d.el.addEventListener('click', function (e) { e.stopPropagation(); if (touch && sel !== slug) { e.preventDefault(); select(slug); } });
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && zoomed) zoom(''); });
+  map.addEventListener('mouseover', function (e) {
+    var a = e.target.closest('[data-pick]'); if (!a) return;
+    var s = a.getAttribute('data-pick');
+    dots.forEach(function (d) { d.el.classList.toggle('on', d.run.slug === s); });
+    links.forEach(function (l) { l.el.classList.toggle('on', l.el.getAttribute('data-log') === s); });
+    map.classList.add('has-sel');
+  });
+  map.addEventListener('mouseout', function (e) {
+    if (!e.target.closest('[data-pick]') || sel) return;
+    map.classList.remove('has-sel'); map.querySelectorAll('.lm-dot.on,.lm-link.on').forEach(function (x) { x.classList.remove('on'); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && focus !== root) go(focus.parent.p); });
   // Pause the moving parts while the map is off screen.
   if ('IntersectionObserver' in window && svg.pauseAnimations && !still) {
     new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) svg.unpauseAnimations(); else svg.pauseAnimations(); }); }).observe(svg);
   }
+  // Phones: a square view, so the circles use the whole width.
+  function fit() {
+    var w = svg.clientWidth < 600 ? H : D.W;
+    if (w === W) return;
+    W = w; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); orbit.setAttribute('cx', W / 2);
+    map.classList.toggle('is-narrow', W === H); draw();
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  map.setAttribute('data-depth', '0');
+  list.forEach(function (m) { m.el.classList.add('in'); });
+  crumbs();
 })();
 </script>

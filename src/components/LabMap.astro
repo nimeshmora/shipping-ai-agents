@@ -1,109 +1,189 @@
 ---
-// The AI Infra Lab map: six areas of AI infrastructure, their smaller areas, and every Bench Log as a point
-// in the area it tested. Hover (or tap) a point to see the test, click it to open the log.
-// Thin lines go to the other areas the test touched. Dashed areas have no test yet.
-// Areas and places: src/lib/labmap.ts. Tests: src/lib/benchlogs.ts. Styles: src/styles/modern.css ("Lab map").
+// The AI infrastructure map (front page). Eight areas, the parts inside each, and the topics inside each part.
+// Every run (src/lib/latest.ts) is a point at the topic it mainly measured, with lines to the other topics it touched.
+// - Point at a run: its lines light up and the side panel shows it. Click: open it (on phones: tap to see, tap again to open).
+// - Click an area: the map zooms in and shows its topics. Esc, the back button or a click on empty space zooms out.
+// - Moving parts: packets run along the links, rings turn, topics twinkle. All of it stops for "reduce motion".
+// Areas and places: src/lib/labmap.ts. Styles: src/styles/modern.css ("Lab map").
 import { url } from '../lib/url';
+import { runs } from '../lib/latest';
 import { benchLogs } from '../lib/benchlogs';
 import { AREAS, PLACES } from '../lib/labmap';
 
-const W = 1040, H = 750, R = 150, SR = 38;
-const centres = [[180, 200], [520, 190], [860, 200], [180, 560], [520, 570], [860, 560]];
+const W = 1200, H = 660, R = 128, SR = 28;
+const cols = [150, 450, 750, 1050], rowsY = [175, 492];
+const slugOf = (href: string) => href.replace(/\/+$/, '').split('/').pop()!;
 const pad = (n: number) => String(n).padStart(2, '0');
 
-// Where everything goes
-const subPos: Record<string, { x: number; y: number }> = {};
+// Layout: areas in a 4 x 2 grid, parts on a ring inside, topics fanned out from each part.
+const pos: Record<string, { x: number; y: number }> = {};
 const areas = AREAS.map((a, i) => {
-  const [cx, cy] = centres[i];
-  const ring = a.subs.length >= 5 ? 84 : a.subs.length === 4 ? 80 : 72;
+  const cx = cols[i % 4], cy = rowsY[Math.floor(i / 4)];
+  const n = a.subs.length, ring = n >= 6 ? 76 : n === 5 ? 72 : 66;
+  pos[a.id] = { x: cx, y: cy };
   const subs = a.subs.map((s, j) => {
-    const t = -Math.PI / 2 + (j * 2 * Math.PI) / a.subs.length + (a.subs.length === 4 ? Math.PI / 4 : 0);
-    const x = Math.round(cx + ring * Math.cos(t)), y = Math.round(cy + ring * Math.sin(t));
-    subPos[`${a.id}/${s.id}`] = { x, y };
-    // short names on one line, longer ones on two
+    const t = -Math.PI / 2 + (j * 2 * Math.PI) / n;
+    const x = cx + ring * Math.cos(t), y = cy + ring * Math.sin(t);
+    const key = `${a.id}/${s.id}`;
+    pos[key] = { x, y };
+    const m = s.leaves.length;
+    const leaves = s.leaves.map((l, k) => {
+      const u = t + (k - (m - 1) / 2) * 0.62;
+      const lx = x + 40 * Math.cos(u), ly = y + 40 * Math.sin(u);
+      pos[`${key}/${l.id}`] = { x: lx, y: ly };
+      return { ...l, key: `${key}/${l.id}`, x: lx, y: ly, anchor: Math.cos(u) > 0.35 ? 'start' : Math.cos(u) < -0.35 ? 'end' : 'middle', dx: Math.cos(u) * 6, dy: Math.sin(u) * 6 + 2 };
+    });
     const words = s.name.split(' ');
-    const lines = s.name.length > 11 && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [s.name];
-    return { ...s, key: `${a.id}/${s.id}`, x, y, lines };
+    const lines = s.name.length > 10 && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [s.name];
+    return { ...s, key, x, y, lines, leaves };
   });
   return { ...a, cx, cy, subs };
 });
-const areaOf = (key: string) => areas.find((a) => a.id === key.split('/')[0])!;
-const subOf = (key: string) => areaOf(key).subs.find((s) => s.key === key)!;
+const areaOf = (k: string) => areas.find((a) => a.id === k.split('/')[0])!;
+const partOf = (k: string) => areaOf(k).subs.find((s) => s.key === k.split('/').slice(0, 2).join('/'))!;
+const leafOf = (k: string) => partOf(k).leaves.find((l) => l.key === k);
+const label = (k: string) => leafOf(k)?.name ?? partOf(k).name;
+const at = (k: string) => pos[k] ?? pos[k.split('/').slice(0, 2).join('/')];
 
-// The tests, placed
-const placed = benchLogs.filter((l) => PLACES[l.slug]).map((l) => ({ ...l, place: PLACES[l.slug] }));
-const mainCount: Record<string, number> = {};
-const points = placed.map((l) => {
-  const k = l.place.main, n = mainCount[k] ?? 0;
-  mainCount[k] = n + 1;
-  const p = subPos[k];
-  return { ...l, x: p.x + (n === 0 ? 0 : n % 2 ? 13 : -13), y: p.y - 10, hue: areaOf(k).hue };
+// Runs on the map
+const points = runs.filter((r) => PLACES[slugOf(r.href)]).map((r) => {
+  const slug = slugOf(r.href), place = PLACES[slug], p = at(place.main);
+  const log = benchLogs.find((b) => b.slug === slug);
+  return { slug, place, x: p.x, y: p.y, hue: areaOf(place.main).hue, href: r.href, title: r.title, date: r.date, series: r.series,
+    tag: log ? `bench-log-${pad(log.number)}` : r.series.toLowerCase().replace(/\s+/g, '-'),
+    // The number on the point: the Bench Log number, or L1, L2... for the Linux experiments (oldest first).
+    num: log ? pad(log.number) : '',
+    answer: log?.answer ?? r.line ?? r.result, cost: log ? `${log.cost.minutes} min, ${log.cost.credits} credits` : r.result };
 });
-const touched = new Set(placed.flatMap((l) => [l.place.main, ...l.place.also]));
-const mains = new Set(placed.map((l) => l.place.main));
-const testsIn = (id: string) => placed.filter((l) => [l.place.main, ...l.place.also].some((k) => k.startsWith(id + '/'))).length;
-const path = (k: string) => `${areaOf(k).name} › ${subOf(k).name}`;
----
-<div class="lm" id="lab-map">
-  <div class="lm-stage">
-    <svg class="lm-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Map of AI infrastructure areas with each Bench Log placed in the area it tested">
-      <defs>
-        <pattern id="lm-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="rgba(255,255,255,.045)" /></pattern>
-        <radialGradient id="lm-glow"><stop offset="0" stop-color="#fff" stop-opacity=".18" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></radialGradient>
-      </defs>
-      <rect width={W} height={H} fill="url(#lm-grid)" />
+points.filter((p) => !p.num).reverse().forEach((p, i) => { p.num = `L${i + 1}`; });
+const day = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const hit = new Set(points.flatMap((p) => [p.place.main, ...p.place.also]).flatMap((k) => [k, k.split('/').slice(0, 2).join('/')]));
+const mainParts = new Set(points.map((p) => p.place.main.split('/').slice(0, 2).join('/')));
+const runsIn = (id: string) => points.filter((p) => [p.place.main, ...p.place.also].some((k) => k.startsWith(id + '/')));
+const partCount = areas.reduce((a, x) => a + x.subs.length, 0);
+const topicCount = areas.reduce((a, x) => a + x.subs.reduce((b, s) => b + s.leaves.length, 0), 0);
+const testedParts = areas.reduce((a, x) => a + x.subs.filter((s) => hit.has(s.key)).length, 0);
 
-      {areas.map((a) => (
-        <g class="lm-area" data-area={a.id} style={`--h:${a.hue}`}>
+// The network between neighbouring areas, and the curves from each run to what else it touched
+const mesh: string[] = [];
+areas.forEach((a, i) => {
+  const right = areas[i + 1], below = areas[i + 4];
+  if (right && i % 4 !== 3) mesh.push(`M${a.cx + R} ${a.cy} L${right.cx - R} ${right.cy}`);
+  if (below) mesh.push(`M${a.cx} ${a.cy + R} L${below.cx} ${below.cy - R}`);
+});
+const curve = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.min(90, Math.hypot(b.x - a.x, b.y - a.y) / 4);
+  return `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+};
+const f = (n: number) => n.toFixed(1);
+---
+<div class="lm" id="lab-map" data-w={W} data-h={H}>
+  <div class="lm-stage">
+    <button class="lm-back" type="button" hidden>&larr; All areas</button>
+    <svg class="lm-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Map of AI infrastructure: areas, parts and topics, with each run placed where it measured">
+      <defs>
+        <pattern id="lm-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="rgba(255,255,255,.04)" /></pattern>
+      </defs>
+      <rect x="-600" y="-400" width={W + 1200} height={H + 800} fill="url(#lm-grid)" />
+
+      <g class="lm-mesh">
+        {mesh.map((d, i) => (
+          <g>
+            <path d={d} />
+            <circle r="2.4" class="lm-pkt"><animateMotion dur={`${3 + (i % 4) * 0.7}s`} repeatCount="indefinite" path={d} /></circle>
+            <circle r="2.4" class="lm-pkt"><animateMotion dur={`${3.6 + (i % 3) * 0.8}s`} begin="1.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path={d} /></circle>
+          </g>
+        ))}
+      </g>
+
+      {areas.map((a, i) => (
+        <g class="lm-area" data-area={a.id} style={`--h:${a.hue}`} tabindex="0" role="button" aria-label={`${a.name}: zoom in`}>
           <circle class="lm-ring" cx={a.cx} cy={a.cy} r={R} />
-          <text class="lm-aname" x={a.cx} y={a.cy - R - 12} text-anchor="middle">{a.name}</text>
+          <circle class="lm-orbit" cx={a.cx} cy={a.cy} r={R + 7}>
+            <animateTransform attributeName="transform" type="rotate" from={`${i % 2 ? 360 : 0} ${a.cx} ${a.cy}`} to={`${i % 2 ? 0 : 360} ${a.cx} ${a.cy}`} dur={`${50 + i * 6}s`} repeatCount="indefinite" />
+          </circle>
+          <text class="lm-aname" x={a.cx} y={a.cy - R - 14} text-anchor="middle">{a.name}</text>
           {a.subs.map((s) => (
-            <g class={`lm-sub${mains.has(s.key) ? ' is-main' : touched.has(s.key) ? ' is-touched' : ' is-empty'}`} data-sub={s.key}>
-              <title>{touched.has(s.key) ? s.name : `${s.name}: no test yet`}</title>
-              <circle cx={s.x} cy={s.y} r={SR} />
-              {s.lines.map((ln, i) => <text x={s.x} y={s.y + (s.lines.length === 1 ? 20 : 15) + i * 11} text-anchor="middle">{ln}</text>)}
+            <g class={`lm-sub${mainParts.has(s.key) ? ' is-main' : hit.has(s.key) ? ' is-touched' : ' is-empty'}`}>
+              <line class="lm-spoke" x1={a.cx} y1={a.cy} x2={f(s.x)} y2={f(s.y)} />
+              {s.leaves.map((l, k) => (
+                <g class={`lm-leaf${hit.has(l.key) ? ' is-hit' : ''}`}>
+                  <line x1={f(s.x)} y1={f(s.y)} x2={f(l.x)} y2={f(l.y)} />
+                  <circle cx={f(l.x)} cy={f(l.y)} r="3" style={`animation-delay:${((i * 7 + k * 3) % 10) * 0.35}s`} />
+                  <text x={f(l.x + l.dx)} y={f(l.y + l.dy)} text-anchor={l.anchor}>{l.name}</text>
+                </g>
+              ))}
+              <circle class="lm-sc" cx={f(s.x)} cy={f(s.y)} r={SR} />
+              {s.lines.map((ln, k) => <text class="lm-sl" x={f(s.x)} y={f(s.y + (s.lines.length === 1 ? 3.5 : -2 + k * 10))} text-anchor="middle">{ln}</text>)}
             </g>
           ))}
+          <circle class="lm-core-a" cx={a.cx} cy={a.cy} r="5" />
         </g>
       ))}
 
       <g class="lm-links">
-        {points.flatMap((p) => p.place.also.filter((k) => subPos[k]).map((k) => {
-          const q = subPos[k], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2 - 40;
-          return <path class="lm-link" data-log={p.slug} d={`M${p.x} ${p.y} Q${mx} ${my} ${q.x} ${q.y}`} style={`--h:${p.hue}`} />;
+        {points.flatMap((p) => p.place.also.map((k, j) => {
+          const d = curve(p, at(k));
+          return (
+            <g class="lm-link" data-log={p.slug} style={`--h:${p.hue}`}>
+              <path d={d} />
+              <circle r="2.6" class="lm-pkt2"><animateMotion dur={`${2.2 + j * 0.4}s`} repeatCount="indefinite" path={d} /></circle>
+            </g>
+          );
         }))}
       </g>
 
-      {points.map((p) => (
-        <a class="lm-dot" href={url(`engine-room/logs/${p.slug}/`)} data-log={p.slug} style={`--h:${p.hue}`} aria-label={`Bench Log ${p.number}: ${p.title}`}>
-          <circle class="lm-halo" cx={p.x} cy={p.y} r="26" />
-          <circle class="lm-core" cx={p.x} cy={p.y} r="15" />
-          <text x={p.x} y={p.y + 4.5} text-anchor="middle">{pad(p.number)}</text>
+      {points.map((p, i) => (
+        <a class="lm-dot" href={url(p.href)} data-log={p.slug} data-area={p.place.main.split('/')[0]} style={`--h:${p.hue}`} aria-label={`${p.title}`}>
+          <circle class="lm-halo" cx={f(p.x)} cy={f(p.y)} r="20" style={`animation-delay:${i * 0.4}s`} />
+          <circle class="lm-core" cx={f(p.x)} cy={f(p.y)} r="11" />
+          <text x={f(p.x)} y={f(p.y + 3.5)} text-anchor="middle">{p.num}</text>
         </a>
       ))}
     </svg>
+    <p class="lm-hint" aria-hidden="true">Click an area to zoom in. Point at a run to see it.</p>
   </div>
 
   <aside class="lm-panel" aria-live="polite">
     <div class="lm-info is-on" data-for="">
-      <p class="lm-k">How to read it</p>
-      <p class="lm-lead">Each big circle is one area of AI infrastructure. The small circles inside are the parts of it. Each numbered point is one test, sitting where it mainly measured, with lines to the other parts it touched.</p>
-      <p class="lm-lead">Point at a test to see it, click to open it. Dashed circles have no test yet.</p>
+      <p class="lm-k">AI infrastructure map</p>
+      <h3>Where each run sits</h3>
+      <p class="lm-lead">{areas.length} areas, {partCount} parts, {topicCount} topics. Every numbered point is a run I did, placed where it measured, with lines to what else it touched.</p>
+      <p class="lm-live"><span class="lm-livedot"></span>{points.length} runs on the map &middot; {testedParts} of {partCount} parts tested</p>
       <ul class="lm-legend">
         {areas.map((a) => (
-          <li><button type="button" data-area={a.id} style={`--h:${a.hue}`}><i></i>{a.name}<span>{testsIn(a.id)}</span></button></li>
+          <li><button type="button" data-zoom={a.id} style={`--h:${a.hue}`}><i></i>{a.name}<span>{runsIn(a.id).length}</span></button></li>
         ))}
       </ul>
     </div>
+
+    {areas.map((a) => (
+      <div class="lm-info" data-for={`area:${a.id}`} style={`--h:${a.hue}`} hidden>
+        <p class="lm-k">Area</p>
+        <h3>{a.name}</h3>
+        <ul class="lm-parts">
+          {a.subs.map((s) => (
+            <li class={hit.has(s.key) ? 'is-hit' : ''}>
+              <b>{s.name}</b>
+              <span>{s.leaves.map((l) => <em class={hit.has(l.key) ? 'is-hit' : ''}>{l.name}</em>)}</span>
+            </li>
+          ))}
+        </ul>
+        {runsIn(a.id).length > 0 ? (
+          <div class="lm-runs"><p class="lm-k">Runs here</p>{runsIn(a.id).map((p) => <a href={url(p.href)} data-pick={p.slug}>{p.title}</a>)}</div>
+        ) : <p class="lm-lead">No run here yet. This is where the next tests can go.</p>}
+      </div>
+    ))}
+
     {points.map((p) => (
       <div class="lm-info" data-for={p.slug} style={`--h:${p.hue}`} hidden>
-        <p class="lm-k">bench-log-{pad(p.number)} <span>{p.date}</span></p>
-        <p class="lm-path">{path(p.place.main)}</p>
+        <p class="lm-k">{p.tag} <span>{day(p.date)}</span></p>
+        <p class="lm-path">{areaOf(p.place.main).name} › {partOf(p.place.main).name} › {label(p.place.main)}</p>
         <h3>{p.title}</h3>
         <p class="lm-a">{p.answer}</p>
-        {p.place.also.length > 0 && <p class="lm-also"><b>Also touches</b>{p.place.also.map((k) => <span>{subOf(k).name}</span>)}</p>}
-        <p class="lm-cost">{p.kit.slice(0, 3).join(' · ')}<br />{p.cost.minutes} min, {p.cost.credits} credits</p>
-        <a class="btn primary" href={url(`engine-room/logs/${p.slug}/`)}>Open the log <span aria-hidden="true">&rarr;</span></a>
+        <p class="lm-also"><b>Also touched</b>{p.place.also.map((k) => <span>{label(k)}</span>)}</p>
+        <p class="lm-cost">{p.cost}</p>
+        <a class="btn primary" href={url(p.href)}>Open it <span aria-hidden="true">&rarr;</span></a>
       </div>
     ))}
   </aside>
@@ -113,29 +193,72 @@ const path = (k: string) => `${areaOf(k).name} › ${subOf(k).name}`;
 (function () {
   var map = document.getElementById('lab-map');
   if (!map) return;
-  var sel = '', touch = false;
+  var svg = map.querySelector('.lm-svg'), back = map.querySelector('.lm-back');
+  var W = +map.dataset.w, H = +map.dataset.h, view = [0, 0, W, H], zoomed = '', sel = '', touch = false, raf = 0;
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still && svg.pauseAnimations) svg.pauseAnimations();
+
+  function show(key) {
+    map.querySelectorAll('.lm-info').forEach(function (p) { var on = p.getAttribute('data-for') === key; p.hidden = !on; p.classList.toggle('is-on', on); });
+  }
   function select(slug) {
     sel = slug;
     map.classList.toggle('has-sel', !!slug);
     map.querySelectorAll('.lm-dot').forEach(function (d) { d.classList.toggle('on', d.getAttribute('data-log') === slug); });
     map.querySelectorAll('.lm-link').forEach(function (l) { l.classList.toggle('on', l.getAttribute('data-log') === slug); });
-    map.querySelectorAll('.lm-info').forEach(function (p) { var on = p.getAttribute('data-for') === slug; p.hidden = !on; p.classList.toggle('is-on', on); });
+    show(slug || (zoomed ? 'area:' + zoomed : ''));
   }
-  function focusArea(id) {
-    var now = map.getAttribute('data-focus') === id ? '' : id;
-    if (now) map.setAttribute('data-focus', now); else map.removeAttribute('data-focus');
-    map.querySelectorAll('.lm-legend button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-area') === now); });
+  function animateTo(t) {
+    cancelAnimationFrame(raf);
+    var from = view.slice(), start = 0, dur = still ? 0 : 650;
+    function step(now) {
+      if (!start) start = now;
+      var k = dur ? Math.min(1, (now - start) / dur) : 1, e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      view = from.map(function (v, i) { return v + (t[i] - v) * e; });
+      svg.setAttribute('viewBox', view.join(' '));
+      if (k < 1) raf = requestAnimationFrame(step);
+    }
+    raf = requestAnimationFrame(step);
+    // If the browser isn't drawing frames (a background tab), jump straight to the end.
+    clearTimeout(animateTo.t);
+    animateTo.t = setTimeout(function () { cancelAnimationFrame(raf); view = t.slice(); svg.setAttribute('viewBox', view.join(' ')); }, dur + 120);
   }
+  function zoom(id) {
+    zoomed = id;
+    map.setAttribute('data-zoom', id || '');
+    back.hidden = !id;
+    var g = id && map.querySelector('.lm-area[data-area="' + id + '"] .lm-ring');
+    if (g) {
+      var cx = +g.getAttribute('cx'), cy = +g.getAttribute('cy'), h = 2 * 128 + 90, w = h * W / H;
+      animateTo([cx - w / 2, cy - h / 2 - 6, w, h]);
+    } else animateTo([0, 0, W, H]);
+    select('');
+  }
+
   map.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
   map.querySelectorAll('.lm-dot').forEach(function (d) {
     var slug = d.getAttribute('data-log');
     d.addEventListener('mouseenter', function () { if (!touch) select(slug); });
+    d.addEventListener('mouseleave', function () { if (!touch) select(''); });
     d.addEventListener('focus', function () { select(slug); });
-    // On a touch screen the first tap shows the test, the second opens it.
-    d.addEventListener('click', function (e) { if (touch && sel !== slug) { e.preventDefault(); select(slug); } });
+    d.addEventListener('click', function (e) { e.stopPropagation(); if (touch && sel !== slug) { e.preventDefault(); select(slug); } });
   });
-  map.querySelector('.lm-stage').addEventListener('click', function (e) { if (!e.target.closest('.lm-dot')) select(''); });
-  map.querySelectorAll('.lm-legend button').forEach(function (b) { b.addEventListener('click', function () { focusArea(b.getAttribute('data-area')); }); });
-  map.querySelectorAll('.lm-area').forEach(function (g) { g.addEventListener('click', function (e) { if (!e.target.closest('.lm-dot')) focusArea(g.getAttribute('data-area')); }); });
+  map.querySelectorAll('.lm-area').forEach(function (g) {
+    function go() { var id = g.getAttribute('data-area'); if (zoomed !== id) zoom(id); }
+    g.addEventListener('click', function (e) { e.stopPropagation(); go(); });
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  svg.addEventListener('click', function () { if (zoomed) zoom(''); else select(''); });
+  back.addEventListener('click', function () { zoom(''); });
+  map.querySelectorAll('[data-zoom]').forEach(function (b) { b.addEventListener('click', function () { zoom(b.getAttribute('data-zoom')); }); });
+  map.querySelectorAll('[data-pick]').forEach(function (a) {
+    a.addEventListener('mouseenter', function () { var s = a.getAttribute('data-pick'); map.querySelectorAll('.lm-dot').forEach(function (d) { d.classList.toggle('on', d.getAttribute('data-log') === s); }); map.querySelectorAll('.lm-link').forEach(function (l) { l.classList.toggle('on', l.getAttribute('data-log') === s); }); map.classList.add('has-sel'); });
+    a.addEventListener('mouseleave', function () { map.classList.remove('has-sel'); map.querySelectorAll('.lm-dot.on,.lm-link.on').forEach(function (x) { x.classList.remove('on'); }); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && zoomed) zoom(''); });
+  // Pause the moving parts while the map is off screen.
+  if ('IntersectionObserver' in window && svg.pauseAnimations && !still) {
+    new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) svg.unpauseAnimations(); else svg.pauseAnimations(); }); }).observe(svg);
+  }
 })();
 </script>

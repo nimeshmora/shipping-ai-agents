@@ -358,3 +358,83 @@ html:root body:not(.hub-page){
   html:root body.hub-page .b-live{animation:none}
   html:root body.hub-page .b-stages a,html:root body.hub-page .nb,html:root body.hub-page .nbp li,html:root body.hub-page .btn{transition:none}
 }
+
+/* ---- AI Infra Lab page (src/pages/engine-room.astro): the experiments as lab records ---- */
+html:root body.hub-page{
+  & .lab-kick{margin:0 0 6px;font:600 .72rem var(--x-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--x-muted)}
+  & .lab-kick::before{content:"// ";color:var(--x-accent)}
+  & .hero-band .lab-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:24px 48px;align-items:end;max-width:none}
+  & .lab-hero .er-ans-h{margin:0;font-size:clamp(2.2rem,4.4vw,3.6rem);line-height:1.02}
+  & .lab-hero .er-ans-sub{margin:14px 0 0;max-width:60ch;font-size:1.05rem;color:var(--x-muted)}
+  & .lab-bench{margin:0;padding:16px 18px;border-radius:16px;background:#0a0b13;border:1px solid #262a3d;font:500 .84rem/1.8 var(--x-mono);
+    background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:24px 24px}
+  & .lab-bench div{display:grid;grid-template-columns:120px minmax(0,1fr)}
+  & .lab-bench dt{color:#7aa2ff}
+  & .lab-bench dt::after{content:":";color:#5d637a}
+  & .lab-bench dd{margin:0;color:#e6e8f2}
+  & .lab-bench div:nth-child(2) dd{color:#3ddc84}
+
+  & .lab-section{margin-top:48px}
+  & .layout.hub main>.paper>.lab-section:first-child{margin-top:8px}
+  & .lab-head{margin:0 0 18px}
+  & .lab-head h2{margin:0;font-size:clamp(1.4rem,2.2vw,1.8rem)}
+
+  /* a test, as a terminal window */
+  & .lab-tests{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  & .lab-rec{margin:0;min-width:0}
+  & .lab-rec>a{display:flex;flex-direction:column;height:100%;overflow:hidden;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);box-shadow:var(--x-shadow);color:var(--x-text);text-decoration:none;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+  & .lab-rec>a:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--x-accent) 45%,var(--x-line));box-shadow:0 24px 44px -28px var(--x-accent)}
+  & .lab-bar{display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;background:#11131c;border-bottom:1px solid #23273a;font:500 .72rem var(--x-mono);color:#9aa0b8}
+  & .lab-bar i{width:9px;height:9px;border-radius:50%;background:#ff5f57}
+  & .lab-bar i:nth-child(2){background:#febc2e}
+  & .lab-bar i:nth-child(3){background:#28c840}
+  & .lab-bar span{margin-left:8px;color:#d6d9e6}
+  & .lab-bar time{margin-left:auto}
+  & .lab-key{display:block;width:100%;height:180px;object-fit:cover;object-position:0 0;background:#0b0d12;border-bottom:1px solid var(--x-line)}
+  & .lab-body{display:flex;flex-direction:column;gap:12px;flex:1;padding:18px 20px 16px}
+  & .lab-q{font:700 1.15rem/1.25 var(--x-head);letter-spacing:-.015em}
+  & .lab-a{font-size:.9rem;line-height:1.55;color:var(--x-muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  & .lab-kit{display:flex;flex-wrap:wrap;gap:6px}
+  & .lab-kit span{padding:2px 8px;border-radius:6px;background:var(--x-soft);border:1px solid var(--x-line);font:500 .7rem var(--x-mono);color:var(--x-text)}
+  & .lab-stats{display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:var(--x-soft);border:1px solid var(--x-line)}
+  & .lab-stat{display:grid;grid-template-columns:140px minmax(0,1fr) auto;gap:10px;align-items:center;font:500 .74rem var(--x-mono)}
+  & .lab-sl{color:var(--x-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .lab-sb{height:6px;border-radius:3px;background:var(--x-line)}
+  & .lab-sb i{display:block;height:100%;border-radius:3px;background:var(--x-ok)}
+  & .lab-stat.warn .lab-sb i{background:#e5484d}
+  & .lab-stat.cpu .lab-sb i{background:var(--x-muted)}
+  & .lab-sv{font-weight:700;color:var(--x-text);white-space:nowrap}
+  & .lab-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:12px;border-top:1px dashed var(--x-line2);font:500 .74rem var(--x-mono);color:var(--x-muted)}
+  & .lab-go{font:600 .85rem var(--x-font);color:var(--x-link)}
+
+  /* run one yourself */
+  & .lab-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:step}
+  & .lab-steps li{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0;padding:20px 20px 20px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);box-shadow:var(--x-shadow);counter-increment:step}
+  & .lab-steps li::before{content:"0" counter(step);font:700 .78rem var(--x-mono);color:var(--x-accent)}
+  & .lab-steps b{font:700 1.05rem var(--x-head)}
+  & .lab-steps span{font-size:.9rem;line-height:1.5;color:var(--x-muted)}
+  & .lab-steps .btn{margin-top:auto;background:var(--x-grad)}
+  & .lab-cmd{align-self:stretch;margin:auto 0 0;padding:10px 12px;border-radius:10px;background:#0a0b13;border:1px solid #262a3d;color:#e6e8f2;font:500 .74rem/1.5 var(--x-mono);white-space:pre-wrap;word-break:break-all}
+  & .lab-cmd span{color:#3ddc84}
+
+  /* the fit tool keeps its own form; only its heading changes */
+  & .lab-section .er-section{margin-top:0}
+  & .lab-section .er-head{display:block}
+  & .lab-section .er-head::after{display:none}
+  & .lab-section .er-head h2{font-size:clamp(1.4rem,2.2vw,1.8rem)}
+
+  & .lab-next{padding:22px 24px;border-radius:18px;border:1px dashed var(--x-line2)}
+  & .lab-next p{margin:0;color:var(--x-muted)}
+  & .lab-next p+p{margin-top:6px}
+  & .lab-next b{color:var(--x-text)}
+}
+@media (max-width:1000px){
+  html:root body.hub-page .hero-band .lab-hero{grid-template-columns:minmax(0,1fr)}
+  html:root body.hub-page .lab-steps{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  html:root body.hub-page .lab-tests{grid-template-columns:minmax(0,1fr)}
+  html:root body.hub-page .lab-key{height:150px}
+  html:root body.hub-page .lab-bench div{grid-template-columns:92px minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){html:root body.hub-page .lab-rec>a{transition:none}}

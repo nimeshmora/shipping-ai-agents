@@ -14,6 +14,8 @@ export type BenchLog = {
   // tone: '' for normal, 'warn' for a result that went wrong (did not fit), 'cpu' for a CPU-only baseline.
   stats: { label: string; value: string; pct: number; tone: '' | 'warn' | 'cpu' }[];
   statsNote: string; // one line under the bars: what they measure
+  // Server time and credits for the whole test, added up from the KodeBox log (the "Run this test yourself" box on its page).
+  cost: { minutes: number; credits: number };
 };
 
 export const benchLogs: BenchLog[] = [
@@ -33,6 +35,7 @@ export const benchLogs: BenchLog[] = [
       { label: 'Chinese', value: '0.026 Wh', pct: 15, tone: '' },
     ],
     statsNote: 'GPU energy per answer, median of 3 runs of 48 answers, 16 at a time. Llama 3.1 8B 4-bit on Ollama, NVIDIA T4. Red: mostly answers stuck in a loop.',
+    cost: { minutes: 107, credits: 42 },
   },
   {
     number: 5,
@@ -48,6 +51,7 @@ export const benchLogs: BenchLog[] = [
       { label: '16 users at once', value: '0.04 Wh', pct: 20, tone: '' },
     ],
     statsNote: 'GPU energy per answer, median of 3 runs of 48 answers. NVIDIA T4, Llama 3.1 8B 4-bit on Ollama. GPU only.',
+    cost: { minutes: 58, credits: 21 },
   },
   {
     number: 4,
@@ -64,6 +68,7 @@ export const benchLogs: BenchLog[] = [
       { label: 'Qwen3 1.7B, 2 CPUs', value: '9 / 10', pct: 90, tone: 'cpu' },
     ],
     statsNote: 'Broken pods where the model named the right reason (half right counts as wrong). One run each, scored against an answer key written first.',
+    cost: { minutes: 68, credits: 16 },
   },
   {
     number: 3,
@@ -81,6 +86,7 @@ export const benchLogs: BenchLog[] = [
       { label: '2 pods, vLLM defaults', value: 'crashed', pct: 3, tone: 'warn' },
     ],
     statsNote: 'Tokens per second for the whole GPU, Qwen3-0.6B on vLLM, NVIDIA T4. Median of 3 runs. Both setups used about 10.8 GiB.',
+    cost: { minutes: 65, credits: 27 },
   },
   {
     number: 2,
@@ -98,6 +104,7 @@ export const benchLogs: BenchLog[] = [
       { label: '64K, prompt filled', value: '20.5 tok/s', pct: 49, tone: 'cpu' },
     ],
     statsNote: 'Tokens per second, Llama 3.1 8B (4-bit) on an NVIDIA T4 (15 GiB). Short prompt unless it says filled.',
+    cost: { minutes: 44, credits: 18 },
   },
   {
     number: 1,
@@ -115,5 +122,6 @@ export const benchLogs: BenchLog[] = [
       { label: 'CPU only', value: '3 tok/s', pct: 7, tone: 'cpu' },
     ],
     statsNote: 'Tokens per second, Llama 3.1 8B on an NVIDIA T4 (15 GiB).',
+    cost: { minutes: 25, credits: 11 },
   },
 ];

@@ -1,56 +1,93 @@
 ---
-// The Engine Room: the site's GPU corner. Linked from the front page and the KodeBox pop-up.
-// It uses the site's own colours (light or dark), plus a few page styles in src/styles/engine-room.css.
-// The KodeBox link is set in src/lib/site.ts.
+// Nimesha's AI Infrastructure Lab (/engine-room/): the experiments, as lab records.
+// Each record comes from src/lib/benchlogs.ts (newest first); its page is in src/pages/engine-room/logs/.
+// Numbers on this page come from the runs: answers and bars from each log, minutes and credits from its KodeBox log.
+// Styles: src/styles/engine-room.css and the "AI Infra Lab" part of src/styles/modern.css.
 import Base from '../layouts/Base.astro';
 import '../styles/engine-room.css';
 import { url } from '../lib/url';
 import { KODEBOX, REPO } from '../lib/site';
 import { benchLogs } from '../lib/benchlogs';
-import HowItWorks from '../components/viz/HowItWorks.astro';
 
-// Start here: chapters from the notebooks, in the order a newcomer should read them.
-const start = [
-  { title: 'What a GPU is', why: 'Why a GPU suits model work, and what is inside one.', reads: [
-    { nb: 'running-your-own-models', ch: '04-meet-the-gpu', from: 'Running Your Own Models · 4', title: 'Meet the GPU' },
-    { nb: 'inside-the-machine', ch: '06-the-gpu', from: 'Inside the Machine · 6', title: 'The GPU: thousands of line cooks' },
-  ] },
-  { title: 'Memory decides what fits', why: 'Why GPU memory matters more than speed, and how to read the numbers.', reads: [
-    { nb: 'inside-the-machine', ch: '07-the-real-bottleneck', from: 'Inside the Machine · 7', title: 'The real bottleneck' },
-    { nb: 'inside-the-machine', ch: '11-reading-a-gpu-spec-sheet', from: 'Inside the Machine · 11', title: 'How to read a GPU spec sheet' },
-  ] },
-  { title: 'When you need more', why: 'More than one GPU, and GPUs shared by pods.', reads: [
-    { nb: 'inside-the-machine', ch: '08-when-one-gpu-isnt-enough', from: 'Inside the Machine · 8', title: 'When one GPU isn’t enough' },
-    { nb: 'running-your-own-models', ch: '07-models-on-kubernetes', from: 'Running Your Own Models · 7', title: 'Models on Kubernetes' },
-  ] },
-];
+const pad = (n: number) => String(n).padStart(2, '0');
+const minutes = benchLogs.reduce((a, l) => a + l.cost.minutes, 0);
+const credits = benchLogs.reduce((a, l) => a + l.cost.credits, 0);
+const hours = `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 ---
-<Base title="Nimesha's AI Infrastructure Lab" page="hub" where="Nimesha's AI Infrastructure Lab" description="Running AI on a GPU, answered with real tests on an NVIDIA T4: will a model fit, how long a chat can get, sharing one GPU between pods. Plus a quick fit check and the chapters to read first.">
+<Base title="Nimesha's AI Infrastructure Lab" page="hub" where="Nimesha's AI Infrastructure Lab" description="Experiments on a real NVIDIA T4 GPU: will a model fit, how long a chat can get, sharing one GPU between pods, energy per answer, and more. Every test has its commands, its numbers and what it cost to run.">
   <div slot="top" class="band hero-band er-top">
     <div class="wrap">
-      <section class="er-hero er-ans-top">
-        <p class="er-kicker"><span class="er-dot" aria-hidden="true"></span>Nimesha's AI Infrastructure Lab</p>
-        <h1 class="er-ans-h">Running AI on a GPU: real answers</h1>
-        <p class="er-ans-sub">Questions I tested on a real NVIDIA T4 GPU, with the numbers I got. Every test has its commands and screens.</p>
-        <ol class="er-ans">
-          {benchLogs.map((l) => (
-            <li>
-              <a href={url(`engine-room/logs/${l.slug}/`)}>
-                <img class="er-key" src={url(l.key.src)} alt={l.key.alt} loading="lazy" decoding="async" />
-                <span class="er-q">{l.title}</span>
-                <span class="er-a">{l.answer}</span>
-                <span class="er-meta"><time>{l.date}</time><span class="er-go">Read the test <span aria-hidden="true">&rarr;</span></span></span>
-              </a>
-            </li>
-          ))}
-        </ol>
-        <p class="er-suggest">Want something measured instead of guessed? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[GPU test idea] ')}`}>Suggest the next test</a>.</p>
+      <section class="er-hero lab-hero">
+        <div>
+          <p class="lab-kick">AI Infra Lab</p>
+          <h1 class="er-ans-h">Experiments on a real GPU</h1>
+          <p class="er-ans-sub">I take one question, run it on a real machine, and keep every command and every number. Each test says what it cost, so you can run it again yourself.</p>
+        </div>
+        <dl class="lab-bench" aria-label="The lab so far">
+          <div><dt>gpu</dt><dd>NVIDIA Tesla T4, 16 GB</dd></div>
+          <div><dt>tests</dt><dd>{benchLogs.length} done</dd></div>
+          <div><dt>last run</dt><dd>{benchLogs[0].date}</dd></div>
+          <div><dt>server time</dt><dd>{hours}, {credits} credits</dd></div>
+        </dl>
       </section>
     </div>
   </div>
 
+  <section class="lab-section" aria-labelledby="tests">
+    <header class="lab-head">
+      <p class="lab-kick">Tests</p>
+      <h2 id="tests">The experiments, newest first</h2>
+    </header>
+    <ol class="lab-tests">
+      {benchLogs.map((l) => (
+        <li class="lab-rec">
+          <a href={url(`engine-room/logs/${l.slug}/`)}>
+            <span class="lab-bar"><i></i><i></i><i></i><span>bench-log-{pad(l.number)}</span><time>{l.date}</time></span>
+            <img class="lab-key" src={url(l.key.src)} alt={l.key.alt} loading="lazy" decoding="async" />
+            <span class="lab-body">
+              <span class="lab-q">{l.title}</span>
+              <span class="lab-a">{l.answer}</span>
+              <span class="lab-kit">{l.kit.map((k) => <span>{k}</span>)}</span>
+              <span class="lab-stats">
+                {l.stats.slice(0, 3).map((st) => (
+                  <span class={`lab-stat ${st.tone}`}><span class="lab-sl">{st.label}</span><span class="lab-sb"><i style={`width:${st.pct}%`}></i></span><span class="lab-sv">{st.value}</span></span>
+                ))}
+              </span>
+              <span class="lab-foot"><span>{l.cost.minutes} min &middot; {l.cost.credits} credits</span><span class="lab-go">Read the log <span aria-hidden="true">&rarr;</span></span></span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="lab-section lab-run" aria-labelledby="run">
+    <header class="lab-head">
+      <p class="lab-kick">Run one yourself</p>
+      <h2 id="run">Three steps to your own run</h2>
+    </header>
+    <ol class="lab-steps">
+      <li>
+        <b>Start a GPU server.</b>
+        <span>I use a KodeBox with the "AI on GPU" template, or "Kubernetes on GPU" for the cluster tests. It is ready in about a minute.</span>
+        <a class="btn kb-btn" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="lab-step-1"><span class="kb-chip"><img src={url('kodebox-mark.png')} alt="" width="18" height="18" /></span>Start a KodeBox <span aria-hidden="true">&#8599;</span></a>
+      </li>
+      <li>
+        <b>Check the GPU.</b>
+        <span>Open the terminal and make sure the card is there.</span>
+        <pre class="lab-cmd"><span>$</span> nvidia-smi --query-gpu=name,memory.total --format=csv</pre>
+      </li>
+      <li>
+        <b>Pick a test and follow it.</b>
+        <span>Every log ends with "Try it yourself": the exact commands, and the minutes and credits it took me.</span>
+      </li>
+    </ol>
+  </section>
+
+  <div class="lab-section">
   <section class="er-section" aria-labelledby="fit">
     <header class="er-head">
+      <p class="lab-kick">Tool</p>
       <h2 id="fit">Will it fit?</h2>
     </header>
     <p class="er-lead">Weights take about 2 bytes each at 16-bit, 1.06 at 8-bit (q8_0) and 0.61 at 4-bit (q4_K_M). Add about 0.5 GB for the KV cache at a 4K context. <a href={url('engine-room/logs/will-it-fit/')}>Checked on a real T4.</a></p>
@@ -77,31 +114,12 @@ const start = [
     <p class="small">A rough check for running a model, with one user and a 4K context. Longer contexts need more KV cache, and models with more layers need more per token. Full fine-tuning needs about 16 bytes per parameter, which is why most people fine-tune with LoRA or QLoRA.</p>
   </section>
 
-  <section class="er-section" aria-labelledby="how">
-    <header class="er-head">
-      <h2 id="how">How a model runs on a GPU</h2>
-    </header>
-    <p class="er-lead">Click through it: the machine, one token, what fits, many users, Kubernetes, and the real T4 numbers.</p>
-    <HowItWorks />
-  </section>
+  </div>
 
-  <section class="er-section" aria-labelledby="start">
-    <header class="er-head">
-      <h2 id="start">Start here</h2>
-    </header>
-    <p class="er-lead">New to GPUs? Read these six chapters from the notebooks, in this order.</p>
-    <ol class="er-reads">
-      {start.flatMap((g) => g.reads).map((r) => (
-        <li><a href={url(`notebooks/${r.nb}/${r.ch}/`)}><b>{r.title}</b><span>{r.from.replace(' · ', ', chapter ')}</span></a></li>
-      ))}
-    </ol>
+  <section class="lab-section lab-next" aria-label="Next test">
+    <p><b>Next on the bench?</b> Tell me what you want measured instead of guessed. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[GPU test idea] ')}`}>Suggest a test</a></p>
+    <p>New to GPUs? Read <a href={url('learning-path/#step-4')}>stage 4 of the Learning Path</a> first.</p>
   </section>
-
-  <aside class="er-kb-strip" aria-label="Where I run my GPU work">
-    <img src={url('kodebox-mark.png')} width="40" height="42" alt="KodeBox logo" />
-    <p><b>Where I run these tests:</b> KodeBox by KodeKloud, a server with an NVIDIA GPU that keeps running after I close my laptop.</p>
-    <a class="btn" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="engine-room">Start a KodeBox</a>
-  </aside>
 
   <script is:inline>
   // Will it fit? Weights = parameters x bytes per weight (q4_K_M is about 4.9 bits, q8_0 about 8.5),

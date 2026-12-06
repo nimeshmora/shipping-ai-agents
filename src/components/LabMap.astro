@@ -119,8 +119,7 @@ const data = {
     <div class="lm-info is-on" data-for="">
       <p class="lm-k">AI infrastructure map</p>
       <h3>Where each run sits</h3>
-      <p class="lm-lead">{areas.length} areas, {count(2)} parts, {count(3)} topics, {count(4)} details: the work an AI infrastructure engineer does, as circles inside circles. Every numbered point is a run I did, placed where it measured.</p>
-      <p class="lm-live"><span class="lm-livedot"></span>{points.length} runs on the map &middot; {nodes.filter((n) => n.depth === 2 && hit.has(n.path)).length} of {count(2)} parts tested</p>
+      <p class="lm-lead">The work an AI infrastructure engineer does, as circles inside circles. Every numbered point is a run I did, placed where it measured.</p>
       <ul class="lm-legend">
         {areas.map((a) => (
           <li><button type="button" data-go={a.path} style={`--h:${a.hue}`}><i></i>{a.name}<span>{runsIn(a.path).length}</span></button></li>

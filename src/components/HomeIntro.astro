@@ -3,8 +3,8 @@
 // no dark panels, badges, counters or animation.
 //   who I am and the two things to start with
 //   the newest experiment, big: the question, the short answer, its numbers and the real output
-//   the other experiments as cards: the question, the result and a crop of the real output
-// The Learning Path has its own page (menu), the map is on the AI Infra Lab page.
+//   one line pointing to the rest in the AI Infra Lab (the experiments are listed there, not here)
+// The Learning Path has its own page (menu), the map and every experiment are on the AI Infra Lab page.
 // Runs come from src/lib/latest.ts (newest first). For GPU tests the answer and the marked crop
 // come from src/lib/benchlogs.ts. Styles: "Front page" in src/styles/modern.css.
 import { url } from '../lib/url';
@@ -21,10 +21,11 @@ const shotFor = (r: (typeof runs)[number]) => {
   if (l) return { src: l.key.src, alt: l.key.alt };
   return r.image ? { src: r.image, alt: r.imageAlt ?? '' } : null;
 };
-const labTests = runs.filter((r) => r.href.startsWith('engine-room/logs/')).length;
-const [top, ...rest] = runs;
+const [top] = runs;
 const topLog = top && logFor(top.href);
 const topShot = top && shotFor(top);
+// The AI Infra Lab lists the GPU tests (src/lib/benchlogs.ts); the newest one is already shown above.
+const moreInLab = benchLogs.length - (topLog ? 1 : 0);
 ---
 <section class="hp" aria-label="Ship It with Nimesha">
   <header class="hp-hero">
@@ -52,32 +53,17 @@ const topShot = top && shotFor(top);
             {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
           </dl>
         )}
-        <p class="hp-actions"><a class="btn primary" href={url(top.href)}>{top.cta ?? 'Read it'} &rarr;</a></p>
+        <p class="hp-actions">
+          <a class="btn primary" href={url(top.href)}>{top.cta ?? 'Read it'} &rarr;</a>
+          {top.href.startsWith('engine-room/logs/') && <a class="btn" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-latest-rerun">Run it yourself on a KodeBox &#8599;</a>}
+        </p>
       </div>
       {topShot && <a class="hp-shot" href={url(top.href)} tabindex="-1"><img src={url(topShot.src)} alt={topShot.alt} loading="eager" /></a>}
     </article>
   )}
 
-  <section class="hp-block" aria-labelledby="hp-more">
-    <div class="hp-head">
-      <h2 id="hp-more">More experiments</h2>
-      <a href={url('engine-room/')}>All of them &rarr;</a>
-    </div>
-    <ul class="hp-cards">
-      {rest.map((r) => {
-        const shot = shotFor(r);
-        return (
-          <li>
-            <a href={url(r.href)}>
-              {shot && <img src={url(shot.src)} alt={shot.alt} loading="lazy" decoding="async" />}
-              <span class="hp-when">{r.series} &middot; <time datetime={r.date}>{day(r.date)}</time></span>
-              <span class="hp-q">{r.title}</span>
-              <span class="hp-r">{r.result}</span>
-            </a>
-          </li>
-        );
-      })}
-    </ul>
-    <p class="hp-note">All {labTests} GPU tests ran on a KodeBox server with an NVIDIA T4, and each one says the minutes and credits it used. <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-log">Start a KodeBox &#8599;</a></p>
-  </section>
+  <a class="hp-nudge" href={url('engine-room/')}>
+    <span><b>{moreInLab} more tests</b> in the AI Infra Lab, each with its commands, its numbers and what it cost to run.</span>
+    <span class="hp-nudge-go">Open the lab &rarr;</span>
+  </a>
 </section>

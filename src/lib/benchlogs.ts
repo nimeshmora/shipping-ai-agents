@@ -20,6 +20,24 @@ export type BenchLog = {
 
 export const benchLogs: BenchLog[] = [
   {
+    number: 7,
+    slug: 'gpu-vs-cpu',
+    title: 'GPU beats CPU 108x. Then CPU beats GPU 2x.',
+    date: '6 Dec 2026',
+    finding: 'I ran four small tests on a T4 and its 4-core CPU, with the same maths and the same answers on both. The GPU drew a Mandelbrot picture 108 times faster and ran a million short chains 289 times faster. The CPU won when the data had to travel for very little maths, and on one long chain where each step needs the last.',
+    answer: 'It depends on the job. Lots of small jobs that don\'t need each other: the GPU, by 108x and 289x. One long chain: one CPU core, by 2.1x. Little maths per number: 4 CPU cores, by 5.4x once you count the copies.',
+    key: { src: 'bench-logs/07/key.webp', alt: 'Terminal output: Mandelbrot CPU 4 cores 914.9273 ms against GPU with copy back 8.4829 ms, and one chain CPU 1 core 302.9553 ms against GPU 1 thread 646.4435 ms, both marked' },
+    kit: ['NVIDIA Tesla T4', '4-core Intel Xeon', 'CUDA 12.6', 'C++ threads'],
+    stats: [
+      { label: 'Million chains: GPU wins', value: '289x', pct: 100, tone: '' },
+      { label: 'Mandelbrot: GPU wins', value: '108x', pct: 37, tone: '' },
+      { label: 'Brighten 100M numbers: CPU wins', value: '5.4x', pct: 4, tone: 'cpu' },
+      { label: 'One long chain: CPU wins', value: '2.1x', pct: 3, tone: 'cpu' },
+    ],
+    statsNote: 'How many times faster the winner was, median of 3 runs. GPU times include the copies. NVIDIA T4 against 4 Intel Xeon cores (1 core for the long chain).',
+    cost: { minutes: 26, credits: 8 },
+  },
+  {
     number: 6,
     slug: 'same-question-seven-languages',
     title: 'Does the same AI answer cost the same in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic?',

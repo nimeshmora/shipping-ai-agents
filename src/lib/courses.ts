@@ -30,6 +30,14 @@ export type CourseKey = keyof typeof COURSES;
 type Pick = { course: CourseKey; why: string };
 
 export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
+  'gpu-vs-cpu': {
+    intro: 'This post was about when a GPU helps and when it doesn\'t. If you want to go further with GPUs, or with the Linux and Docker bits I used to run the test, these are the KodeKloud courses I\'d start with.',
+    courses: [
+      { course: 'ai-infrastructure', why: 'Running real work on GPUs, the kind that sits on the GPU and keeps it busy, which is when a GPU wins.' },
+      { course: 'docker-beginners', why: 'I compiled the CUDA code inside NVIDIA\'s container instead of installing the toolkit. This is where I\'d start with containers.' },
+      { course: 'linux-basics', why: 'Every step here was in a Linux terminal: nproc, lscpu, free, pipes and tee.' },
+    ],
+  },
   'same-question-seven-languages': {
     intro: 'This post touched on tokenizers, picking a model, GPU serving and batching. If you want to go deeper on any of that, these are the KodeKloud courses I\'d start with.',
     courses: [

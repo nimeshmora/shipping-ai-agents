@@ -3,25 +3,26 @@
 // COURSES: every course used anywhere, once. `page` is the plain course page (to check what it is),
 // `link` is my tracking link. A post's box shows only when all its courses have a `link`, so courses
 // can be added here before their links exist.
+// `thumb` is the course's own thumbnail from kodekloud.com/courses (the 500 px version), saved in public/courses/.
 // FOR_POST: which courses go at the end of each post, in order, with one plain line on why that
 // course fits that post. The key is the post's slug.
 // The courses are evergreen. The sale line in the box is separate: it uses SALE_UNTIL in src/lib/site.ts
 // and disappears on its own after that date.
 
-export type Course = { title: string; page: string; link: string };
+export type Course = { title: string; page: string; link: string; thumb?: string };
 
 export const COURSES = {
-  'ai-foundations': { title: 'AI Foundations for Technical Professionals', page: 'https://kodekloud.com/courses/ai-foundations-for-technical-professionals', link: 'https://tidd.ly/3VdadyW' },
-  'ai-infrastructure': { title: 'AI Infrastructure: LLM-D, vLLM and GPUs', page: 'https://kodekloud.com/courses/ai-infrastructure-llm-d-vllm-and-gpus', link: 'https://tidd.ly/4tCDnnK' },
-  'llm-d': { title: 'LLM-d: A Deep Dive', page: 'https://kodekloud.com/courses/llm-d-a-deep-dive', link: 'https://tidd.ly/4joDsGR' },
+  'ai-foundations': { title: 'AI Foundations for Technical Professionals', page: 'https://kodekloud.com/courses/ai-foundations-for-technical-professionals', link: 'https://tidd.ly/3VdadyW', thumb: 'courses/ai-foundations.png' },
+  'ai-infrastructure': { title: 'AI Infrastructure: LLM-D, vLLM and GPUs', page: 'https://kodekloud.com/courses/ai-infrastructure-llm-d-vllm-and-gpus', link: 'https://tidd.ly/4tCDnnK', thumb: 'courses/ai-infrastructure.jpg' },
+  'llm-d': { title: 'LLM-d: A Deep Dive', page: 'https://kodekloud.com/courses/llm-d-a-deep-dive', link: 'https://tidd.ly/4joDsGR', thumb: 'courses/llm-d.png' },
   'openai': { title: 'Introduction to OpenAI', page: 'https://kodekloud.com/courses/introduction-to-openai', link: 'https://tidd.ly/4lkHBOI' },
-  'ollama': { title: 'Running Local LLMs With Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: 'https://tidd.ly/4gbtfN8' },
-  'linux-basics': { title: 'Linux Basics', page: 'https://kodekloud.com/courses/the-linux-basics-course', link: 'https://tidd.ly/3X5PMEE' },
-  'shell-scripts': { title: 'Shell Scripts for Beginners', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: 'https://tidd.ly/4CD55F3' },
-  'docker-beginners': { title: 'Docker for the Absolute Beginner', page: 'https://kodekloud.com/courses/docker-training-course-for-the-absolute-beginner', link: 'https://tidd.ly/4CyJ9e6' },
-  'k8s-beginners': { title: 'Kubernetes for the Absolute Beginners', page: 'https://kodekloud.com/courses/kubernetes-for-the-absolute-beginners-hands-on', link: 'https://tidd.ly/4B19Ia8' },
-  'cka': { title: 'Certified Kubernetes Administrator (CKA)', page: 'https://kodekloud.com/courses/cka-certification-course-certified-kubernetes-administrator', link: 'https://tidd.ly/3Xm8tEb' },
-  'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: 'https://tidd.ly/4zV2Gmr' },
+  'ollama': { title: 'Running Local LLMs With Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: 'https://tidd.ly/4gbtfN8', thumb: 'courses/ollama.webp' },
+  'linux-basics': { title: 'Linux Basics', page: 'https://kodekloud.com/courses/the-linux-basics-course', link: 'https://tidd.ly/3X5PMEE', thumb: 'courses/linux-basics.webp' },
+  'shell-scripts': { title: 'Shell Scripts for Beginners', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: 'https://tidd.ly/4CD55F3', thumb: 'courses/shell-scripts.webp' },
+  'docker-beginners': { title: 'Docker for the Absolute Beginner', page: 'https://kodekloud.com/courses/docker-training-course-for-the-absolute-beginner', link: 'https://tidd.ly/4CyJ9e6', thumb: 'courses/docker-beginners.png' },
+  'k8s-beginners': { title: 'Kubernetes for the Absolute Beginners', page: 'https://kodekloud.com/courses/kubernetes-for-the-absolute-beginners-hands-on', link: 'https://tidd.ly/4B19Ia8', thumb: 'courses/k8s-beginners.webp' },
+  'cka': { title: 'Certified Kubernetes Administrator (CKA)', page: 'https://kodekloud.com/courses/cka-certification-course-certified-kubernetes-administrator', link: 'https://tidd.ly/3Xm8tEb', thumb: 'courses/cka.webp' },
+  'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: 'https://tidd.ly/4zV2Gmr', thumb: 'courses/k8s-finops-agent.avif' },
   'mlops': { title: 'Fundamentals of MLOps', page: 'https://kodekloud.com/courses/fundamentals-of-mlops', link: '' },
 } satisfies Record<string, Course>;
 

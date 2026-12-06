@@ -9,7 +9,7 @@ import { allChapters, chapterHref } from '../lib/chapters';
 import { benchLogs } from '../lib/benchlogs';
 import CoursesBox from '../components/CoursesBox.astro';
 import StageSketch from '../components/StageSketch.astro';
-import { COURSES, type CourseKey } from '../lib/courses';
+import { COURSES, FOR_POST, type CourseKey } from '../lib/courses';
 
 type Read = { nb: string; chapters?: number[]; all?: boolean; note?: string };
 // One stage of the path. `words` are the terms you'll hear, each with a one-line meaning.
@@ -122,6 +122,8 @@ const devopsStart = 4;
 
 const cache: Record<string, Awaited<ReturnType<typeof allChapters>>> = {};
 for (const s of steps) for (const r of s.read) cache[r.nb] ??= await allChapters(r.nb);
+// One line on what each course gives, from the Learning Path list in src/lib/courses.ts, without its "Stage N." start.
+const courseWhy = (k: CourseKey) => FOR_POST['learning-path'].courses.find((c) => c.course === k)?.why.replace(/^Stages? [\d and]+\.\s*/, '') ?? '';
 const view = steps.map((s) => ({
   ...s,
   read: s.read.map((r) => ({
@@ -130,7 +132,7 @@ const view = steps.map((s) => ({
     list: cache[r.nb].filter((c) => r.all || r.chapters!.includes(c.data.number)).map((c) => ({ n: c.data.number, title: c.data.title, href: chapterHref(c.id) })),
   })),
   bench: (s.logs ?? []).map((n) => benchLogs.find((l) => l.number === n)!),
-  courses: (s.courses ?? []).map((k) => ({ key: k, ...COURSES[k] })).filter((c) => c.link),
+  courses: (s.courses ?? []).map((k) => ({ key: k, ...COURSES[k], why: courseWhy(k) })).filter((c) => c.link),
   chapters: s.read.reduce((a, r) => a + cache[r.nb].filter((c) => r.all || r.chapters!.includes(c.data.number)).length, 0),
 }));
 const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.length, 0), 0);
@@ -226,10 +228,19 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
 
             {s.courses.length > 0 && (
               <footer class="st-courses">
-                <span class="st-sub">{s.courses.length === 1 ? 'Course' : 'Courses'} for this stage</span>
-                {s.courses.map((c) => (
-                  <a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/stage-${i + 1}/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title} <span aria-hidden="true">&rarr;</span></a>
-                ))}
+                <p class="st-sub">{s.courses.length === 1 ? 'Course' : 'Courses'} for this stage, with hands-on labs</p>
+                <ul class="st-course-list">
+                  {s.courses.map((c) => (
+                    <li>
+                      <a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/stage-${i + 1}/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>
+                        {c.thumb && <img src={url(c.thumb)} alt="" width="500" height="302" loading="lazy" decoding="async" />}
+                        <span class="st-ct">{c.title}</span>
+                        {c.why && <span class="st-cw">{c.why}</span>}
+                        <span class="st-cgo">On KodeKloud <span aria-hidden="true">&#8599;</span></span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </footer>
             )}
           </article>
@@ -322,10 +333,18 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
   .st-read summary::before{content:"+";display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:color-mix(in srgb,var(--h) 14%,var(--x-card));color:var(--h);font-weight:900}
   .st-read[open] summary::before{content:"\2212"}
   .st-read .lp-read{margin:0 12px 12px}
-  .st-courses{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 26px;border-top:1px dashed var(--x-line2);background:var(--x-soft)}
-  .st-courses .st-sub{margin:0 4px 0 0}
-  .st-courses a{font-size:.9rem;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--x-card);border:1px solid color-mix(in srgb,var(--h) 45%,transparent);color:var(--h);text-decoration:none}
-  .st-courses a:hover{background:color-mix(in srgb,var(--h) 10%,var(--x-card))}
+  .st-courses{padding:16px 26px 20px;border-top:1px dashed var(--x-line2);background:var(--x-soft)}
+  .st-courses .st-sub{margin:0 0 12px}
+  .st-course-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,260px));gap:14px}
+  .st-course-list li{margin:0;padding:0}
+  .st-course-list li::before{content:none}
+  .st-course-list a{display:flex;flex-direction:column;gap:6px;height:100%;padding:10px 10px 14px;border-radius:12px;background:var(--x-card);border:1px solid var(--x-line);color:var(--x-text);text-decoration:none;transition:border-color .15s ease}
+  .st-course-list a:hover{border-color:var(--h)}
+  .st-course-list img{display:block;width:100%;height:auto;aspect-ratio:500/302;object-fit:cover;border-radius:8px;margin-bottom:4px;background:#0b0d14}
+  .st-ct{padding:0 2px;font-weight:700;font-size:.95rem;line-height:1.3}
+  .st-cw{padding:0 2px;font-size:.84rem;line-height:1.45;color:var(--x-muted)}
+  .st-cgo{margin-top:auto;padding:4px 2px 0;font-size:.84rem;font-weight:700;color:var(--h)}
+  .st-course-list a:hover .st-cgo{text-decoration:underline}
   .st-devops{list-style:none;margin:6px 0 34px 84px;padding:16px 20px;border-radius:14px;background:var(--x-accent);color:var(--x-on-accent);font-size:1.02rem;line-height:1.5;box-shadow:0 14px 30px -18px var(--x-accent)}
   .st-devops::before{content:none}
   .st-end{margin-top:24px}
@@ -348,7 +367,8 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
     .st-grid{grid-template-columns:1fr;padding:16px 18px 18px}
     .st-words dl div{grid-template-columns:1fr;gap:2px}
     .st-read{margin:0 18px 16px}
-    .st-courses{padding:12px 18px}
+    .st-courses{padding:14px 18px 18px}
+    .st-course-list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
     .st-devops{margin-left:0}
     .st-how{grid-template-columns:1fr 1fr}
   }

@@ -7,7 +7,6 @@ import { url } from '../lib/url';
 import { REPO, GOATCOUNTER, BUTTONDOWN, FRONT_PAGE_NOTEBOOKS } from '../lib/site';
 import NotebookCard from '../components/NotebookCard.astro';
 import { notebooks } from '../lib/notebooks';
-import Talks from '../components/Talks.astro';
 import Subscribe from '../components/Subscribe.astro';
 import { allChapters } from '../lib/chapters';
 const counts = Object.fromEntries(await Promise.all(notebooks.map(async (n) => [n.slug, (await allChapters(n.slug)).length])));
@@ -77,11 +76,7 @@ const totalChapters = Object.values(counts).reduce((a, b) => a + (b as number), 
       {[...notebooks].reverse().slice(0, FRONT_PAGE_NOTEBOOKS).map((n) => <NotebookCard n={n} chapters={counts[n.slug]} />)}
     </section>
 
-    <div class="talks-inline"><Talks /></div>
-
     {(BUTTONDOWN || import.meta.env.DEV) && <div class="sub-wrap"><Subscribe where="front-page" /></div>}
-
-
 
     <section class="join" id="join-in" aria-labelledby="join-title">
       <div>

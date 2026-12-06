@@ -8,6 +8,7 @@ import '../styles/engine-room.css';
 import { url } from '../lib/url';
 import { KODEBOX, REPO } from '../lib/site';
 import { benchLogs } from '../lib/benchlogs';
+import LabMap from '../components/LabMap.astro';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const minutes = benchLogs.reduce((a, l) => a + l.cost.minutes, 0);
@@ -32,6 +33,14 @@ const hours = `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
       </section>
     </div>
   </div>
+
+  <section class="lab-section" aria-labelledby="map">
+    <header class="lab-head">
+      <p class="lab-kick">Lab map</p>
+      <h2 id="map">Where each test sits in AI infrastructure</h2>
+    </header>
+    <div class="b-map"><LabMap /></div>
+  </section>
 
   <section class="lab-section" aria-labelledby="tests">
     <header class="lab-head">

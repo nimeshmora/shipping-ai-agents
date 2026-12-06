@@ -1,0 +1,208 @@
+---
+// Bench Log #7. Every number on this page comes from the run on 6 Dec 2026 (20:39 to 21:05 IST, KodeBox log).
+// Raw notes: social/bench-log-07/RUN-NOTES.md (not published). The program is tools/gpu-vs-cpu/bench.cu.
+// Results shown are run 2. Run 1 is in the notes and is mentioned where it differs.
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/engine-room.css';
+import { url } from '../../../lib/url';
+import { KODEBOX, REPO } from '../../../lib/site';
+import { benchLogs } from '../../../lib/benchlogs';
+import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
+
+const log = benchLogs.find((l) => l.slug === 'gpu-vs-cpu')!;
+const f = (name: string) => url(`bench-logs/07/${name}`);
+const TOOL = `${REPO}/tree/main/tools/gpu-vs-cpu`;
+const RAW = 'https://raw.githubusercontent.com/nimeshmora/shipping-ai-agents/main/tools/gpu-vs-cpu';
+const head = `CPU threads: 4 | runs per test: 3 (median shown)
+GPU: Tesla T4 | 40 SMs | 1590 MHz | 14.6 GB | waking the GPU (first CUDA call): 285.5 ms`;
+const mandel = `1. Mandelbrot 4096 x 4096 (16.8 million independent pixels, up to 255 steps each)
+  mandelbrot   4096x4096   CPU 1 core              3337.3274 ms
+  mandelbrot   4096x4096   CPU 4 cores              914.9273 ms
+  mandelbrot   4096x4096   GPU, with copy back        8.4829 ms
+  mandelbrot   4096x4096   GPU only                   4.8275 ms
+  check: 0 of 16777216 pixels differ between CPU and GPU`;
+const chain = `3. One chain of 100,000,000 steps; each step needs the answer of the one before
+  chain        100M steps  CPU 1 core               302.9553 ms
+  chain        100M steps  GPU 1 thread             646.4435 ms
+  check: CPU 0.104472309, GPU 0.104472309, same`;
+const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as test 3, about 2 billion steps)
+  many chains  1M x 2k     CPU 1 core              6116.1365 ms
+  many chains  1M x 2k     CPU 4 cores             1559.7609 ms
+  many chains  1M x 2k     GPU, with copy back        5.3925 ms
+  check: 0 of 1048576 chains differ between CPU and GPU`;
+---
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/07/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="Four small tests on a Tesla T4 and a 4-core CPU, same code and same answers on both. The GPU won two of them by 108x and 289x. The CPU won the other two. Every number, every command, 8 credits.">
+  <div slot="top" class="band hero-band">
+    <div class="wrap">
+      <section class="hero er-hero bl-hero">
+        <div class="er-hero-text">
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <h1 class="hero-title">{log.title}</h1>
+          <p class="hero-sub">I wrote one small program with four tests and ran each test on the CPU and on the GPU of the same server. The GPU won two of them by a lot. The CPU won the other two.</p>
+          <ul class="bl-kit">
+            <li>{log.date}</li>
+            <li>NVIDIA Tesla T4</li>
+            <li>4-core Intel Xeon</li>
+            <li>CUDA 12.6</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="bl">
+    <article class="bl-main">
+
+      <h2>The short answer</h2>
+      <p>When the work splits into lots of small jobs that don't need each other, the GPU wins by a lot. Drawing a Mandelbrot picture, the T4 was about <b>108 times faster</b> than all 4 CPU cores.</p>
+      <p>When the work can't be split, or the data has to travel to the GPU and back for very little maths, the CPU wins. On a chain of 100 million steps where each step needs the last one, <b>one CPU core was about 2 times faster</b> than the whole GPU.</p>
+      <figure class="bl-shot"><img src={f('key.webp')} width="1260" height="261" loading="eager" alt="Terminal output from bench. Mandelbrot: CPU 4 cores 914.9273 ms, GPU with copy back 8.4829 ms, marked in red. One chain of 100 million steps: CPU 1 core 302.9553 ms, GPU 1 thread 646.4435 ms, marked in red" />
+        <figcaption>The real output from the server. Top: the GPU wins. Bottom: the CPU wins.</figcaption></figure>
+
+      <h2>Why I did this</h2>
+      <p>The last six Bench Logs all ran AI models on this T4. A GPU is great at that. But I keep seeing people move every slow job to a GPU and expect it to get faster, and it doesn't always work that way.</p>
+      <p>So this time there's no model. Just plain maths, written once, run on both. I picked four jobs, some where I expected the GPU to win and some where I expected the CPU to win, and measured all of them. One of my guesses was wrong.</p>
+
+      <h2>The setup</h2>
+      <p>I started my "AI on GPU" <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-7">KodeBox</a> server from <a href={url('engine-room/logs/same-question-seven-languages/')}>Bench Log #6</a> again. It was stopped, so its files were still there. It said Running in under a minute.</p>
+      <figure class="bl-shot"><img src={f('01-start-the-gpu-server.webp')} width="1280" height="617" loading="lazy" alt="KodeBox dashboard: starting the stopped lang-tokens-gpu AI on GPU server, from Stopped to Starting to Running" /><figcaption>Starting the GPU server.</figcaption></figure>
+      <p>First I checked what the machine has:</p>
+      <div class="er-term"><pre><code><span class="ln">nvidia-smi --query-gpu=name,memory.total,driver_version,clocks.max.sm --format=csv</span><span class="ln">nproc</span><span class="ln">lscpu | grep 'Model name'</span><span class="ln">free -g</span><span class="ln">which nvcc || echo 'no nvcc'</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('02-check-the-machine.webp')} width="1280" height="617" loading="lazy" alt="Terminal: Tesla T4, 15360 MiB, driver 580.178.04, 1590 MHz; 4 CPUs; Intel Xeon Platinum 8259CL at 2.50GHz; 15 GB of RAM; no nvcc" /></figure>
+      <ul>
+        <li>GPU: NVIDIA Tesla T4, 15360 MiB of memory, driver 580.178.04, up to 1590 MHz.</li>
+        <li>CPU: 4 vCPUs, Intel Xeon Platinum 8259CL at 2.50 GHz.</li>
+        <li>RAM: 15 GB. Ubuntu 24.04.</li>
+      </ul>
+      <p>There's no <code>nvcc</code> on this image. <code>nvcc</code> is NVIDIA's compiler. It turns CUDA code (C++ with extra bits that run on the GPU) into a program. Docker is already installed with GPU support, so I used NVIDIA's own CUDA image to compile instead of installing the whole toolkit.</p>
+
+      <h2>The program</h2>
+      <p>It's one file, <a href={`${TOOL}/bench.cu`}>bench.cu</a>, under 300 lines. Every test does the same maths on the CPU and on the GPU, then compares the answers. There are four tests:</p>
+      <ol>
+        <li><b>Mandelbrot</b>, 4096 x 4096 pixels. Each pixel runs a small loop, up to 255 steps, to pick its shade. No pixel needs any other pixel.</li>
+        <li><b>Brighten</b>: work out <code>y = 1.5 * x + 0.25</code> for every number in a list, from 1,000 numbers up to 100 million. One multiply and one add per number, and that's it.</li>
+        <li><b>One chain</b> of 100 million steps: <code>x = 3.9 * x * (1 - x)</code>, starting at 0.5. Every step needs the answer from the step before, so it has to run in order.</li>
+        <li><b>Many chains</b>: the same formula, but 1,048,576 separate chains of 2,000 steps each. Each chain still runs in order, but the chains don't need each other.</li>
+      </ol>
+      <p>A few things I did to keep it fair:</p>
+      <ul>
+        <li>The CPU runs each test on 1 core and on all 4 cores (split with <code>std::thread</code>). Test 3 can't be split, so there it's 1 core against 1 GPU thread.</li>
+        <li>"GPU, with copies" includes sending the data to the GPU and getting the answer back. That's what you pay in a real program. I also show "GPU only", the time for the GPU's own work.</li>
+        <li>Each time is the middle of 3 runs, after one warm-up run. Two changes: brighten sizes under 10 million got 9 runs because they're so short, and the slow "many chains, CPU 1 core" got 1 run.</li>
+        <li>The CPU and GPU answers must match exactly. More on that in the compile step.</li>
+      </ul>
+      <p>I copied the file to the server and compiled it inside NVIDIA's CUDA container:</p>
+      <div class="er-term"><pre><code><span class="ln">mkdir -p ~/gpu-vs-cpu &amp;&amp; cd ~/gpu-vs-cpu</span><span class="ln">docker run --rm --gpus all -v $PWD:/w -w /w nvidia/cuda:12.6.3-devel-ubuntu24.04 nvcc --version | tail -2</span><span class="ln">time docker run --rm --gpus all -v $PWD:/w -w /w nvidia/cuda:12.6.3-devel-ubuntu24.04 \</span><span class="ln-plain">  nvcc -O3 -arch=sm_75 --fmad=false -Xcompiler -ffp-contract=off -o bench bench.cu</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('03-code-and-compiler.webp')} width="1280" height="617" loading="lazy" alt="Terminal: bench.cu copied to the server, the CUDA 12.6 container pulled, nvcc release 12.6 V12.6.85, and the compile finishing in 3.9 seconds" /></figure>
+      <p>Pulling the image took a few minutes the first time. After that the compile took 3.9 seconds. What the flags mean:</p>
+      <ul>
+        <li><code>-v $PWD:/w -w /w</code> shares my folder with the container, so the finished <code>bench</code> lands on the server and I can run it without Docker.</li>
+        <li><code>-O3</code> turns on full optimisation, for the CPU code too.</li>
+        <li><code>-arch=sm_75</code> builds for the T4's chip generation.</li>
+        <li><code>--fmad=false</code> and <code>-Xcompiler -ffp-contract=off</code> stop the GPU and CPU compilers from joining a multiply and an add into one instruction. That instruction rounds a little differently, and then the CPU and GPU answers drift apart. With both turned off, the answers match bit for bit, so the program can check them exactly.</li>
+      </ul>
+
+      <h2>The run</h2>
+      <div class="er-term"><pre><code><span class="ln">stdbuf -oL ./bench 3 | tee output.txt</span></code></pre></div>
+      <p>The <code>3</code> is the number of runs per test. <code>tee</code> shows the output and saves it to a file at the same time. My first try didn't have <code>stdbuf -oL</code>, and nothing showed up on screen. When a program's output goes into a pipe, it saves it up and prints it in big pieces. <code>stdbuf -oL</code> makes it print each line as soon as it's done.</p>
+      <figure class="bl-shot"><img src={f('04-run-the-tests.webp')} width="1280" height="617" loading="lazy" alt="Terminal: bench running all four tests and printing each timing, ending with results.csv written" /></figure>
+      <p>I ran it twice. The numbers here are from run 2. Run 1 picked the same winners with very close times. The very short timings, under a millisecond, moved around more between runs, which is normal for times that small.</p>
+      <div class="er-term log"><pre><code>{head.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p>That last number matters, and I'll come back to it.</p>
+
+      <h2>Test 1: Mandelbrot. GPU wins by 108x.</h2>
+      <div class="er-term log"><pre><code>{mandel.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p>All 4 CPU cores took 915 ms. The GPU took 8.5 ms, including copying the 16 MB picture back to the CPU. That's about <b>108 times faster</b>. Against 1 CPU core it's about 393 times.</p>
+      <p>This is the kind of job a GPU is built for. The T4 has 40 SMs (groups of cores), and it keeps thousands of pixels in flight at once. The CPU has 4 cores, and each one does its pixels one after another. All 16,777,216 pixels came out the same on both.</p>
+      <p>This is the picture the GPU drew, shrunk from 4096 x 4096 to 512 x 512:</p>
+      <figure class="bl-shot"><img src={f('mandelbrot.webp')} width="512" height="512" loading="lazy" alt="Black and white Mandelbrot set drawn by the T4, shrunk to 512 by 512 pixels" /></figure>
+
+      <h2>Test 2: brighten. CPU wins at every size.</h2>
+      <div class="bl-scroll">
+        <table class="bl-table bl-results">
+          <thead><tr><th>Numbers</th><th>CPU 1 core</th><th>CPU 4 cores</th><th>GPU, with copies</th><th>GPU only</th></tr></thead>
+          <tbody>
+            <tr><td>1,000</td><td><b>0.0002 ms</b></td><td>0.1108 ms</td><td>0.0245 ms</td><td>0.0084 ms</td></tr>
+            <tr><td>10,000</td><td><b>0.0017 ms</b></td><td>0.1252 ms</td><td>0.0490 ms</td><td>0.0096 ms</td></tr>
+            <tr><td>100,000</td><td><b>0.0186 ms</b></td><td>0.1314 ms</td><td>0.3028 ms</td><td>0.0107 ms</td></tr>
+            <tr><td>1,000,000</td><td>0.3262 ms</td><td><b>0.2605 ms</b></td><td>1.9616 ms</td><td>0.0426 ms</td></tr>
+            <tr><td>10,000,000</td><td>6.0863 ms</td><td><b>3.1425 ms</b></td><td>17.1495 ms</td><td>0.3443 ms</td></tr>
+            <tr><td>100,000,000</td><td>64.3522 ms</td><td><b>31.4863 ms</b></td><td>168.8087 ms</td><td>3.2685 ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Bold is the fastest real option. "GPU only" isn't one on its own, because the data has to get to the GPU first. The CPU and GPU answers were compared at every size and matched.</p>
+      <p>Look at the last row. The GPU did the maths for 100 million numbers in 3.3 ms. But the whole trip took 169 ms, so about 98% of the time went into copying 400 MB to the GPU and 400 MB back. 4 CPU cores did the whole thing in 31 ms, about <b>5 times faster</b>.</p>
+      <p>For small lists, 1 CPU core won. 1,000 numbers took it 0.0002 ms. Even starting 4 threads takes longer than that, which is why 4 cores lost to 1 core up to 100,000 numbers.</p>
+      <p>I expected the GPU to win at the big sizes, and it didn't. One multiply and one add per number is too little work to pay for the trip. In real GPU code you'd keep the data on the GPU and do many steps there before copying anything back. Then you'd only pay for the trip once.</p>
+
+      <h2>Test 3: one long chain. CPU wins by 2x.</h2>
+      <div class="er-term log"><pre><code>{chain.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p>Each step needs the step before, so there's nothing to split. The GPU can only use one thread, and one GPU thread is a lot slower than one CPU core. A CPU core is built to finish one thing as fast as it can. A GPU thread is built to be one of thousands, and on the T4 it runs at 1.59 GHz at most.</p>
+      <p>One CPU core took 303 ms. The whole T4 took 646 ms. The CPU was about <b>2.1 times faster</b>. Both got the same answer, 0.104472309.</p>
+
+      <h2>Test 4: a million chains. GPU wins by 289x.</h2>
+      <div class="er-term log"><pre><code>{chains.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p>The same formula as test 3, so each step is still slow on one GPU thread. But now there are 1,048,576 chains, and the GPU runs them side by side. 4 CPU cores took 1560 ms. The GPU took 5.4 ms with the copy back. That's about <b>289 times faster</b>.</p>
+      <p>Tests 3 and 4 are the same maths. The only difference is how much of the work can happen at the same time. That decides the winner, and the gap goes from 2x one way to 289x the other way.</p>
+      <p class="small">"CPU 1 core" in this test is one run, not three, because it takes 6 seconds each time. The 4-core and GPU times are the middle of 3.</p>
+
+      <h2>Waking up the GPU</h2>
+      <p>Before any test, the program makes one empty CUDA call and times it. That's the time the driver needs to get the GPU ready for this program. It took <b>285.5 ms</b> in run 2 and 160.0 ms in run 1.</p>
+      <p>That's longer than every GPU result above. A program that starts up, does one small job on the GPU and exits pays this every time. For small jobs, the CPU has finished before the GPU is even ready.</p>
+
+      <h2>So which one should you use?</h2>
+      <p>From these four tests, a few questions I'd ask about a job before moving it to a GPU:</p>
+      <ul>
+        <li>Can it be split into thousands of pieces that don't need each other? If not, the GPU will probably lose, like in test 3.</li>
+        <li>Is there enough maths for each byte you copy? If it's one or two operations per number, the copying costs more than you save, like in test 2.</li>
+        <li>Can the data stay on the GPU between steps? Then you only pay for the copy once.</li>
+        <li>Is the job big enough to be worth the start-up time?</li>
+      </ul>
+      <p>AI models are a yes to all of these. The model's weights stay on the GPU, and every token is a huge pile of multiplications that can run at the same time. That's why every earlier Bench Log used the GPU.</p>
+
+      <h2>Stopping the server</h2>
+      <p>Stop keeps the files. The server log shows the stop took 6 minutes. The credits stopped counting as soon as I clicked it.</p>
+      <figure class="bl-shot"><img src={f('05-stop-the-server.webp')} width="1280" height="617" loading="lazy" alt="KodeBox dashboard: clicking stop on lang-tokens-gpu, the confirm box that says files are kept, and the status changing to Stopping" /></figure>
+
+      <h2>What this test does not tell you</h2>
+      <ul>
+        <li>It's one GPU and one CPU. The T4 is from 2018, and the CPU is 4 cloud vCPUs. A newer GPU or a 64-core CPU would change the gaps, and maybe some winners.</li>
+        <li>The CPU code is plain C++ with threads. I didn't hand-write SIMD (AVX) code. That could make the CPU faster, mostly in tests 1, 2 and 4.</li>
+        <li>The GPU code is simple too. One thread per pixel or chain, no tuning.</li>
+        <li>Turning off fused multiply-add on both sides makes both a little slower. I did it so the answers match exactly.</li>
+        <li>The brighten copies use normal (pageable) memory. Pinned memory would make the copies faster, but they'd still be most of the time.</li>
+        <li>It's 2 runs on one server, on one evening.</li>
+        <li>Times under a millisecond move around a lot between runs. Look at the gaps, not the last digit.</li>
+      </ul>
+
+      <h2>Try it yourself</h2>
+      <p>The program is in <a href={TOOL}>tools/gpu-vs-cpu</a>. On any server with an NVIDIA GPU and Docker:</p>
+      <div class="er-term"><pre><code><span class="ln">mkdir -p ~/gpu-vs-cpu &amp;&amp; cd ~/gpu-vs-cpu</span><span class="ln">curl -sSfO {RAW}/bench.cu</span><span class="ln">docker run --rm --gpus all -v $PWD:/w -w /w nvidia/cuda:12.6.3-devel-ubuntu24.04 \</span><span class="ln-plain">  nvcc -O3 -arch=sm_75 --fmad=false -Xcompiler -ffp-contract=off -o bench bench.cu</span><span class="ln">stdbuf -oL ./bench 3 | tee output.txt</span></code></pre></div>
+      <p>Change <code>sm_75</code> if your GPU isn't a T4. The <a href={TOOL}>README</a> has a few others. With no GPU, it also builds as plain C++ and runs only the CPU side of each test.</p>
+      <p>If you run it on another GPU or CPU, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #7] My GPU vs CPU numbers')}`}>Send them here</a>.</p>
+
+      <RunItBox number={7} servers={[
+        { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM and Docker with GPU support', minutes: 26, stop: 6, credits: 8 },
+      ]} />
+      <CoursesBox slug="gpu-vs-cpu" />
+      <BenchLogSeries slug="gpu-vs-cpu" part="nav" />
+    </article>
+
+    <aside class="bl-side" aria-label="Bench Log #7 at a glance">
+      <div class="bl-card">
+        <p class="bl-card-tag">At a glance</p>
+        <ul class="bl-meter">
+          <li><span>Million chains: GPU</span><b>289x</b><i style="--w:100%"></i></li>
+          <li><span>Mandelbrot: GPU</span><b>108x</b><i style="--w:37%"></i></li>
+          <li><span>Brighten 100M: CPU</span><b>5.4x</b><i style="--w:4%"></i></li>
+          <li><span>One long chain: CPU</span><b>2.1x</b><i style="--w:3%"></i></li>
+        </ul>
+        <p class="bl-card-foot">How many times faster the winner was. GPU times include the copies. NVIDIA T4 against 4 Intel Xeon cores (1 core for the chain).</p>
+      </div>
+      <BenchLogSeries slug="gpu-vs-cpu" part="list" />
+    </aside>
+  </div>
+</Base>

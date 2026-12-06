@@ -18,6 +18,20 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-06',
+    series: 'GPU test',
+    title: 'GPU beats CPU 108x. Then CPU beats GPU 2x.',
+    href: 'engine-room/logs/gpu-vs-cpu/',
+    result: 'GPU 108x and 289x, CPU 2.1x and 5.4x',
+    line: 'Four small tests, written once and run on a T4 and on its 4-core CPU, with every answer checked between the two.',
+    stats: [
+      { value: '108x', label: 'GPU over 4 CPU cores, Mandelbrot' },
+      { value: '2.1x', label: '1 CPU core over the GPU, one long chain' },
+      { value: '8 credits', label: '26 minutes, start to stop' },
+    ],
+    cta: 'Read the test',
+  },
+  {
     date: '2026-12-03',
     series: 'GPU test',
     title: 'Does the same AI answer cost the same in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic?',

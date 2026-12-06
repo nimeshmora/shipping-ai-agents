@@ -1,0 +1,64 @@
+---
+// The top of the front page, kept plain on purpose: one colour for links and the main button,
+// no dark panels, badges, counters or animation.
+//   who I am and the two things to start with
+//   the 7 stages of the Learning Path (src/lib/stages.ts)
+//   every run with its result, newest first (src/lib/latest.ts)
+// The map is on the AI Infra Lab page and the courses on the Learning Path page.
+// Styles: "Front page" in src/styles/modern.css.
+import { url } from '../lib/url';
+import { runs } from '../lib/latest';
+import { KODEBOX } from '../lib/site';
+import { STAGES, DEVOPS_START } from '../lib/stages';
+import { pastTalks } from '../lib/talks';
+const { notebooks, chapters } = Astro.props as { notebooks: number; chapters: number };
+const day = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const labTests = runs.filter((r) => r.href.startsWith('engine-room/logs/')).length;
+---
+<section class="hp" aria-label="Ship It with Nimesha">
+  <header class="hp-hero">
+    <img class="hp-photo" src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" />
+    <div>
+      <h1>Ship It with Nimesha</h1>
+      <p class="hp-lead">I run AI on real GPUs, Linux servers and Kubernetes, and write down every command and every number. Everything here is free to read.</p>
+      <p class="hp-actions">
+        <a class="btn primary" href={url('learning-path/')}>Start the Learning Path</a>
+        <a class="btn" href={url('engine-room/')}>See the GPU tests</a>
+        <a class="btn" id="resume" href={url()} hidden>Continue reading</a>
+      </p>
+      <p class="hp-facts">{runs.length} runs &middot; {chapters} free chapters &middot; {notebooks} notebooks &middot; {pastTalks.count} talks given</p>
+    </div>
+  </header>
+
+  <section class="hp-block" aria-labelledby="hp-path">
+    <div class="hp-head">
+      <h2 id="hp-path">From DevOps to AI infrastructure engineer, in 7 stages</h2>
+      <a href={url('learning-path/')}>Open the path &rarr;</a>
+    </div>
+    <ol class="hp-stages">
+      {STAGES.map((s, i) => (
+        <li>
+          <a href={url(`learning-path/#step-${i + 1}`)}><span>{i + 1}</span>{s.short}</a>
+          {i + 1 === DEVOPS_START && <small>DevOps starts here</small>}
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="hp-block" aria-labelledby="hp-runs">
+    <div class="hp-head">
+      <h2 id="hp-runs">What I measured, newest first</h2>
+      <a href={url('engine-room/')}>All tests &rarr;</a>
+    </div>
+    <ol class="hp-runs">
+      {runs.map((r) => (
+        <li>
+          <time datetime={r.date}>{day(r.date)}</time>
+          <a href={url(r.href)}>{r.title}</a>
+          <span>{r.result}</span>
+        </li>
+      ))}
+    </ol>
+    <p class="hp-note">All {labTests} GPU tests ran on a KodeBox server with an NVIDIA T4, and each one says the minutes and credits it used. <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-log">Start a KodeBox &#8599;</a></p>
+  </section>
+</section>

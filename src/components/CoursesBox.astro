@@ -2,9 +2,11 @@
 // "Learn it properly": a small KodeKloud courses box at the end of a post. Put <CoursesBox slug="..." /> at the end of the article.
 // The courses for each post are in src/lib/courses.ts (FOR_POST). The box shows once every course for that post has a link.
 // The sale line under the courses shows until SALE_UNTIL (src/lib/site.ts), then hides on its own, also on pages built before.
+// Each course shows its KodeKloud thumbnail (COURSES[...].thumb, in public/courses/) when it has one.
 // Clicks are counted in GoatCounter as courses/<slug>/<course> and courses/<slug>/sale.
 import { coursesFor } from '../lib/courses';
 import { SALE_UNTIL, SALE_BOX_LINK, SALE_BOX_TEXT } from '../lib/site';
+import { url } from '../lib/url';
 
 const { slug } = Astro.props as { slug: string };
 const box = coursesFor(slug);
@@ -16,8 +18,13 @@ const sale = !!SALE_UNTIL && !!SALE_BOX_LINK && new Date() <= new Date(SALE_UNTI
     <ul class="cbx-list">
       {box.courses.map((c) => (
         <li>
-          <a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/${slug}/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title} <span aria-hidden="true">&rarr;</span></a>
-          <span class="cbx-why">{c.why}</span>
+          <a class="cbx-card" href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/${slug}/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>
+            {c.thumb && <img src={url(c.thumb)} alt="" width="500" height="302" loading="lazy" decoding="async" />}
+            <span class="cbx-text">
+              <span class="cbx-title">{c.title}&nbsp;<span aria-hidden="true">&rarr;</span></span>
+              <span class="cbx-why">{c.why}</span>
+            </span>
+          </a>
         </li>
       ))}
     </ul>
@@ -49,11 +56,18 @@ const sale = !!SALE_UNTIL && !!SALE_BOX_LINK && new Date() <= new Date(SALE_UNTI
   }
   .cbx-head{margin:0 0 8px !important;color:var(--x-muted,#5a636e)}
   .cbx-head b{color:var(--c-accent)}
-  .cbx-list{list-style:none !important;margin:0 !important;padding:0 !important;display:grid;gap:7px}
+  .cbx-list{list-style:none !important;margin:0 !important;padding:0 !important;display:grid;gap:10px}
   .cbx-list li{margin:0 !important;padding:0 !important;line-height:1.45}
   .cbx-list li::before{content:none !important}
-  .cbx-list a,.cbx-sale a{font-weight:700;color:var(--c-accent);text-decoration:none !important}
-  .cbx-list a:hover,.cbx-sale a:hover{text-decoration:underline !important}
+  .cbx-card{display:flex;gap:14px;align-items:center;padding:8px;border-radius:10px;background:var(--x-card,#fff);border:1px solid color-mix(in srgb,var(--c-accent) 18%,transparent);text-decoration:none !important;transition:border-color .15s ease}
+  .cbx-card:hover{border-color:var(--c-accent)}
+  .cbx-card img{flex:0 0 auto;width:150px;height:auto;aspect-ratio:500/302;object-fit:cover;border-radius:7px;background:#0b0d14}
+  .cbx-text{display:block;min-width:0}
+  .cbx-title{display:block;font-weight:700;color:var(--c-accent)}
+  .cbx-card:hover .cbx-title{text-decoration:underline}
+  .cbx-sale a{font-weight:700;color:var(--c-accent);text-decoration:none !important}
+  .cbx-sale a:hover{text-decoration:underline !important}
   .cbx-why{display:block;font-size:.88rem;color:var(--x-muted,#5a636e)}
+  @media (max-width:520px){.cbx-card{align-items:flex-start}.cbx-card img{width:110px}}
   .cbx-sale{margin:10px 0 0 !important;padding-top:9px;border-top:1px dashed color-mix(in srgb,var(--c-accent) 35%,transparent);font-size:.9rem}
 </style>

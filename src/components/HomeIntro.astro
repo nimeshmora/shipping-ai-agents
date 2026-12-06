@@ -2,18 +2,29 @@
 // The top of the front page, kept plain on purpose: one colour for links and the main button,
 // no dark panels, badges, counters or animation.
 //   who I am and the two things to start with
-//   the 7 stages of the Learning Path (src/lib/stages.ts)
-//   every run with its result, newest first (src/lib/latest.ts)
-// The map is on the AI Infra Lab page and the courses on the Learning Path page.
-// Styles: "Front page" in src/styles/modern.css.
+//   the newest experiment, big: the question, the short answer, its numbers and the real output
+//   the other experiments as cards: the question, the result and a crop of the real output
+// The Learning Path has its own page (menu), the map is on the AI Infra Lab page.
+// Runs come from src/lib/latest.ts (newest first). For GPU tests the answer and the marked crop
+// come from src/lib/benchlogs.ts. Styles: "Front page" in src/styles/modern.css.
 import { url } from '../lib/url';
 import { runs } from '../lib/latest';
+import { benchLogs } from '../lib/benchlogs';
 import { KODEBOX } from '../lib/site';
-import { STAGES, DEVOPS_START } from '../lib/stages';
 import { pastTalks } from '../lib/talks';
 const { notebooks, chapters } = Astro.props as { notebooks: number; chapters: number };
-const day = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const day = (d: string, long = false) =>
+  new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
+const logFor = (href: string) => benchLogs.find((l) => href === `engine-room/logs/${l.slug}/`);
+const shotFor = (r: (typeof runs)[number]) => {
+  const l = logFor(r.href);
+  if (l) return { src: l.key.src, alt: l.key.alt };
+  return r.image ? { src: r.image, alt: r.imageAlt ?? '' } : null;
+};
 const labTests = runs.filter((r) => r.href.startsWith('engine-room/logs/')).length;
+const [top, ...rest] = runs;
+const topLog = top && logFor(top.href);
+const topShot = top && shotFor(top);
 ---
 <section class="hp" aria-label="Ship It with Nimesha">
   <header class="hp-hero">
@@ -22,43 +33,51 @@ const labTests = runs.filter((r) => r.href.startsWith('engine-room/logs/')).leng
       <h1>Ship It with Nimesha</h1>
       <p class="hp-lead">I run AI on real GPUs, Linux servers and Kubernetes, and write down every command and every number. Everything here is free to read.</p>
       <p class="hp-actions">
-        <a class="btn primary" href={url('learning-path/')}>Start the Learning Path</a>
-        <a class="btn" href={url('engine-room/')}>See the GPU tests</a>
+        <a class="btn primary" href={url('engine-room/')}>See the experiments</a>
+        <a class="btn" href={url('learning-path/')}>Start the Learning Path</a>
         <a class="btn" id="resume" href={url()} hidden>Continue reading</a>
       </p>
-      <p class="hp-facts">{runs.length} runs &middot; {chapters} free chapters &middot; {notebooks} notebooks &middot; {pastTalks.count} talks given</p>
+      <p class="hp-facts">{runs.length} experiments &middot; {chapters} free chapters &middot; {notebooks} notebooks &middot; {pastTalks.count} talks given</p>
     </div>
   </header>
 
-  <section class="hp-block" aria-labelledby="hp-path">
-    <div class="hp-head">
-      <h2 id="hp-path">From DevOps to AI infrastructure engineer, in 7 stages</h2>
-      <a href={url('learning-path/')}>Open the path &rarr;</a>
-    </div>
-    <ol class="hp-stages">
-      {STAGES.map((s, i) => (
-        <li>
-          <a href={url(`learning-path/#step-${i + 1}`)}><span>{i + 1}</span>{s.short}</a>
-          {i + 1 === DEVOPS_START && <small>DevOps starts here</small>}
-        </li>
-      ))}
-    </ol>
-  </section>
+  {top && (
+    <article class="hp-top" aria-labelledby="hp-top-q">
+      <div class="hp-top-text">
+        <p class="hp-when">Latest experiment &middot; <time datetime={top.date}>{day(top.date, true)}</time></p>
+        <h2 id="hp-top-q"><a href={url(top.href)}>{top.title}</a></h2>
+        <p class="hp-answer">{topLog ? topLog.answer : top.line}</p>
+        {top.stats && (
+          <dl class="hp-nums">
+            {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
+          </dl>
+        )}
+        <p class="hp-actions"><a class="btn primary" href={url(top.href)}>{top.cta ?? 'Read it'} &rarr;</a></p>
+      </div>
+      {topShot && <a class="hp-shot" href={url(top.href)} tabindex="-1"><img src={url(topShot.src)} alt={topShot.alt} loading="eager" /></a>}
+    </article>
+  )}
 
-  <section class="hp-block" aria-labelledby="hp-runs">
+  <section class="hp-block" aria-labelledby="hp-more">
     <div class="hp-head">
-      <h2 id="hp-runs">What I measured, newest first</h2>
-      <a href={url('engine-room/')}>All tests &rarr;</a>
+      <h2 id="hp-more">More experiments</h2>
+      <a href={url('engine-room/')}>All of them &rarr;</a>
     </div>
-    <ol class="hp-runs">
-      {runs.map((r) => (
-        <li>
-          <time datetime={r.date}>{day(r.date)}</time>
-          <a href={url(r.href)}>{r.title}</a>
-          <span>{r.result}</span>
-        </li>
-      ))}
-    </ol>
+    <ul class="hp-cards">
+      {rest.map((r) => {
+        const shot = shotFor(r);
+        return (
+          <li>
+            <a href={url(r.href)}>
+              {shot && <img src={url(shot.src)} alt={shot.alt} loading="lazy" decoding="async" />}
+              <span class="hp-when">{r.series} &middot; <time datetime={r.date}>{day(r.date)}</time></span>
+              <span class="hp-q">{r.title}</span>
+              <span class="hp-r">{r.result}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
     <p class="hp-note">All {labTests} GPU tests ran on a KodeBox server with an NVIDIA T4, and each one says the minutes and credits it used. <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-log">Start a KodeBox &#8599;</a></p>
   </section>
 </section>

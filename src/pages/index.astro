@@ -1,10 +1,10 @@
 ---
 // The site front page: Ship It with Nimesha. Notebooks are listed in src/lib/notebooks.ts.
 // It has a cleaner look than the notebooks (see src/styles/hub.css). The notebooks keep the Head First style.
-import HomeBento from '../components/HomeBento.astro';
+import HomeIntro from '../components/HomeIntro.astro';
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url';
-import { REPO, GOATCOUNTER, BUTTONDOWN, FRONT_PAGE_NOTEBOOKS } from '../lib/site';
+import { REPO, BUTTONDOWN, FRONT_PAGE_NOTEBOOKS } from '../lib/site';
 import NotebookCard from '../components/NotebookCard.astro';
 import { notebooks } from '../lib/notebooks';
 import Subscribe from '../components/Subscribe.astro';
@@ -15,21 +15,7 @@ const totalChapters = Object.values(counts).reduce((a, b) => a + (b as number), 
 <Base title="Ship It with Nimesha" page="hub">
   <div slot="top" class="band b-band">
     <div class="wrap">
-      <HomeBento notebooks={notebooks.length} chapters={totalChapters} />
-      {GOATCOUNTER && (
-        <script is:inline define:vars={{ code: GOATCOUNTER }}>
-        // Shows the total visits from GoatCounter. It stays hidden if the count can't be loaded
-        // (for example while "Allow adding visitor counts on your website" is off in GoatCounter's settings).
-        fetch('https://' + code + '.goatcounter.com/counter/TOTAL.json')
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (d) {
-            if (!d || !d.count) return;
-            document.getElementById('visits-n').textContent = d.count;
-            document.getElementById('visits').hidden = false;
-          })
-          .catch(function () {});
-        </script>
-      )}
+      <HomeIntro notebooks={notebooks.length} chapters={totalChapters} />
     </div>
   </div>
 
@@ -70,7 +56,7 @@ const totalChapters = Object.values(counts).reduce((a, b) => a + (b as number), 
   <div slot="after">
     <section class="shelf" aria-labelledby="shelf">
       <div class="shelf-head">
-        <div><p class="b-kick">Free to read</p><h2 id="shelf">Illustrated Notebooks</h2></div>
+        <h2 id="shelf">Illustrated notebooks, free to read</h2>
         <a class="shelf-all-link" href={url('notebooks/')}>All {notebooks.length} notebooks <span aria-hidden="true">&rarr;</span></a>
       </div>
       {[...notebooks].reverse().slice(0, FRONT_PAGE_NOTEBOOKS).map((n) => <NotebookCard n={n} chapters={counts[n.slug]} />)}
@@ -79,16 +65,8 @@ const totalChapters = Object.values(counts).reduce((a, b) => a + (b as number), 
     {(BUTTONDOWN || import.meta.env.DEV) && <div class="sub-wrap"><Subscribe where="front-page" /></div>}
 
     <section class="join" id="join-in" aria-labelledby="join-title">
-      <div>
-        <h2 id="join-title">Help improve the notebooks</h2>
-        <p>Most kinds of help don't need any code.</p>
-        <ul class="join-list">
-          <li><b>Share an example</b>, such as code, a diagram or something you ran into in production. <a href={`${REPO}/issues/new?template=example.yml`}>Suggest it</a></li>
-          <li><b>Report a mistake</b> or a fact that is out of date. <a href={`${REPO}/issues/new?template=fix.yml`}>Report it</a></li>
-          <li><b>Fix it yourself</b> with the <i>Edit this page</i> link at the end of each chapter.</li>
-          <li><b>Read the</b> <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>contributing guide</a> before you send a larger change.</li>
-        </ul>
-      </div>
+      <h2 id="join-title">Help improve the notebooks</h2>
+      <p>Most help needs no code. <a href={`${REPO}/issues/new?template=example.yml`}>Share an example</a>, <a href={`${REPO}/issues/new?template=fix.yml`}>report a mistake</a>, or use the <i>Edit this page</i> link at the end of any chapter. For a larger change, read the <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>contributing guide</a> first.</p>
     </section>
   </div>
 </Base>

@@ -1,0 +1,207 @@
+---
+// Bench Log #8. Every number on this page comes from the run on 8 Dec 2026 (18:16 to 18:49 IST, KodeBox log).
+// Raw notes: social/glass-ai-server/RUN-NOTES.md (not published). The code is tools/glass-server/.
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/engine-room.css';
+import { url } from '../../../lib/url';
+import { KODEBOX, REPO } from '../../../lib/site';
+import { benchLogs } from '../../../lib/benchlogs';
+import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
+
+const log = benchLogs.find((l) => l.slug === 'glass-ai-server')!;
+const f = (name: string) => url(`bench-logs/08/${name}`);
+const TOOL = `${REPO}/tree/main/tools/glass-server`;
+const crash = `ValueError: VLLM_PORT 'tcp://10.43.109.180:8000' appears to be a URI.
+This may be caused by a Kubernetes service discovery issue`;
+const patch = `kubectl -n glass patch deploy vllm --type=json \\
+  -p='[{"op":"replace","path":"/spec/template/spec/containers/0/args/0","value":"--model=Qwen/Qwen3-1.7B"}]'`;
+---
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/08/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I built a small AI server on one Tesla T4 with a glass wall, so you can watch each question wait for a seat, share the GPU and use energy. Alone: 49 J an answer. In a crowd: 8 J. Then a live model swap with 927 answers and none dropped. 11 credits.">
+  <div slot="top" class="band hero-band">
+    <div class="wrap">
+      <section class="hero er-hero bl-hero">
+        <div class="er-hero-text">
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <h1 class="hero-title">{log.title}</h1>
+          <p class="hero-sub">When you ask an AI chat a question, the answer just appears. On the server, your question waits for a seat, shares the GPU with strangers, borrows a bit of GPU memory and gives it back. I built a small AI server with a glass wall so I could watch all of that with real numbers.</p>
+          <ul class="bl-kit">
+            <li>{log.date}</li>
+            <li>NVIDIA Tesla T4</li>
+            <li>vLLM on Kubernetes</li>
+            <li>Qwen3-0.6B, then 1.7B</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="bl">
+    <article class="bl-main">
+
+      <h2>The short answer</h2>
+      <p>One GPU answers many people at the same time, in one batch. When my question was alone on the GPU, its answer used about <b>49 J</b> of GPU energy. When it shared the GPU with 11 other questions, it used <b>8.1 J</b>, and it was written at almost the same speed: 31.7 tokens a second against 33.2.</p>
+      <p>Then I swapped the model for a bigger one while 10 people kept asking questions. <b>927 answers, none dropped.</b></p>
+      <figure class="bl-shot"><img src={f('key.webp')} width="890" height="374" loading="eager" alt="Two receipts from the glass page side by side. My question alone on the GPU: shared the GPU with 0 others, GPU energy 49.41 J. My question in a 14-person crowd: shared the GPU with 11 others, GPU energy 8.1 J. Both rows marked in red" />
+        <figcaption>Two real receipts from the page. Same kind of question, same GPU.</figcaption></figure>
+
+      <h2>What I built</h2>
+      <p>Everything ran on one <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-8">KodeBox</a> server with the "Kubernetes on GPU" template. It comes with Kubernetes (k3s), the NVIDIA device plugin, vLLM and the Qwen3-0.6B model already on the disk, so I only had to add my own parts.</p>
+      <ul>
+        <li>One Tesla T4 (15 GB), 4 vCPUs, 16 GB RAM.</li>
+        <li>k3s v1.36.5, with the GPU shared as 4 slots (time-slicing).</li>
+        <li>vLLM v0.31.0 serving Qwen3-0.6B, a small model.</li>
+        <li>A small gateway I wrote in Python. Every question goes through it, so it can time each step and read the GPU's own energy counter.</li>
+        <li>A web page that shows the queue, the pods, the seats and a receipt for your question.</li>
+      </ul>
+      <figure class="bl-shot"><img src={f('01-start-the-server.webp')} width="1280" height="673" loading="lazy" alt="KodeBox dashboard: creating a Kubernetes on GPU server called glass-ai-server and waiting for it to say Running" /><figcaption>Starting the server. Two minutes from Create to Running.</figcaption></figure>
+      <div class="er-term"><pre><code><span class="ln">nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv</span><span class="ln">kubectl get node controlplane -o jsonpath='&#123;.status.allocatable&#125;'</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('02-check-the-machine.webp')} width="1280" height="673" loading="lazy" alt="Terminal: Tesla T4, 15360 MiB, driver 580.178.04, and the node's allocatable resources including nvidia.com/gpu 4" /></figure>
+      <p>Tesla T4, 15360 MiB, and <code>"nvidia.com/gpu":"4"</code>. One GPU, shared four ways. vLLM takes one slot, the gateway takes another so it can read the energy counter, and a second vLLM pod can take a third during an upgrade.</p>
+
+      <h2>Two settings that matter</h2>
+      <div class="er-term"><pre><code><span class="ln-plain">--max-num-seqs=8</span><span class="ln-plain">--gpu-memory-utilization=0.35</span></code></pre></div>
+      <p><code>--max-num-seqs=8</code> means the model answers at most 8 questions at the same time. I call these seats. The gateway never sends a pod more than 8, so when all seats are taken you wait in the gateway, where I can time it.</p>
+      <p><code>--gpu-memory-utilization=0.35</code> gives vLLM 35% of the GPU memory. I kept it low on purpose, so a second copy can start next to it later, during an upgrade.</p>
+
+      <h2>First, it crashed</h2>
+      <p>I named my Kubernetes Service <code>vllm</code>. Both my gateway and vLLM crashed on start. vLLM said:</p>
+      <div class="er-term log"><pre><code>{crash.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p>Kubernetes adds environment variables for every Service in the namespace. A Service called <code>vllm</code> gives every pod <code>VLLM_PORT=tcp://10.43.x.x:8000</code>. vLLM reads <code>VLLM_PORT</code> for its own use and expects a number. So did my gateway.</p>
+      <p>The fix is one line in the pod spec:</p>
+      <div class="er-term"><pre><code><span class="ln-plain">enableServiceLinks: false</span></code></pre></div>
+      <p>If you write your own vLLM manifests, you will probably hit this. Either turn service links off or don't call the Service <code>vllm</code>.</p>
+      <figure class="bl-shot"><img src={f('03-build-and-deploy.webp')} width="1280" height="617" loading="lazy" alt="Terminal: building the gateway image with docker build, applying the vLLM and gateway manifests, and watching the pods become ready" /><figcaption>Building the gateway image on the server and deploying both parts.</figcaption></figure>
+      <p>After the fix, vLLM was ready in 80 seconds. It reported a block size of 16 tokens and <b>2,213 blocks</b> of GPU memory for answers. Keep that number in mind.</p>
+
+      <h2>One question, alone</h2>
+      <p>With the pod up, I asked "What is a GPU, in two sentences?" from the server's terminal.</p>
+      <figure class="bl-shot"><img src={f('04-first-questions.webp')} width="1280" height="617" loading="lazy" alt="Terminal: the rollout finishing with the gateway and vLLM pods running, the gateway limit lifted for the crowd test, and crowd.py printing 171 answers from 12 people in 60 s" /><figcaption>The pods running, then the crowd test you'll see below.</figcaption></figure>
+      <p>The very first question took <b>10.6 seconds</b> before the first word came back. Every question after that took <b>71 to 77 ms</b>. The first one paid for the GPU warming up. I saw it once, so treat the exact number as one sample.</p>
+      <p>Then I opened the page (port 30080, open to my own IP only) and asked "Why do we have seasons on Earth?" with nothing else running:</p>
+      <figure class="bl-shot"><img src={f('05-ask-alone.webp')} width="1280" height="617" loading="lazy" alt="The glass page: one question going through the door, getting seat 1 on the pod, the GPU reading it in 77 ms, the answer streaming, and the receipt" /></figure>
+      <div class="bl-scroll">
+        <table class="bl-table">
+          <thead><tr><th>Step</th><th>What the receipt said</th></tr></thead>
+          <tbody>
+            <tr><td>Waited for a seat</td><td>0 ms</td></tr>
+            <tr><td>GPU reads the question (46 tokens)</td><td>77 ms</td></tr>
+            <tr><td>GPU writes the answer (42 tokens)</td><td>1.3 s, 33.2 tokens a second</td></tr>
+            <tr><td>Answer memory used</td><td>6 blocks of 16 tokens</td></tr>
+            <tr><td>Shared the GPU with</td><td>0 others</td></tr>
+            <tr><td>GPU energy</td><td>49.41 J, at 32.3 W</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Reading the question is fast because the GPU reads all of it in one go. Writing is slower because it writes one token at a time, and each token depends on the one before.</p>
+      <p>The memory part is the KV cache. It holds what the model has worked out about your question so far, so it doesn't redo it for every new token. vLLM splits it into blocks of 16 tokens. My pod had 2,213 blocks. A short question and answer used <b>6</b>. When the answer finished, the 6 blocks were free again for the next person.</p>
+
+      <h2>Then I sent a crowd</h2>
+      <p><a href={`${TOOL}/crowd.py`}>crowd.py</a> pretends to be a number of people. Each one asks a question, waits for the answer, waits half a second to 3 seconds, and asks again. It ran on the same server.</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl -n glass set env deploy/gateway PER_IP_MINUTE=1000</span><span class="ln">python3 crowd.py 12 60</span></code></pre></div>
+      <p>The first line lifts the gateway's limit of 6 questions a minute per person, only for the test. 12 people for 60 seconds gave <b>171 answers</b>.</p>
+      <p>On the page you could see what the seats mean. All 8 seats full, 6 more people waiting in line. A seat frees up and the next one moves in.</p>
+      <figure class="bl-shot"><img src={f('06-ask-in-a-crowd.webp')} width="1280" height="617" loading="lazy" alt="The glass page during the crowd: all 8 seats on the pod taken, people waiting at the door, and my question getting seat 8 of 8" /></figure>
+      <p>I asked "How does a rainbow form?" during a crowd of 14. It got seat 8 of 8 and shared the GPU with 11 other questions while it was being answered.</p>
+      <div class="bl-scroll">
+        <table class="bl-table">
+          <thead><tr><th></th><th>Alone</th><th>In the crowd</th></tr></thead>
+          <tbody>
+            <tr><td>Read the question</td><td>77 ms</td><td>82 ms</td></tr>
+            <tr><td>Writing speed</td><td>33.2 tokens/s</td><td>31.7 tokens/s</td></tr>
+            <tr><td>Questions sharing the GPU with mine</td><td>0</td><td>11</td></tr>
+            <tr><td>GPU energy for my answer</td><td>49.41 J</td><td><b>8.1 J</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>My speed barely changed. The GPU was answering 8 questions together in one batch, and each of us got almost the same speed as being alone.</p>
+      <p>This is the part most people don't expect. Writing the next token for 8 people costs the GPU about the same time as writing it for one person. The slow part of each step is reading the model's weights from GPU memory, and that happens once per step for the whole batch.</p>
+      <p>The GPU was only about 40% busy during the crowd and drew about 32 W. A small model like this one leaves a lot of room on a T4.</p>
+
+      <h2>The energy, roughly</h2>
+      <p>The gateway reads the GPU's own energy counter (NVML) every 0.2 seconds and splits that energy between the questions being answered, by how many tokens each one handled. Idle power while you are being served is included.</p>
+      <div class="bl-scroll">
+        <table class="bl-table">
+          <thead><tr><th></th><th>Energy for one answer</th></tr></thead>
+          <tbody>
+            <tr><td>Alone (3 answers)</td><td>49 to 57 J</td></tr>
+            <tr><td>In the 12-person crowd (median of 171 answers)</td><td>8.1 J</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Same GPU, same kind of question, about 6 times less energy each, because the GPU's power is shared by everyone in the batch.</p>
+      <p>Treat the exact numbers as rough. It's one run, the split is my own method, and energy used before the first word isn't counted yet, so the numbers are a bit low. The direction matches what I measured in <a href={url('engine-room/logs/energy-per-answer/')}>Bench Log #5</a> with a bigger model: a GPU serving many people at once uses far less energy per answer than one serving a single person.</p>
+
+      <h2>Changing the model while people are using it</h2>
+      <p>This is the part I was most curious about. I started a 7-minute crowd of 10 people, and while it was running I swapped the model from Qwen3-0.6B to Qwen3-1.7B:</p>
+      <div class="er-term"><pre><code>{patch.split('\n').map((l, i) => <span class={i === 0 ? 'ln' : 'ln-plain'}>{l}</span>)}</code></pre></div>
+      <p>The Deployment uses a rolling update with <code>maxSurge: 1</code> and <code>maxUnavailable: 0</code>. Kubernetes starts the new pod first and keeps the old one until the new one is ready. That's why I kept memory at 35%: both pods had to fit on the GPU at once.</p>
+      <p>On the page:</p>
+      <ol>
+        <li>A second pod appears, marked "starting", while it downloads and loads the bigger model.</li>
+        <li>About 2 minutes later it's ready. New questions go to it.</li>
+        <li>The old pod shows "shutting down, finishing its answers". It gets 60 seconds (<code>preStop: sleep 60</code>) to finish what it's already answering.</li>
+        <li>The old pod is gone.</li>
+      </ol>
+      <figure class="bl-shot"><img src={f('07-swap-the-model.webp')} width="1280" height="617" loading="lazy" alt="The glass page during the model swap: a new pod starting next to the Qwen3-0.6B pod, then my question answered by Qwen3-1.7B with a receipt: waited 913 ms, shared the GPU with 16 others, 9 memory blocks, 28.98 J, 63.1 W" /><figcaption>The swap on the page, and my question to the new model at the end.</figcaption></figure>
+      <figure class="bl-shot"><img src={f('08-zero-dropped.webp')} width="1280" height="617" loading="lazy" alt="Terminal: the 7-minute crowd started in the background with nohup, the kubectl patch to Qwen3-1.7B with a new vLLM pod in ContainerCreating next to the running one, and later the crowd's result: 927 answers from 10 people in 420 s" /><figcaption>The swap from the terminal: start the crowd, patch the Deployment, wait for the crowd to finish.</figcaption></figure>
+      <p>The crowd ran through the whole swap:</p>
+      <figure class="bl-shot"><img src={f('upgrade-result.webp')} width="780" height="152" loading="lazy" alt="Terminal: crowd.py result, 927 answers from 10 people in 420 s, with the median wait, prefill, speed, batch mates and energy" /></figure>
+      <p>No errors, and the gateway's own count said 0 failed. Not one question was dropped.</p>
+      <p>Two things changed with the bigger model:</p>
+      <ul>
+        <li><b>Fewer memory blocks.</b> Same 35% of GPU memory, but the 1.7B model's weights take more of it. The answer memory went from 2,213 blocks to <b>964</b>. Fewer blocks means fewer long conversations fit at the same time.</li>
+        <li><b>More power.</b> My question to the new model used 28.98 J and drew 63 W while it was being answered, against about 32 W before. One question, so a rough number.</li>
+      </ul>
+      <p>The swap wasn't smooth for everyone. During the handover the worst wait for a seat was 19.2 seconds, and the worst time to the first word was 18.1 seconds. My guess is the new pod's cold start, like the 10.6 seconds at the very beginning, but I haven't checked it yet. The usual fix is to send a new pod a warm-up question before it's marked ready.</p>
+
+      <h2>What I'd take from this</h2>
+      <ul>
+        <li>One GPU answers many people at once. When 8 share it, each one gets nearly the same speed and uses far less energy.</li>
+        <li>The first question after a start is slow. Warm up a new pod before real traffic reaches it.</li>
+        <li>The KV cache is the real limit on how many people fit, and a bigger model leaves less room for it.</li>
+        <li>A rolling update can swap a model with no dropped questions, if the GPU has room for both copies for a minute or two.</li>
+        <li>Don't name your Service <code>vllm</code>, or turn service links off.</li>
+      </ul>
+
+      <h2>Stopping the server</h2>
+      <figure class="bl-shot"><img src={f('09-stop-the-server.webp')} width="1280" height="617" loading="lazy" alt="KodeBox dashboard: stopping glass-ai-server and the status changing to Stopping" /></figure>
+      <p>KodeBox log: created 18:16, running 18:18, stop requested 18:42, stopped 18:49. 33 minutes from start to stop, 11 credits.</p>
+
+      <h2>What this test does not tell you</h2>
+      <ul>
+        <li>The crowd was a script on the same 4-CPU server, asking 10 short questions over and over. Real people ask longer questions and get longer answers.</li>
+        <li>Everything ran once. The alone numbers are 3 answers. The cold starts are single samples.</li>
+        <li>The energy split is my own method and slightly undercounts, as explained above.</li>
+        <li>8 seats was my choice. With more seats the batch gets bigger and the numbers change.</li>
+        <li>One small model on one T4. Bigger models and bigger GPUs will behave differently.</li>
+      </ul>
+
+      <h2>Try it yourself</h2>
+      <p>The gateway, the page, the manifests and <code>crowd.py</code> are in <a href={TOOL}>tools/glass-server</a>. On a "Kubernetes on GPU" KodeBox, copy the folder over and run:</p>
+      <div class="er-term"><pre><code><span class="ln">docker build -t glass-gateway:1 gateway</span><span class="ln">kubectl create namespace glass</span><span class="ln">kubectl apply -f k8s/vllm.yaml -f k8s/gateway.yaml</span><span class="ln">kubectl -n glass rollout status deploy/vllm --timeout=300s</span></code></pre></div>
+      <p>Open port 30080 to your own IP only in the KodeBox firewall, then go to <code>http://&lt;server-ip&gt;:30080/</code>. The <a href={TOOL}>README</a> says what isn't ready for strangers yet. Since the run I've fixed two small display bugs on the page, so it may look slightly different from the recordings.</p>
+      <p>If you try it with another model or more seats, I'd like to see your receipts. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #8] My glass server receipts')}`}>Send them here</a>.</p>
+
+      <RunItBox number={8} servers={[
+        { template: 'Kubernetes on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, k3s with the GPU device plugin, and vLLM with Qwen3-0.6B ready to go', minutes: 33, stop: 7, credits: 11 },
+      ]} />
+      <CoursesBox slug="glass-ai-server" />
+      <BenchLogSeries slug="glass-ai-server" part="nav" />
+    </article>
+
+    <aside class="bl-side" aria-label="Bench Log #8 at a glance">
+      <div class="bl-card">
+        <p class="bl-card-tag">At a glance</p>
+        <ul class="bl-meter">
+          <li><span>Alone on the GPU</span><b>49.4 J</b><i style="--w:100%"></i></li>
+          <li><span>1.7B, in the crowd</span><b>29.0 J</b><i style="--w:59%"></i></li>
+          <li><span>0.6B, in a crowd of 12</span><b>8.1 J</b><i style="--w:16%"></i></li>
+        </ul>
+        <p class="bl-card-foot">GPU energy for one answer. Crowd: median of 171. Live model swap: 927 answers, 0 dropped.</p>
+      </div>
+      <BenchLogSeries slug="glass-ai-server" part="list" />
+    </aside>
+  </div>
+</Base>

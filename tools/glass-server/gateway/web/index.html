@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Glass AI Server</title>
+<style>
+  :root { --ink:#16181d; --soft:#5b616e; --line:#e4e6eb; --bg:#f6f7f9; --you:#ff6a1a; --them:#9aa3b2; --ok:#16a34a; --gpu:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width:1180px; margin:0 auto; padding:28px 20px 60px; }
+  header h1 { font-size:2.2rem; margin:0 0 4px; letter-spacing:-.02em; }
+  header p { margin:0; color:var(--soft); font-size:1.08rem; }
+  .gpuline { margin-top:10px; font-size:.92rem; color:var(--soft); }
+  .gpuline b { color:var(--ink); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
+  form { display:flex; gap:10px; margin:22px 0 18px; }
+  input { flex:1; font:inherit; padding:14px 16px; border:1px solid #cfd3da; border-radius:10px; background:#fff; }
+  button { font:inherit; font-weight:600; padding:0 22px; border:0; border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  .err { color:#b42318; margin:-8px 0 14px; min-height:1em; }
+
+  .machine { display:grid; grid-template-columns: 150px 190px 1fr; gap:14px; align-items:stretch; }
+  .stage h3 { margin:0 0 4px; font-size:.95rem; }
+  .stage .what { margin:0 0 10px; color:var(--soft); font-size:.82rem; line-height:1.35; }
+  .door { display:flex; flex-direction:column; }
+  .door .gate { flex:1; border:2px dashed #cfd3da; border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--soft); font-size:.8rem; text-align:center; padding:8px; }
+  .waiting .room { display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start; min-height:110px; border-radius:10px; background:var(--bg); padding:10px; }
+  .pods { display:flex; flex-direction:column; gap:12px; }
+  .pod { border:1px solid var(--line); border-radius:12px; padding:12px 14px; transition:opacity .4s; }
+  .pod.term { opacity:.45; border-style:dashed; }
+  .pod.new { border-color:var(--ok); }
+  .podhead { display:flex; justify-content:space-between; gap:10px; font-size:.84rem; }
+  .podhead b { font-family:ui-monospace,Menlo,monospace; font-weight:600; }
+  .podhead span { color:var(--soft); }
+  .seats { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin:10px 0; }
+  .seat { height:34px; border-radius:8px; background:var(--bg); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; }
+  .kv { font-size:.78rem; color:var(--soft); }
+  .bar { height:8px; background:var(--bg); border-radius:99px; overflow:hidden; margin-top:4px; }
+  .bar i { display:block; height:100%; background:var(--gpu); width:0; transition:width .3s; }
+
+  .dot { width:18px; height:18px; border-radius:50%; background:var(--them); display:inline-block; position:relative; }
+  .dot.you { background:var(--you); box-shadow:0 0 0 4px rgba(255,106,26,.22); }
+  .dot.prefill { animation:pulse .5s infinite alternate; }
+  .dot.answering::after { content:''; position:absolute; inset:-5px; border-radius:50%; border:2px solid currentColor; color:var(--gpu); opacity:.35; animation:ring 1s infinite; }
+  @keyframes pulse { to { transform:scale(.75); } }
+  @keyframes ring { from { transform:scale(.8); opacity:.5 } to { transform:scale(1.4); opacity:0 } }
+
+  .row2 { display:grid; grid-template-columns: 1.25fr 1fr; gap:14px; margin-top:14px; }
+  .answer { white-space:pre-wrap; min-height:120px; font-size:1rem; }
+  .answer:empty::before { content:'Your answer shows up here.'; color:var(--soft); }
+  .steps { list-style:none; margin:0; padding:0; }
+  .steps li { padding:10px 0 10px 30px; border-top:1px solid var(--line); position:relative; color:#a3a9b5; }
+  .steps li:first-child { border-top:0; }
+  .steps li::before { content:''; position:absolute; left:4px; top:15px; width:12px; height:12px; border-radius:50%; border:2px solid #cfd3da; }
+  .steps li.now { color:var(--ink); }
+  .steps li.now::before { border-color:var(--you); background:var(--you); }
+  .steps li.done { color:var(--ink); }
+  .steps li.done::before { border-color:var(--ok); background:var(--ok); }
+  .steps b { display:block; font-size:.95rem; }
+  .steps small { display:block; color:var(--soft); font-size:.82rem; }
+  .steps .num { font-family:ui-monospace,Menlo,monospace; color:var(--ink); }
+
+  .gpucard { display:flex; flex-direction:column; gap:8px; }
+  .big { display:flex; gap:22px; }
+  .big div { font-size:.8rem; color:var(--soft); }
+  .big b { display:block; font-size:1.5rem; color:var(--ink); font-variant-numeric:tabular-nums; }
+  canvas { width:100%; height:90px; }
+
+  .receipt { display:none; margin-top:14px; max-width:430px; font-family:ui-monospace,Menlo,monospace; font-size:.86rem; background:#fff; border:1px solid var(--line); border-radius:4px; padding:20px 22px; box-shadow:0 10px 30px rgba(0,0,0,.06); }
+  .receipt h4 { margin:0 0 2px; text-align:center; font-size:1rem; letter-spacing:.08em; }
+  .receipt .sub { text-align:center; color:var(--soft); margin-bottom:12px; }
+  .receipt .l { display:flex; justify-content:space-between; gap:12px; padding:3px 0; }
+  .receipt .l span:last-child { text-align:right; }
+  .receipt hr { border:0; border-top:1px dashed #bbb; margin:10px 0; }
+  .receipt .note { color:var(--soft); font-size:.74rem; margin-top:10px; font-family:system-ui,sans-serif; }
+  .receipt button { margin-top:12px; padding:9px 14px; font-size:.85rem; }
+  footer { margin-top:30px; color:var(--soft); font-size:.88rem; }
+  @media (max-width: 820px) {
+    .machine, .row2 { grid-template-columns:1fr; }
+    .door .gate { min-height:44px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>The Glass AI Server</h1>
+    <p>Ask a real AI running on a real GPU. Then watch what your question goes through on the way.</p>
+    <div class="gpuline" id="gpuline">Connecting to the server…</div>
+  </header>
+
+  <form id="f">
+    <input id="q" maxlength="400" autocomplete="off" placeholder="Ask anything, like: why is the sky blue?">
+    <button id="go">Ask</button>
+  </form>
+  <div class="err" id="err"></div>
+
+  <div class="card machine">
+    <div class="stage door">
+      <h3>1. The door</h3>
+      <p class="what">Kubernetes lets your question in and hands it to the gateway.</p>
+      <div class="gate" id="gate">waiting for you</div>
+    </div>
+    <div class="stage waiting">
+      <h3>2. Waiting for a seat</h3>
+      <p class="what">Each AI pod answers a few questions at once. When every seat is taken, you wait here.</p>
+      <div class="room" id="room"></div>
+    </div>
+    <div class="stage">
+      <h3>3. The AI pods on the GPU</h3>
+      <p class="what">Each seat is one question being answered. Everyone sitting in a pod is answered together, in one batch.</p>
+      <div class="pods" id="pods"></div>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <ul class="steps" id="steps">
+        <li data-s="door"><b>Through the door</b><small>Your question arrives at the gateway.</small></li>
+        <li data-s="wait"><b>Waiting for a seat</b><small>If the pods are full, you queue.</small></li>
+        <li data-s="pod"><b>Sent to a pod</b><small>The gateway picks the pod with the most free seats.</small></li>
+        <li data-s="prefill"><b>Reading your question</b><small>The GPU reads every word of your question in one go. This is called prefill.</small></li>
+        <li data-s="answer"><b>Writing the answer</b><small>One token (a piece of a word) at a time, together with everyone else in the batch.</small></li>
+        <li data-s="done"><b>Done, memory freed</b><small>The memory your question used on the GPU (the KV cache) is given back.</small></li>
+      </ul>
+    </div>
+    <div class="card gpucard">
+      <div class="big">
+        <div><b id="pw">–</b>GPU power, watts</div>
+        <div><b id="ut">–</b>GPU busy</div>
+        <div><b id="mem">–</b>GPU memory</div>
+      </div>
+      <canvas id="chart" width="600" height="180"></canvas>
+      <div class="answer" id="answer"></div>
+    </div>
+  </div>
+
+  <div class="receipt" id="receipt"></div>
+
+  <footer>
+    Other people's questions are shown only as grey dots. Nobody sees what anyone else asked.
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let me = null, mine = {}, state = null;
+
+function fmtMs(ms) { return ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s'; }
+
+// ---------- live view ----------
+const live = new EventSource('api/live');
+live.onmessage = (e) => { state = JSON.parse(e.data); draw(); };
+
+function dot(d) {
+  const el = document.createElement('span');
+  el.className = 'dot ' + d.phase + (d.id === me ? ' you' : '');
+  el.title = d.id === me ? 'you' : 'someone else';
+  return el;
+}
+
+function draw() {
+  const s = state, g = s.gpu;
+  $('gpuline').innerHTML = g.name
+    ? `Live from <b>${g.name}</b> · ${s.pods.length} AI pod${s.pods.length === 1 ? '' : 's'} · <b>${s.served}</b> questions answered`
+    : `${s.pods.length} AI pod(s) · ${s.served} questions answered`;
+  $('pw').textContent = g.power_w != null ? Math.round(g.power_w) : '–';
+  $('ut').textContent = g.util != null ? g.util + '%' : '–';
+  $('mem').textContent = g.mem_used ? (g.mem_used / 2**30).toFixed(1) + '/' + Math.round(g.mem_total / 2**30) + ' GB' : '–';
+
+  const room = $('room'); room.innerHTML = '';
+  s.queue.forEach(d => room.appendChild(dot(d)));
+  if (!s.queue.length) room.innerHTML = '<span style="color:#8b93a1;font-size:.8rem">Nobody waiting</span>';
+
+  const pods = $('pods'); pods.innerHTML = '';
+  s.pods.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'pod' + (p.terminating ? ' term' : '');
+    const inPod = s.active.filter(d => d.pod === p.name);
+    const kv = p.kv_pct != null ? (p.kv_pct * 100).toFixed(1) : null;
+    const model = (p.model || 'loading…').split('/').pop();
+    const status = p.terminating ? 'shutting down, finishing its answers' : (p.ready ? model : 'starting');
+    el.innerHTML = `<div class="podhead"><b>${p.name}</b><span>${status}</span></div><div class="seats"></div>
+      <div class="kv">Answer memory (KV cache) in use: ${kv != null ? kv + '%' : '–'}${p.gpu_blocks ? ` of ${p.gpu_blocks.toLocaleString()} blocks` : ''}<div class="bar"><i style="width:${kv || 0}%"></i></div></div>`;
+    const seats = el.querySelector('.seats');
+    seats.style.gridTemplateColumns = `repeat(${p.seats},1fr)`;
+    for (let i = 0; i < p.seats; i++) {
+      const seat = document.createElement('div'); seat.className = 'seat';
+      if (inPod[i]) seat.appendChild(dot(inPod[i]));
+      seats.appendChild(seat);
+    }
+    pods.appendChild(el);
+  });
+  if (!s.pods.length) pods.innerHTML = '<div class="pod">No AI pod is ready right now.</div>';
+
+  const c = $('chart'), x = c.getContext('2d');
+  x.clearRect(0, 0, c.width, c.height);
+  const pts = s.power, max = 80;
+  x.strokeStyle = '#e4e6eb'; x.lineWidth = 1;
+  [20, 40, 60].forEach(v => { const y = c.height - v / max * c.height; x.beginPath(); x.moveTo(0, y); x.lineTo(c.width, y); x.stroke(); x.fillStyle = '#9aa3b2'; x.font = '18px system-ui'; x.fillText(v + ' W', 4, y - 4); });
+  x.strokeStyle = '#2563eb'; x.lineWidth = 3; x.beginPath();
+  pts.forEach((w, i) => { const px = i / 149 * c.width, py = c.height - Math.min(w, max) / max * c.height; i ? x.lineTo(px, py) : x.moveTo(px, py); });
+  x.stroke();
+}
+
+// ---------- asking ----------
+function step(name, text) {
+  const order = ['door', 'wait', 'pod', 'prefill', 'answer', 'done'];
+  const at = order.indexOf(name);
+  document.querySelectorAll('#steps li').forEach(li => {
+    const i = order.indexOf(li.dataset.s);
+    li.className = i < at ? 'done' : i === at ? (name === 'done' ? 'done' : 'now') : '';
+  });
+  if (text) document.querySelector(`#steps li[data-s="${name}"] small`).innerHTML = text;
+}
+
+$('f').onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (!q) return;
+  $('err').textContent = ''; $('answer').textContent = ''; $('receipt').style.display = 'none';
+  $('go').disabled = true;
+  $('gate').textContent = 'your question is in';
+  step('door', 'Your question arrived at the gateway.');
+  try {
+    const r = await fetch('api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }) });
+    if (!r.ok) { $('err').textContent = (await r.json()).error || 'Something went wrong.'; $('go').disabled = false; return; }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    while (true) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf('\n\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 2); if (line.startsWith('data: ')) on(JSON.parse(line.slice(6))); }
+    }
+  } catch (err) { $('err').textContent = 'Lost the connection to the server.'; }
+  $('go').disabled = false;
+  $('gate').textContent = 'waiting for you';
+};
+
+function on(ev) {
+  if (ev.type === 'hello') {
+    me = ev.id;
+    step('wait', ev.position > 0 ? `<span class="num">${ev.position}</span> question(s) ahead of you. Every seat was taken.` : 'A seat was free, so no waiting.');
+  } else if (ev.type === 'sent') {
+    step('pod', `Waited <span class="num">${fmtMs(ev.wait_ms)}</span>. Went to <span class="num">${ev.pod}</span>, seat ${ev.seats_used} of ${ev.seats}.`);
+    step('prefill', 'The GPU is reading your whole question in one go.');
+  } else if (ev.type === 'first') {
+    step('prefill', `The GPU read your <span class="num">${ev.prompt_tokens}</span> tokens (your question plus the instructions every question gets) in <span class="num">${fmtMs(ev.prefill_ms)}</span>.`);
+    step('answer', 'Now writing, one token at a time…');
+  } else if (ev.type === 'token') {
+    $('answer').textContent += ev.text;
+  } else if (ev.type === 'done') {
+    const r = ev.receipt;
+    step('answer', `<span class="num">${r.answer_tokens}</span> tokens in ${fmtMs(r.answer_ms)}, about <span class="num">${r.tokens_per_s}</span> tokens a second.`);
+    step('done', r.kv_blocks ? `Your question and answer took <span class="num">${r.kv_blocks}</span> memory blocks of ${r.block_size} tokens each. They are free again.` : 'Memory freed.');
+    showReceipt(r);
+  } else if (ev.type === 'error') {
+    $('err').textContent = ev.message;
+  }
+}
+
+function showReceipt(r) {
+  const L = (a, b) => `<div class="l"><span>${a}</span><span>${b}</span></div>`;
+  const when = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const lines = [
+    L('Waited for a seat', fmtMs(r.wait_ms)),
+    L('Read your question', fmtMs(r.prefill_ms) + ` (${r.prompt_tokens} tokens)`),
+    L('Wrote the answer', fmtMs(r.answer_ms) + ` (${r.answer_tokens} tokens)`),
+    L('Speed', r.tokens_per_s + ' tokens/s'),
+    '<hr>',
+    L('Shared the GPU with', r.batch_mates + (r.batch_mates === 1 ? ' other question' : ' other questions')),
+    L('Biggest batch you were in', r.max_batch),
+    r.kv_blocks ? L('Answer memory used', `${r.kv_blocks} blocks`) : '',
+    '<hr>',
+    r.energy_j != null ? L('GPU energy, your share', `${r.energy_j} J (${r.energy_mwh} mWh)`) : '',
+    r.avg_watts != null ? L('GPU power while you were served', r.avg_watts + ' W') : '',
+    L('Total time', fmtMs(r.total_ms)),
+  ].join('');
+  $('receipt').innerHTML = `<h4>RECEIPT</h4><div class="sub">${r.gpu || 'GPU'} · ${(r.model || '').split('/').pop()} · ${when}</div>${lines}
+    <div class="note">Energy is read from the GPU's own energy counter every 0.2 s and split between the questions being answered by how many tokens each one used. It includes the GPU's idle power while you were being served.</div>
+    <button id="copy">Copy receipt</button>`;
+  $('receipt').style.display = 'block';
+  $('copy').onclick = () => {
+    const t = `The Glass AI Server receipt (${r.gpu || 'GPU'}, ${(r.model || '').split('/').pop()})\nWaited ${fmtMs(r.wait_ms)} · read my question in ${fmtMs(r.prefill_ms)} · ${r.answer_tokens} tokens at ${r.tokens_per_s}/s\nShared the GPU with ${r.batch_mates} other questions${r.energy_j != null ? ` · my share: ${r.energy_j} J` : ''}`;
+    navigator.clipboard.writeText(t); $('copy').textContent = 'Copied';
+  };
+}
+</script>
+</body>
+</html>

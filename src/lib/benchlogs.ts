@@ -20,6 +20,23 @@ export type BenchLog = {
 
 export const benchLogs: BenchLog[] = [
   {
+    number: 8,
+    slug: 'glass-ai-server',
+    title: 'What happens to your question inside an AI server',
+    date: '8 Dec 2026',
+    finding: 'I put a glass wall on a small AI server (vLLM on Kubernetes, one T4) so every question shows its wait, its seat, its memory blocks and its GPU energy. Alone, an answer used about 49 J. In a crowd of 12, about 8 J, at almost the same speed. Then I swapped the model while 10 people kept asking, and none of 927 questions failed.',
+    answer: 'It waits for a seat, shares the GPU with up to 11 other questions in one batch, borrows 6 memory blocks of 16 tokens and gives them back. In a crowd it wrote at nearly the same speed (31.7 against 33.2 tokens/s) for about 6 times less energy.',
+    key: { src: 'bench-logs/08/key.webp', alt: 'Two receipts from the glass page side by side. Alone: shared the GPU with 0 others, GPU energy 49.41 J. In a 14-person crowd: shared the GPU with 11 others, GPU energy 8.1 J. Both rows marked in red' },
+    kit: ['NVIDIA Tesla T4', 'Qwen3-0.6B and 1.7B', 'vLLM on k3s', 'My own gateway'],
+    stats: [
+      { label: 'Qwen3-0.6B, my question alone', value: '49.4 J', pct: 100, tone: '' },
+      { label: 'Qwen3-1.7B, in the crowd', value: '29.0 J', pct: 59, tone: '' },
+      { label: 'Qwen3-0.6B, in a crowd of 12', value: '8.1 J', pct: 16, tone: '' },
+    ],
+    statsNote: 'GPU energy for one answer, from the gateway\'s split of the T4\'s own energy counter. Crowd of 12: median of 171 answers. The other two are single answers. vLLM on an NVIDIA T4.',
+    cost: { minutes: 33, credits: 11 },
+  },
+  {
     number: 7,
     slug: 'gpu-vs-cpu',
     title: 'GPU beats CPU 108x. Then CPU beats GPU 2x.',

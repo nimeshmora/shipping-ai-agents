@@ -30,6 +30,15 @@ export type CourseKey = keyof typeof COURSES;
 type Pick = { course: CourseKey; why: string };
 
 export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
+  'glass-ai-server': {
+    intro: 'Most of this post was vLLM, a GPU and Kubernetes working together, plus one small Docker image. If you want to build a server like this yourself, these are the KodeKloud courses I\'d go through, in this order.',
+    courses: [
+      { course: 'ai-infrastructure', why: 'vLLM, GPUs, batching and the KV cache. The seats and memory blocks on my glass page come straight from this.' },
+      { course: 'llm-d', why: 'The next step after one GPU: sending each question to the right pod across a cluster, which my little gateway only does for two.' },
+      { course: 'k8s-beginners', why: 'Deployments, Services and rolling updates from zero. The live model swap here is a plain rolling update.' },
+      { course: 'docker-beginners', why: 'The gateway is a small Docker image I built on the server. This is where I\'d start with images.' },
+    ],
+  },
   'gpu-vs-cpu': {
     intro: 'This post was about when a GPU helps and when it doesn\'t. If you want to go further with GPUs, or with the Linux and Docker bits I used to run the test, these are the KodeKloud courses I\'d start with.',
     courses: [

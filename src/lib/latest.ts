@@ -18,6 +18,20 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-08',
+    series: 'GPU test',
+    title: 'What happens to your question inside an AI server',
+    href: 'engine-room/logs/glass-ai-server/',
+    result: '49 J alone, 8 J in a crowd, 0 dropped',
+    line: 'A small AI server with a glass wall: vLLM on Kubernetes on one T4, with a gateway that times every step of every question and splits the GPU energy between them.',
+    stats: [
+      { value: '6x', label: 'less energy per answer in a crowd' },
+      { value: '927 / 0', label: 'answered / dropped during a live model swap' },
+      { value: '11 credits', label: '33 minutes, start to stop' },
+    ],
+    cta: 'Read the test',
+  },
+  {
     date: '2026-12-06',
     series: 'GPU test',
     title: 'GPU beats CPU 108x. Then CPU beats GPU 2x.',

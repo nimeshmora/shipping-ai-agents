@@ -1,0 +1,53 @@
+# The gateway: times every question, keeps the seats, reads the GPU energy counter, serves the page.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: gateway, namespace: glass }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: see-vllm-pods, namespace: glass }
+rules:
+- apiGroups: ["discovery.k8s.io"]
+  resources: ["endpointslices"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: gateway-sees-vllm-pods, namespace: glass }
+subjects: [{ kind: ServiceAccount, name: gateway, namespace: glass }]
+roleRef: { kind: Role, name: see-vllm-pods, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: glass
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: gateway } }
+  template:
+    metadata: { labels: { app: gateway } }
+    spec:
+      serviceAccountName: gateway
+      enableServiceLinks: false   # a Service named vllm would otherwise set VLLM_PORT=tcp://... in this pod
+      containers:
+      - name: gateway
+        image: glass-gateway:1
+        imagePullPolicy: Never      # built on this server, not pulled
+        env:
+        - { name: SEATS_PER_POD, value: "8" }
+        ports: [{ containerPort: 8080 }]
+        readinessProbe:
+          httpGet: { path: /healthz, port: 8080 }
+        resources:
+          limits: { nvidia.com/gpu: 1, memory: 512Mi, cpu: "1" }   # a GPU slot, only to read the energy counter
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: glass
+spec:
+  type: NodePort
+  selector: { app: gateway }
+  ports: [{ port: 8080, targetPort: 8080, nodePort: 30080 }]

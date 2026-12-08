@@ -1,0 +1,56 @@
+# The AI: vLLM pods behind one Service. The gateway finds the pods through this Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  namespace: glass
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: vllm } }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # start the new pod before the old one goes
+  template:
+    metadata: { labels: { app: vllm } }
+    spec:
+      terminationGracePeriodSeconds: 90
+      enableServiceLinks: false   # the Service is named vllm, so k8s would set VLLM_PORT=tcp://..., which vLLM reads and rejects
+      containers:
+      - name: vllm
+        image: vllm/vllm-openai:v0.31.0
+        args:
+        - --model=Qwen/Qwen3-0.6B
+        - --served-model-name=glass
+        - --dtype=half                     # the T4 has no bf16
+        - --gpu-memory-utilization=0.35    # room for a second pod during an upgrade
+        - --max-model-len=4096
+        - --max-num-seqs=8                 # 8 seats, same as SEATS_PER_POD in the gateway
+        - --enforce-eager
+        env:
+        - { name: HF_HOME, value: /hf }
+        ports: [{ containerPort: 8000 }]
+        readinessProbe:
+          httpGet: { path: /health, port: 8000 }
+          periodSeconds: 2
+        lifecycle:
+          preStop:
+            exec: { command: ["sleep", "60"] }   # let answers in progress finish before the pod stops
+        resources:
+          limits: { nvidia.com/gpu: 1 }        # one of the 4 time-sliced GPU slots
+        volumeMounts:
+        - { name: hf, mountPath: /hf }
+        - { name: shm, mountPath: /dev/shm }
+      volumes:
+      - name: hf
+        hostPath: { path: /var/lib/kk-hf, type: Directory }
+      - name: shm
+        emptyDir: { medium: Memory, sizeLimit: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm
+  namespace: glass
+spec:
+  selector: { app: vllm }
+  ports: [{ port: 8000, targetPort: 8000 }]

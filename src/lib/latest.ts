@@ -22,10 +22,10 @@ export const runs: Run[] = [
     series: 'GPU test',
     title: 'What happens to your question inside an AI server',
     href: 'engine-room/logs/glass-ai-server/',
-    result: '49 J alone, 8 J in a crowd, 0 dropped',
-    line: 'A small AI server with a glass wall: vLLM on Kubernetes on one T4, with a gateway that times every step of every question and splits the GPU energy between them.',
+    result: 'Followed one question through; 0 dropped in a live model swap',
+    line: 'A small AI server with a glass wall: vLLM on Kubernetes on one T4, with a gateway that shows each question wait for a seat, get a pod, and use the GPU\'s KV cache.',
     stats: [
-      { value: '6x', label: 'less energy per answer in a crowd' },
+      { value: '77 ms', label: 'to read my question, 1.3 s to write the answer' },
       { value: '927 / 0', label: 'answered / dropped during a live model swap' },
       { value: '11 credits', label: '33 minutes, start to stop' },
     ],

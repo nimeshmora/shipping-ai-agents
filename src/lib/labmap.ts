@@ -272,6 +272,7 @@ Linux and the server [linux] #84cc16
 `;
 
 export const PLACES: Record<string, { main: string; also: string[] }> = {
+  'gpu-vs-cpu': { main: 'gpu/hw/chip/sm', also: ['gpu/cpu/cpuonly', 'gpu/hw/links/pcie', 'gpu/hw/models/t4'] },
   'glass-ai-server': { main: 'serve/engines/vllm/cbatch', also: ['gpu/mem/kv', 'serve/perf/latency/ttft', 'serve/perf/latency/tps', 'ops/reliable/rollout', 'serve/scaleout/lb', 'k8s/workloads/deploy', 'ops/observe/modelmetrics/queue', 'k8s/gpuaccess/sharing/slicing'] },
   'will-it-fit': { main: 'gpu/mem/fit/sizing', also: ['gpu/mem/weights/b4', 'gpu/mem/fit/offload', 'gpu/hw/models/t4', 'serve/engines/ollama', 'cloud/gpuservers/kodebox'] },
   'long-context': { main: 'serve/memtricks/longctx', also: ['serve/memtricks/quant/kv8', 'gpu/mem/kv/ctx', 'gpu/mem/fit/oom'] },

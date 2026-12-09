@@ -29,11 +29,11 @@ export const benchLogs: BenchLog[] = [
     key: { src: 'bench-logs/08/key.webp', alt: 'The glass page during a crowd: 6 people waiting for a seat, and all 8 seats on the vLLM pod taken, both marked in red' },
     kit: ['NVIDIA Tesla T4', 'vLLM on k3s', 'Qwen3-0.6B and 1.7B', 'My own gateway'],
     stats: [
-      { label: 'KV cache blocks, Qwen3-0.6B', value: '2,213', pct: 100, tone: '' },
-      { label: 'KV cache blocks, Qwen3-1.7B (same memory)', value: '964', pct: 44, tone: '' },
-      { label: 'Blocks my question and answer used', value: '6', pct: 1, tone: '' },
+      { label: 'Qwen3-0.6B', value: '2,213', pct: 100, tone: '' },
+      { label: 'Qwen3-1.7B', value: '964', pct: 44, tone: '' },
+      { label: 'My question', value: '6', pct: 1, tone: '' },
     ],
-    statsNote: 'GPU answer memory (KV cache) in blocks of 16 tokens, with vLLM given 35% of an NVIDIA T4. Read from vLLM\'s own metrics during the run.',
+    statsNote: 'KV cache blocks (16 tokens each) with vLLM given 35% of an NVIDIA T4: each model, and what my question and answer used. Read from vLLM\'s own metrics during the run.',
     cost: { minutes: 33, credits: 11 },
   },
   {

@@ -96,6 +96,13 @@ export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
       { course: 'shell-scripts', why: 'The next step after typing commands: putting them in a script so the server does the work for you.' },
     ],
   },
+  'learn-linux-02-who-does-linux-kill': {
+    intro: 'This chapter was Linux memory on a real server: the OOM killer, scores, systemd and cgroup limits. If you want to get properly comfortable with Linux, these are the KodeKloud courses I\'d start with.',
+    courses: [
+      { course: 'linux-basics', why: 'Mumshad Mannambeth\'s Linux course. Processes, services and the basics underneath this chapter, with labs to practise on.' },
+      { course: 'k8s-beginners', why: 'Where memory limits and OOMKilled pods come from. Step 10 here is what happens under a Kubernetes memory limit.' },
+    ],
+  },
   'learning-path': {
     intro: 'Every course for the path, in stage order. The free chapters teach the idea; these add guided labs.',
     courses: [

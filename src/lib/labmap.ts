@@ -303,6 +303,7 @@ export const PLACES: Record<string, { main: string; also: string[] }> = {
   'kubectl-why': { main: 'agents/aiops/kubectl', also: ['k8s/debug/pending', 'models/choose/small', 'agents/evals/badfix', 'gpu/cpu/cpuonly'] },
   'energy-per-answer': { main: 'gpu/power/perans/many', also: ['gpu/power/perans/one', 'gpu/power/idle', 'gpu/power/measure/nvml', 'serve/perf/throughput/batching', 'ops/cost/perans/per1k'] },
   'same-question-seven-languages': { main: 'models/basics/tokens/langs', also: ['models/basics/tokens/tokenizers', 'models/behave/loops', 'gpu/power/perans/many', 'ops/cost/perans/credits'] },
+  '02-who-does-linux-kill': { main: 'linux/res/swap', also: ['k8s/debug/oomkilled', 'gpu/mem/fit/oom', 'linux/shell/systemd', 'linux/shell/journal'] },
   '01-giving-my-server-a-screen': { main: 'linux/res/desktop/xfce', also: ['linux/res/desktop/tunnel', 'linux/res/swap', 'linux/shell/ssh'] },
 };
 

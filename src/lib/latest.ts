@@ -18,6 +18,23 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-11',
+    series: 'Linux experiment',
+    title: 'Who does Linux kill when memory runs out?',
+    href: 'notebooks/learn-linux-the-linux-way/02-who-does-linux-kill/',
+    result: 'Killed the wrong process, then fixed it',
+    line: 'A 2.4 GB model file on a 2 GB Ubuntu server. The kernel killed my 1 GiB "model server" instead of the job that caused it, and systemd killed the rest. Then oom_score_adj, a memory limit and swap.',
+    image: 'notebooks/learn-linux-the-linux-way/02/wrong-process-killed.webp',
+    imageAlt: 'Terminal: a batch job grows to 600 MiB, then the 1 GiB server is Killed and the batch job is Terminated',
+    imageBar: 'kk_user@who-gets-killed',
+    stats: [
+      { value: '137', label: 'exit code: SIGKILL' },
+      { value: '420', label: 'server score after choom, from 1018' },
+      { value: '11 min', label: 'start to stop, 1 credit' },
+    ],
+    cta: 'Read the experiment',
+  },
+  {
     date: '2026-12-08',
     series: 'GPU test',
     title: 'What happens to your question inside an AI server',

@@ -1,0 +1,484 @@
+---
+number: 2
+title: "Who does Linux kill when memory runs out?"
+kicker: "Experiment two"
+subtitle: "I load a model file that is bigger than the server's memory, on purpose, and watch Linux pick a program to kill. Then I make it pick the right one."
+question: "When a Linux server runs out of memory, which program dies, and can I choose?"
+part: "Experiments"
+lastChecked: "2026-12-11"
+---
+
+import { Shot, Careful, Think, YourTurn, Takeaways, NoSillyQuestions, QA, Note } from '../../../components/index.ts';
+import { KODEBOX } from '../../../lib/site';
+import CoursesBox from '../../../components/CoursesBox.astro';
+
+export const D = 'notebooks/learn-linux-the-linux-way/02';
+
+Sooner or later you run something on a server and the terminal just says `Killed`. There's no error message and no stack trace. With AI work it happens a lot, because model files are big and servers are often small.
+
+So I did it on purpose. I took a small Ubuntu server, loaded a model file bigger than its memory, and watched what Linux did. Then I gave it a harder choice: an important program and a greedy one, and only room for one of them.
+
+I've seen `Killed` many times over the years. Step 7 covers a part that most people miss: there can be a second killer. If you think you know how this works, guess before you read each result.
+
+## What I used
+
+A <a href={KODEBOX}>**KodeBox**</a> server again. Any Ubuntu 24.04 machine works the same way, but don't do this on a machine you care about. We are going to run it out of memory several times.
+
+| What | What I had |
+|---|---|
+| Image | Ubuntu 24.04 LTS |
+| Size | Standard: 2 vCPU, 2 GB RAM, 30 GB disk |
+| Price | 2 credits an hour |
+| User | `kk_user`, with sudo |
+
+<Shot src={`${D}/01-start-the-server.webp`} alt="KodeBox: the new server form with Ubuntu 24.04 and the Standard size, then the server list showing who-gets-killed as Provisioning" caption="I called the server who-gets-killed. It was running about a minute later." />
+
+## Step 1: Look first
+
+```bash
+free -h
+swapon --show; nproc; systemctl is-active systemd-oomd
+```
+
+```text
+               total        used        free      shared  buff/cache   available
+Mem:           1.9Gi       406Mi       1.4Gi       692Ki       307Mi       1.5Gi
+Swap:             0B          0B          0B
+2
+inactive
+```
+
+- `free -h` shows memory. **1.5Gi available**, and no swap.
+- `swapon --show` printed nothing, which also means no swap.
+- `nproc` says 2 CPUs.
+- `systemd-oomd` is a newer helper that kills programs *before* memory runs out. It's `inactive` here, so only the kernel's own killer is in play. Good, that keeps the test simple.
+
+<Shot src={`${D}/02-look-first.webp`} alt="Terminal: free -h shows 1.9Gi total, 1.5Gi available and no swap; nproc prints 2; systemd-oomd is inactive" />
+
+## Step 2: Download a model file, and look again
+
+I picked a model that won't fit: Qwen3 4B, 4-bit, as one GGUF file.
+
+```bash
+wget -q --show-progress https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf
+ls -lh *.gguf; free -h
+```
+
+```text
+-rw-rw-r-- 1 kk_user kk_user 2.4G Dec 11 15:16 Qwen3-4B-Q4_K_M.gguf
+               total        used        free      shared  buff/cache   available
+Mem:           1.9Gi       395Mi       176Mi       692Ki       1.5Gi       1.5Gi
+Swap:             0B          0B          0B
+```
+
+<Shot src={`${D}/03-download-the-model.webp`} alt="Terminal: the 2.4G model file downloads, then free -h shows free dropped to 176Mi while available stays at 1.5Gi" />
+
+<Think title="Brain power">
+
+Before the download, `free` said **1.4Gi**. Now it says **176Mi**. Did the download eat my memory?
+
+</Think>
+
+No. Look at `available`: still **1.5Gi**. While the file was written, Linux kept a copy of it in memory, in `buff/cache`, in case someone reads it again soon. That memory is only borrowed. Linux gives it back the moment a program needs it.
+
+So `free` is the wrong column to watch. Watch `available`. A lot of "my server is out of memory!" panic is just people reading `free`.
+
+## Step 3: Load it the simple way
+
+Some loaders read the whole model file into memory before they do anything. This Python script does exactly that:
+
+```python
+import sys, time
+print("loading", sys.argv[1], flush=True)
+weights = open(sys.argv[1], "rb").read()
+print("loaded", len(weights) // 2**20, "MiB", flush=True)
+time.sleep(600)
+```
+
+`.read()` with no size means "read the whole file". 2.4 GB of file into 1.5 GB of available memory.
+
+<Shot src={`${D}/04-the-loader.webp`} alt="Terminal: the five lines of load.py" />
+
+I opened `tmux` and split the screen, so the bottom part runs `watch -n 1 free -h` and shows memory every second:
+
+```bash
+tmux new -s lab \; split-window -v -l 9 "watch -n 1 free -h" \; select-pane -U
+```
+
+Then, in the top part:
+
+```bash
+python3 load.py Qwen3-4B-Q4_K_M.gguf; echo "exit code: $?"
+```
+
+```text
+loading Qwen3-4B-Q4_K_M.gguf
+Killed
+exit code: 137
+```
+
+It never printed `loaded`. About ten seconds after the start, it was gone.
+
+<Shot src={`${D}/05-loading-a-model-too-big.webp`} alt="Terminal in tmux: load.py starts, the memory pane shows used climbing from 397Mi to 1.2Gi while buff/cache shrinks, then Killed and exit code 137" caption="Watch the bottom pane. used goes up, buff/cache goes down. Linux drops the cached copy of the file first, then runs out of things to drop." />
+
+The memory pane tells the story, a few seconds apart:
+
+| Time | used | buff/cache | available |
+|---|---|---|---|
+| Before | 397Mi | 1.5Gi | 1.5Gi |
+| 3 s in | 748Mi | 1.2Gi | 1.2Gi |
+| 6 s in | 1.2Gi | 746Mi | 772Mi |
+| After the kill | 337Mi | 40Mi | 1.6Gi |
+
+`137` is worth remembering. When a program is killed by a signal, the shell reports 128 plus the signal number. Signal 9 is `SIGKILL`, the one that can't be caught or ignored. 128 + 9 = **137**. When you see 137, think "something killed it with SIGKILL", and memory is the usual suspect.
+
+## Step 4: Find the confession
+
+The terminal only said `Killed`. The kernel wrote down the details. `dmesg` shows the kernel's own log:
+
+```bash
+sudo dmesg -T | grep -iE 'invoked oom-killer|Out of memory|oom-kill:'
+```
+
+```text
+[Fri Dec 11 15:17:37 2026] python3 invoked oom-killer: gfp_mask=0x140dca(GFP_HIGHUSER_MOVABLE|__GFP_ZERO|__GFP_COMP), order=0, oom_score_adj=0
+[Fri Dec 11 15:17:37 2026] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/user.slice/user-1000.slice/user@1000.service/tmux-spawn-c737c4c2-758f-4ff2-9988-a150a082f2ee.scope,task=python3,pid=1948,uid=1000
+[Fri Dec 11 15:17:37 2026] Out of memory: Killed process 1948 (python3) total-vm:2456988kB, anon-rss:1703592kB, file-rss:8kB, shmem-rss:0kB, UID:1000 pgtables:3408kB oom_score_adj:0
+```
+
+<Shot src={`${D}/06-the-kernel-log.webp`} alt="Terminal: dmesg shows python3 invoked oom-killer, then Out of memory: Killed process 1948 (python3) with anon-rss 1703592kB" />
+
+Three lines, read them slowly:
+
+- `python3 invoked oom-killer`: python asked for more memory, there was none, so the kernel started its **OOM killer** (OOM = out of memory). The process that asks isn't always the one that dies. Keep that in mind.
+- `global_oom`: the whole machine was out of memory, not just one group of programs. Remember this word, it changes in step 9.
+- `Killed process 1948 (python3) ... anon-rss:1703592kB`: the victim, and how much memory it held when it died. 1,703,592 kB is about 1.6 GiB. It got through about two thirds of the file.
+
+`journalctl -k` shows the same lines if `dmesg` has scrolled away.
+
+## Step 5: Every process has a score
+
+How does the kernel choose? Every process has a number in `/proc/<pid>/oom_score`. Higher means "kill me first". I wrote a small script that lists the top ones:
+
+```bash
+for p in /proc/[0-9]*; do
+  echo "$(cat $p/oom_score 2>/dev/null) $(basename $p) $(tr '\0' ' ' < $p/cmdline 2>/dev/null | cut -c1-40)"
+done | sort -rn | head -5
+```
+
+Then I started a pretend "model server". It holds 1 GiB of memory and waits, like a real model server sitting on its weights:
+
+```python
+import time
+weights = b"\x01" * (1024 * 2**20)
+print("model server ready, holding", len(weights) // 2**20, "MiB", flush=True)
+time.sleep(3600)
+```
+
+```bash
+python3 server.py & sleep 4; bash scores.sh
+```
+
+```text
+model server ready, holding 1024 MiB
+1018 2302 python3 server.py
+1015 1490 /usr/bin/falco -o engine.kind=modern_ebp
+799 1864 /usr/bin/dbus-daemon --session --address
+734 1613 /usr/lib/systemd/systemd --user
+733 1614 (sd-pam)
+```
+
+My server is on top with **1018**. But look at number two: `falco`, with **1015**, and it uses only 48 MB. Why so high? I printed the score, the adjustment and the memory of a few processes:
+
+```text
+pid 2302 python3: score 1018 adj 0 rss 1057560 kB
+pid 1490 falco: score 1015 adj 500 rss 48848 kB
+pid 1864 dbus-daemon: score 799 adj 200 rss 440 kB
+pid 1863 bash: score 668 adj 0 rss 4276 kB
+pid 792 sshd: score 0 adj -1000 rss 1152 kB
+pid 1 systemd: score 0 adj 0 rss 8616 kB
+```
+
+<Shot src={`${D}/07-the-scores.webp`} alt="Terminal: scores.sh lists python3 server.py at 1018 and falco at 1015; a second command shows each process's score, oom_score_adj and memory, with sshd at adj -1000" />
+
+Two things decide the score:
+
+- **How much memory the process uses.** My server holds 1 GiB, so its score is high.
+- **`oom_score_adj`**, a number from -1000 to 1000 that you (or the program's setup) can set. It pushes the score up or down. `falco` (a security monitor on this image) runs with `adj 500`, so it puts itself near the front of the line on purpose. `dbus-daemon` has 200.
+
+And `sshd` has **-1000**. That means "never kill me". Ubuntu already protects SSH, so you can still log in to a server that's out of memory. I planned to show you how to protect SSH in this chapter. It was already done.
+
+<Note>
+
+Don't try to work out the exact score from the memory number. The kernel scales it, and a 4 MB `bash` still shows 668 here. Compare scores with each other, that's what the kernel does.
+
+</Note>
+
+## Step 6: Two programs, room for one
+
+Now the real question. My 1 GiB "model server" is running. Next to it I start a batch job that grows by 50 MiB every half second and never stops:
+
+```python
+import time
+chunks = []
+while True:
+    chunks.append(b"\x01" * (50 * 2**20))
+    print("batch job using", len(chunks) * 50, "MiB", flush=True)
+    time.sleep(0.5)
+```
+
+The batch job causes the problem. The server just sits there. Which one dies?
+
+<Think title="Brain power">
+
+Write down your guess before you read on. The batch job is the one asking for memory. The server holds more.
+
+</Think>
+
+## Step 7: Before that, a pane vanished
+
+I never got to run it the first time. While I was reading the scores, my whole top tmux pane disappeared, with the server inside it. No new `Out of memory` line in `dmesg`. Memory was back to 373Mi used. Something had killed my shell.
+
+The user's systemd log had the answer. (I shortened the long scope name.)
+
+```bash
+journalctl --user --since '15:17:30' --until '15:19:30' --no-pager | grep tmux-spawn
+systemctl --user show -p DefaultOOMPolicy
+```
+
+```text
+Dec 11 15:17:38 [1613]: tmux-spawn-c737c4c2-...scope: A process of this unit has been killed by the OOM killer.
+Dec 11 15:19:08 [1613]: tmux-spawn-c737c4c2-...scope: Stopping timed out. Killing.
+Dec 11 15:19:08 [1613]: tmux-spawn-c737c4c2-...scope: Killing process 1863 (bash) with signal SIGKILL.
+Dec 11 15:19:08 [1613]: tmux-spawn-c737c4c2-...scope: Killing process 2302 (python3) with signal SIGKILL.
+Dec 11 15:19:08 [1613]: tmux-spawn-c737c4c2-...scope: Failed with result 'oom-kill'.
+DefaultOOMPolicy=stop
+```
+
+<Shot src={`${D}/08-systemd-finished-the-job.webp`} alt="Terminal: the tmux pane is gone and only the memory pane is left; then journalctl --user shows systemd stopping the tmux scope after an OOM kill and killing bash and python3 with SIGKILL" />
+
+Here's what happened. On Ubuntu, systemd puts each tmux pane in its own group, a **scope**. When the kernel killed `load.py` in step 3, systemd noticed that something in that scope had been OOM-killed. Its default rule, `OOMPolicy=stop`, says: then stop the whole scope.
+
+So systemd asked everything in the pane to stop. An interactive `bash` ignores that polite request (`SIGTERM`). systemd waited its usual 90 seconds (15:17:38 to 15:19:08) and then used `SIGKILL` on everything in the pane. That included my server, which I had started *after* the OOM kill, in the same pane.
+
+So there were two killers here. The kernel picks one process, and then systemd may stop the group that process lived in.
+
+## Step 8: The wrong process dies
+
+New tmux session, same test:
+
+```bash
+python3 server.py & sleep 4; python3 grow.py; echo "grow.py exit code: $?"; jobs
+```
+
+```text
+[1] 3697
+model server ready, holding 1024 MiB
+batch job using 50 MiB
+batch job using 100 MiB
+...
+batch job using 600 MiB
+Terminated
+grow.py exit code: 143
+[1]+  Killed                  python3 server.py
+```
+
+<Shot src={`${D}/09-the-wrong-process-dies.webp`} alt="Terminal: the server starts holding 1024 MiB, the batch job grows to 600 MiB, then the server is Killed and the batch job is Terminated with exit code 143" caption="The batch job asked for the memory, and the server was the one killed." />
+
+The kernel's log confirms who it chose:
+
+```text
+[Fri Dec 11 15:21:21 2026] Out of memory: Killed process 3697 (python3) total-vm:1066684kB, anon-rss:1051532kB
+```
+
+<Shot src={`${D}/10-who-the-kernel-killed.webp`} alt="Terminal: dmesg shows Out of memory: Killed process 3697, the server, with anon-rss 1051532kB; journalctl shows the tmux scope had a process killed by the OOM killer" />
+
+Process 3697 is the **server**, holding 1 GiB. The batch job was at about 600 MiB, so the server had the higher score and lost. The kernel doesn't care who caused the problem. It kills the process that frees the most memory.
+
+And the batch job? It died too, with exit code **143**: 128 + 15, `SIGTERM`. That was systemd again, stopping the pane's scope like in step 7. So both died, and only one of them was killed by the kernel.
+
+If this were a real server, my model server would be gone, and the log would point at it, not at the job that started it.
+
+## Step 9: Tell Linux what matters
+
+Two fixes. Put the server in its own scope, so a kill in my shell's pane can't take it down. And lower its score with `choom`, which sets `oom_score_adj`:
+
+```bash
+systemd-run --user --scope --unit=model-server python3 server.py > server.log 2>&1 &
+sleep 5; cat server.log
+P=$(pgrep -f 'python3 server.py')
+echo "server pid $P score $(cat /proc/$P/oom_score)"
+sudo choom -n -900 -p $P
+echo "server pid $P score $(cat /proc/$P/oom_score) adj $(cat /proc/$P/oom_score_adj)"
+```
+
+```text
+Running as unit: model-server.scope; invocation ID: 66ab90551a02447493510f4dc3ad6bf1
+model server ready, holding 1024 MiB
+server pid 4679 score 1018
+pid 4679's OOM score adjust value changed from 0 to -900
+server pid 4679 score 420 adj -900
+```
+
+<Shot src={`${D}/11-protect-the-server.webp`} alt="Terminal: systemd-run starts the server as model-server.scope; choom changes its oom_score_adj from 0 to -900 and its score drops from 1018 to 420" />
+
+- `systemd-run --user --scope --unit=model-server` runs the server in its own scope called `model-server`.
+- `choom -n -900 -p PID` sets the adjustment to -900. You need `sudo` to *lower* it. Any user can raise their own.
+- The score went from **1018** to **420**. I used -900, not -1000, on purpose. -1000 means "never", and then if the server itself goes wrong, the kernel has to kill everything else first.
+
+Same batch job, same 2 GB:
+
+```bash
+python3 grow.py; echo "grow.py exit code: $?"; pgrep -af 'server.py' || echo 'server is gone'
+```
+
+```text
+batch job using 50 MiB
+...
+batch job using 600 MiB
+Killed
+grow.py exit code: 137
+4679 /usr/bin/python3 server.py
+```
+
+<Shot src={`${D}/12-the-right-process-dies.webp`} alt="Terminal: the batch job grows to 600 MiB and is Killed with exit code 137; pgrep shows the server, pid 4679, still running" caption="This time the batch job gets SIGKILL (137) and the server is still there." />
+
+The batch job got the kill, exit code **137**. Server 4679 is still running.
+
+For a real service you don't run `choom` by hand. You put it in the systemd unit file and it applies on every start:
+
+```ini
+[Service]
+OOMScoreAdjust=-900
+```
+
+## Step 10: The Kubernetes connection
+
+One more way to protect a server: stop the greedy program before it can hurt anyone. Give it its own memory limit:
+
+```bash
+systemd-run --user --scope --unit=batch-job -p MemoryMax=300M -p MemorySwapMax=0 python3 grow.py
+echo "exit code: $?"
+sudo dmesg -T | grep -E 'Memory cgroup out of memory|oom-kill:' | tail -2
+```
+
+```text
+Running as unit: batch-job.scope; invocation ID: 9ca2d54bf62a46dd95e9e87c9245e385
+batch job using 50 MiB
+...
+batch job using 250 MiB
+Killed
+exit code: 137
+[Fri Dec 11 15:23:08 2026] oom-kill:constraint=CONSTRAINT_MEMCG,...,oom_memcg=/user.slice/user-1000.slice/user@100...
+[Fri Dec 11 15:23:08 2026] Memory cgroup out of memory: Killed process 4948 (python3) total-vm:325328kB, anon-rss:306448kB
+```
+
+<Shot src={`${D}/13-a-memory-limit.webp`} alt="Terminal: free shows 620Mi available; the batch job runs in batch-job.scope with MemoryMax 300M, reaches 250 MiB and is Killed with exit code 137; dmesg says Memory cgroup out of memory with constraint CONSTRAINT_MEMCG" />
+
+The machine still had **620Mi available**. It didn't matter. The job hit its own 300 MB limit and was killed inside its own group.
+
+Compare this with step 4. There it said `global_oom`, the whole machine was full. Here it says `CONSTRAINT_MEMCG` and `Memory cgroup out of memory`: only this group was full. `MemoryMax` writes a limit into a **cgroup** (control group), the kernel feature that puts programs in groups and limits what each group can use.
+
+This is exactly what a Kubernetes memory limit is. When you write this in a pod:
+
+```yaml
+resources:
+  limits:
+    memory: 300Mi
+```
+
+the container's processes go into a cgroup with that limit. When the container crosses it, the kernel kills a process inside it, the same way it did here. Kubernetes then shows the container as `OOMKilled`, with exit code `137`. Next time you see an `OOMKilled` pod, you know what happened underneath, and you know where to look on the node: `dmesg`.
+
+## Step 11: And with swap?
+
+Last question. Same 2.4 GB load from step 3, but with 2 GB of swap first. (In chapter 1 I explained these commands.)
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+python3 -c "import time; t=time.time(); w=open('Qwen3-4B-Q4_K_M.gguf','rb').read(); print('loaded', len(w)//2**20, 'MiB in', round(time.time()-t, 1), 's')"; echo "exit code: $?"
+```
+
+```text
+loaded 2381 MiB in 24.9 s
+exit code: 0
+```
+
+<Shot src={`${D}/14-with-swap.webp`} alt="Terminal: a 2 GB swap file is turned on; the model file is read again, the memory pane shows swap used growing to 931Mi, and it finishes with loaded 2381 MiB in 24.9 s, exit code 0" caption="Watch the Swap line in the bottom pane fill up while the file loads." />
+
+This time it finished. **2381 MiB in 24.9 seconds**, exit code 0. The memory pane showed swap in use, up to **931Mi** in the one-second samples I saw. Without swap, the same load was killed after about 10 seconds.
+
+Swap didn't make the server bigger. It gave Linux somewhere slow to put things, so it didn't have to kill anyone. For a model you then *use*, that's slow: every time the model reads weights that were pushed out to disk, it waits for the disk. Swap helps as a safety net. It doesn't make a model fit.
+
+The server log in KodeBox said 20:44 to 20:55: **11 minutes, 1 credit**.
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"Would Ollama or llama.cpp get killed the same way?"}>
+
+Usually not like this. llama.cpp maps the model file into memory (`mmap`) by default, and that memory counts as file cache that Linux can drop and read back from disk. It gets slow instead of getting killed. My script used `.read()`, which copies the file into the program's own memory, and that can't be dropped. Plenty of Python loaders work that way, which is why this happens a lot.
+
+</QA>
+
+<QA q={"Why did the kernel kill the server and not the job that was asking for memory?"}>
+
+Because it looks at how much it can free, not at who caused the problem. Killing the 1 GiB server freed the most memory. The kernel doesn't know which program is "important" unless you tell it, with `oom_score_adj`.
+
+</QA>
+
+<QA q={"Does choom stay after a restart?"}>
+
+No. It changes one running process. When the program starts again, it starts at its default. That's why the `OOMScoreAdjust=` line in a systemd unit is the real fix.
+
+</QA>
+
+<QA q={"Can I just turn off the OOM killer?"}>
+
+You can set `-1000` on a process, but you can't make memory appear. If nothing can be killed, the machine stalls or crashes instead. A killed batch job is better than a frozen server.
+
+</QA>
+
+<QA q={"So should I always add swap?"}>
+
+On a small server, a little swap gives you time, and that's usually worth it. Just don't count it as memory. If a program needs swap all the time to run, the server is too small for it.
+
+</QA>
+
+</NoSillyQuestions>
+
+<Careful title="Watch it!">
+
+After any OOM kill in a tmux pane, systemd may stop the whole pane about 90 seconds later. Every program you started in that pane goes with it, even ones you started after the kill. If you do memory experiments in tmux, open a new pane (or a new session) after each kill. For something you want to keep running, start it with `systemd-run` or as a proper service, not from a pane you are breaking things in.
+
+</Careful>
+
+<YourTurn title="Sharpen your pencil">
+
+1. A pod keeps restarting. `kubectl describe pod` says `OOMKilled`, exit code `137`. The node has 10 GB free. Is the node out of memory? What would `dmesg` on that node say: `global_oom` or `CONSTRAINT_MEMCG`?
+
+2. Your model server holds 6 GB. A nightly backup job sometimes grows to 3 GB. The machine has 8 GB and no swap. Which one does the kernel kill at 2 a.m.? Write the one line you'd add to which unit file to change that.
+
+3. Run `free -h`, then copy a big file somewhere with `cp`, then run `free -h` again. Which column changed, and which one should you worry about?
+
+</YourTurn>
+
+## What I didn't test
+
+- `OOMPolicy=continue`, which tells systemd not to stop the rest of a unit after an OOM kill.
+- `systemd-oomd`, which was inactive here. It acts earlier, on memory pressure, and kills whole groups.
+- A real model server, like Ollama or vLLM, under the same pressure.
+- Doing the same inside Kubernetes itself. That's a good next experiment.
+
+<Takeaways title="Bullet points">
+
+- `Killed` with exit code `137` means `SIGKILL`. Out of memory is the usual reason.
+- Watch the `available` column in `free -h`, not `free`. File cache is borrowed memory.
+- `sudo dmesg -T | grep -i 'out of memory'` tells you who was killed and how much memory it held.
+- The kernel kills the process with the highest `oom_score`, mostly the biggest one. Not the one that caused the problem.
+- On Ubuntu, systemd can then stop the rest of the group (`OOMPolicy=stop`).
+- `oom_score_adj` changes the order. `OOMScoreAdjust=` in a unit file makes it stick. `sshd` already has `-1000`.
+- `MemoryMax` puts a limit on one group. That's a cgroup limit, the same thing as a Kubernetes memory limit and `OOMKilled`.
+- Swap turns "killed" into "slow". Treat it as a safety net.
+
+</Takeaways>
+
+<CoursesBox slug="learn-linux-02-who-does-linux-kill" />

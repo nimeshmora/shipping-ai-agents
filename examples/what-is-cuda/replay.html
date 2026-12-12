@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- replay.html: plays back notes.csv from ./paint. Put it next to notes.csv and the photo, then
+     python3 -m http.server 8080   and open http://<server>:8080/replay.html -->
+<html><head><meta charset="utf-8"><title>Replay: how the GPU painted the photo</title>
+<style>
+body{margin:0;background:#0d0f12;color:#e8e8e8;font:15px/1.4 Menlo,monospace;display:flex;gap:28px;padding:22px}
+canvas{display:block;background:#000}
+#side{width:520px}
+h1{font-size:18px;margin:0 0 12px}
+.big{font-size:34px;font-weight:bold;color:#fff}
+.lab{color:#9aa3ad}
+button{font:inherit;background:#2a2f36;color:#fff;border:1px solid #444;padding:6px 14px;border-radius:5px;cursor:pointer;margin-right:6px}
+#lanes{margin-top:14px;background:#000}
+</style></head><body>
+<canvas id="photo" width="900" height="900"></canvas>
+<div id="side">
+  <h1>How the GPU painted the photo</h1>
+  <div class="lab">time on the GPU</div><div class="big" id="t">0.0 µs</div>
+  <div class="lab" style="margin-top:10px">tiles finished</div><div class="big" id="done">0</div>
+  <div class="lab" style="margin-top:10px">SMs working right now</div><div class="big" id="busy">0 / 0</div>
+  <p><button onclick="play(1)">Replay</button><button onclick="play(0.25)">Slow</button><button id="col" onclick="colours=!colours;draw(T)">Colours: on</button></p>
+  <div class="lab">each row is one SM, each bar is one tile it worked on</div>
+  <canvas id="lanes" width="520" height="440"></canvas>
+</div>
+<script>
+const PHOTO = new URLSearchParams(location.search).get('photo') || 'earthrise.jpg';
+let notes = [], img = new Image(), T = 0, end = 0, nsm = 0, tilesX = 0, tilesY = 0, colours = true, raf;
+const ph = document.getElementById('photo').getContext('2d'), ln = document.getElementById('lanes').getContext('2d');
+const hue = sm => `hsl(${(sm * 137.5) % 360},85%,55%)`;
+function draw(t) {
+  T = t;
+  const W = 900, tw = W / tilesX, th = W / tilesY;
+  ph.fillStyle = '#000'; ph.fillRect(0, 0, W, W);
+  ln.fillStyle = '#000'; ln.fillRect(0, 0, 520, 440);
+  let done = 0, busy = new Set();
+  const rowH = 440 / nsm;
+  for (const n of notes) {
+    if (n.s > t) continue;
+    const x = n.x * tw, y = n.y * th, fin = n.e <= t;
+    if (fin) done++; else busy.add(n.sm);
+    ph.drawImage(img, n.x * img.width / tilesX, n.y * img.height / tilesY, img.width / tilesX, img.height / tilesY, x, y, tw, th);
+    if (colours || !fin) { ph.globalAlpha = fin ? 0.35 : 0.85; ph.fillStyle = hue(n.sm); ph.fillRect(x, y, tw, th); ph.globalAlpha = 1; }
+    ln.fillStyle = hue(n.sm);
+    const x0 = n.s / end * 520, x1 = Math.min(n.e, t) / end * 520;
+    ln.fillRect(x0, n.sm * rowH, Math.max(1, x1 - x0 - 0.5), rowH - 1);
+  }
+  ln.fillStyle = '#fff'; ln.fillRect(t / end * 520, 0, 1, 440);
+  document.getElementById('t').textContent = t.toFixed(1) + ' µs';
+  document.getElementById('done').textContent = done + ' / ' + notes.length;
+  document.getElementById('busy').textContent = busy.size + ' / ' + nsm;
+  document.getElementById('col').textContent = 'Colours: ' + (colours ? 'on' : 'off');
+}
+function play(speed) {
+  cancelAnimationFrame(raf);
+  const secs = 12 / speed, t0 = performance.now();
+  const step = now => { const t = Math.min(end, (now - t0) / 1000 / secs * end); draw(t); if (t < end) raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step);
+}
+Promise.all([fetch('notes.csv').then(r => r.text()), new Promise(ok => { img.onload = ok; img.src = PHOTO; })]).then(([csv]) => {
+  notes = csv.trim().split('\n').slice(1).map(l => { const [x, y, sm, s, e] = l.split(',').map(Number); return { x, y, sm, s, e }; });
+  end = Math.max(...notes.map(n => n.e)); nsm = Math.max(...notes.map(n => n.sm)) + 1;
+  tilesX = Math.max(...notes.map(n => n.x)) + 1; tilesY = Math.max(...notes.map(n => n.y)) + 1;
+  play(1);
+});
+</script></body></html>

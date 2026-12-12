@@ -1,0 +1,2 @@
+# bash ask.sh N : ask llama3.2:3b one question, with N of its layers on the GPU (0 = CPU only)
+curl -s localhost:11434/api/generate -d '{"model":"llama3.2:3b","prompt":"In three sentences, what is a GPU?","stream":false,"options":{"num_gpu":'$1',"num_predict":120,"temperature":0,"seed":1}}' | python3 -c 'import sys,json; r=json.load(sys.stdin); print(r["eval_count"], "tokens in", round(r["eval_duration"]/1e9,2), "s =", round(r["eval_count"]/r["eval_duration"]*1e9,1), "tokens/s")'

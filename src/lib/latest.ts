@@ -18,6 +18,23 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-12',
+    series: 'GPU test',
+    title: 'What is CUDA? I made a GPU paint a photo to find out',
+    href: 'engine-room/logs/what-is-cuda/',
+    result: '3.7 million threads, 6.7 ms; one CPU core 963 ms',
+    line: 'A CUDA program that blurs NASA\'s Earthrise photo with one thread per pixel on a Tesla T4, and writes down which of the 40 SMs painted each tile. Then one CPU core, one GPU thread, cuBLAS, and a real model with CUDA off and on.',
+    image: 'bench-logs/09/replay-still.webp',
+    imageAlt: 'Drawn from the GPU\'s own notes: the Earthrise photo being painted tile by tile, each tile coloured by the SM that painted it, 935 of 3,600 tiles done after 1,275 microseconds',
+    imageBar: 'kk_user@gpu-paints-a-photo',
+    stats: [
+      { value: '6.7 ms', label: 'all GPU threads, against 963 ms on one CPU core' },
+      { value: '12x', label: 'Llama 3.2 3B with CUDA on, 81.5 tokens/s' },
+      { value: '5 credits', label: '19 minutes, start to stop' },
+    ],
+    cta: 'Read the test',
+  },
+  {
     date: '2026-12-11',
     series: 'Linux experiment',
     title: 'Who does Linux kill when memory runs out?',

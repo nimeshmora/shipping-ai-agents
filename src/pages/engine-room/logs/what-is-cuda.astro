@@ -1,0 +1,238 @@
+---
+// Bench Log #9. Every number on this page comes from the run on 12 Dec 2026 (15:06 to 15:25 IST, KodeBox log).
+// Raw notes: social/what-is-cuda/RUN-NOTES.md (not published). The code is tools/gpu-paints-a-photo/.
+// The replay animations are drawn from the notes.csv files the GPU wrote in run 1 and run 2.
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/engine-room.css';
+import { url } from '../../../lib/url';
+import { KODEBOX, REPO } from '../../../lib/site';
+import { benchLogs } from '../../../lib/benchlogs';
+import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
+
+const log = benchLogs.find((l) => l.slug === 'what-is-cuda')!;
+const f = (name: string) => url(`bench-logs/09/${name}`);
+const TOOL = `${REPO}/tree/main/tools/gpu-paints-a-photo`;
+const kernel = `__global__ void paint(const unsigned char* in, unsigned char* out, int w, int h, Note* notes) {
+  int x = blockIdx.x * TILE + threadIdx.x;   // which pixel am I?
+  int y = blockIdx.y * TILE + threadIdx.y;
+  ...
+  if (x < w && y < h) blur_pixel(in, out, w, h, x, y);
+  ...
+  if (first) notes[...] = Note{which_sm(), start, gpu_clock()};
+}`;
+const launch = `dim3 threads(32, 32);              // a tile of 32 x 32 pixels = 1,024 threads
+dim3 blocks(1920 / 32, 1920 / 32);   // 60 x 60 = 3,600 tiles
+paint<<<blocks, threads>>>(d_in, d_out, w, h, d_notes);`;
+const alias = `alias cuda='docker run --rm --gpus all --entrypoint= -v $PWD:/w -w /w nvidia/cuda:12.6.3-devel-ubuntu24.04'`;
+const paintOut = `photo: 1920 x 1920 = 3686400 pixels
+waking the GPU:    287.1 ms
+GPU: Tesla T4, 40 SMs
+copy to GPU:       3.5 ms  (11.1 MB)
+all GPU threads:   6.7 ms  (3600 blocks of 1024 threads)
+copy back:         9.0 ms
+notes.csv: 3600 tiles, first start to last end 4807.1 us`;
+const split = `__global__ void split_in_warp(float* out) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  out[i] = (i % 2) ? path_a(i) : path_b(i);   // odd threads one way, even threads the other
+}`;
+---
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/09/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I wanted a way to show what CUDA really is, so I gave a Tesla T4 a photo to paint with 3.7 million threads and made it write down which part of the chip did each piece. Then the same job on one CPU core and on one GPU thread, two GPU rules, a matrix multiply, and a real AI model with CUDA off and on.">
+  <div slot="top" class="band hero-band">
+    <div class="wrap">
+      <section class="hero er-hero bl-hero">
+        <div class="er-hero-text">
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <h1 class="hero-title">{log.title}</h1>
+          <p class="hero-sub">People say "AI runs on CUDA" all the time. I wanted to see it with my own eyes, so I wrote a small CUDA program that paints a photo with 3.7 million threads, and made the GPU write down which part of the chip painted each piece, and when.</p>
+          <ul class="bl-kit">
+            <li>{log.date}</li>
+            <li>NVIDIA Tesla T4</li>
+            <li>CUDA 12.6</li>
+            <li>cuBLAS, Ollama</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="bl">
+    <article class="bl-main">
+
+      <h2>The short answer</h2>
+      <p><b>CUDA is how you give an NVIDIA GPU its work.</b> You write a small function in C++, called a kernel, and tell the GPU to run it on thousands of threads at once. Each thread works out which piece of the job is its own and does just that piece. The GPU's hardware hands the pieces out to its cores.</p>
+      <p>I gave a Tesla T4 a 1920 x 1920 photo to blur, one thread per pixel. One core of the server's CPU took <b>963 ms</b>. The GPU's threads took <b>6.7 ms</b>. And when I made the GPU do it with only one thread, it took <b>8.5 seconds</b>, nine times slower than the CPU. All three pictures came out exactly the same, byte for byte.</p>
+      <figure class="bl-shot"><img src={f('key.webp')} width="1140" height="182" loading="eager" alt="Terminal output: 1 CPU core 963.0 ms, 1 GPU thread 8497.1 ms, and all GPU threads 6.7 ms (3600 blocks of 1024 threads), the last line marked in red" />
+        <figcaption>Same photo, same maths. The GPU is only fast when you give it lots of threads.</figcaption></figure>
+      <p>That last part is what CUDA really is. A single GPU core is slow. CUDA is the way to keep thousands of them busy at the same time. Everything below is me poking at that from a few sides, ending with a real AI model running with CUDA off and then on.</p>
+      <figure class="bl-shot"><img src={f('05-the-gpu-paints-the-photo.webp')} width="1240" height="720" loading="lazy" alt="Animation drawn from the GPU's own notes: the photo filling in tile by tile, each tile coloured by the SM that painted it, with a timer up to 4,807 microseconds, a tile counter up to 3,600 and 40 of 40 SMs busy, and one row per SM on the right" />
+        <figcaption>The GPU painting the photo, slowed down about a million times. Drawn from the notes the GPU wrote while it worked. Each colour is one of the T4's 40 SMs.</figcaption></figure>
+
+      <h2>The server</h2>
+      <p>I ran all of it on one <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-9">KodeBox</a> server with the "AI on GPU" template: one Tesla T4 with 16 GB, 4 vCPUs and 16 GB of RAM, in US East.</p>
+      <figure class="bl-shot"><img src={f('01-a-gpu-server.webp')} width="1372" height="886" loading="lazy" alt="KodeBox dashboard: picking the AI on GPU image, the server gpu-paints-a-photo configuring, then running" /><figcaption>Created and running at 15:06, by the KodeBox log.</figcaption></figure>
+      <p>First thing on any GPU box, I check the card is there and what the driver says:</p>
+      <div class="er-term"><pre><code><span class="ln">nvidia-smi</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('02-nvidia-smi.webp')} width="1400" height="867" loading="lazy" alt="Terminal: nvidia-smi shows a Tesla T4, driver 580.178.04, CUDA Version 13.0, 0 MiB of 15360 MiB used, 10 W of 70 W" /></figure>
+      <p>Tesla T4, driver 580.178.04, 15360 MiB of memory, nothing running. The "CUDA Version: 13.0" at the top confuses a lot of people. That's the newest CUDA this driver can run. It doesn't mean the CUDA compiler is installed.</p>
+
+      <h2>Getting the CUDA compiler</h2>
+      <p>And it wasn't. The server can run CUDA programs, but has nothing to build them with:</p>
+      <figure class="bl-shot"><img src={f('03-no-nvcc-so-a-container.webp')} width="1400" height="867" loading="lazy" alt="Terminal: which nvcc prints no nvcc on this server, then docker pull of nvidia/cuda:12.6.3-devel-ubuntu24.04 takes 1 minute 57 seconds" /></figure>
+      <p>CUDA code is compiled with <code>nvcc</code>, NVIDIA's compiler. Instead of installing the whole toolkit, I pulled NVIDIA's own container that has it, which took 1 minute 57 seconds. Then one alias so I can type <code>cuda</code> in front of any command and it runs inside that container, with the GPU and my folder passed in:</p>
+      <div class="er-term"><pre><code><span class="ln">{alias}</span></code></pre></div>
+      <p><code>--gpus all</code> gives the container the GPU. <code>-v $PWD:/w -w /w</code> puts my current folder inside it, so files it writes land on the server. <code>--entrypoint=</code> skips NVIDIA's license banner, which otherwise prints before every single command.</p>
+
+      <h2>The code and the photo</h2>
+      <p>For the photo I used NASA's Earthrise, taken from Apollo 8 in 1968. It's public domain, and 1920 x 1920 is 3,686,400 pixels, which is plenty of work. The job is a blur: each pixel becomes the average of the 13 x 13 square of pixels around it. That's 169 reads for every pixel, and every pixel can be done without waiting for any other. That's exactly the kind of job a GPU likes.</p>
+      <figure class="bl-shot"><img src={f('04-the-code-and-the-photo.webp')} width="1400" height="867" loading="lazy" alt="Terminal: downloading paint.cu, rules.cu, matmul.cu and replay.html, the two stb image headers and the Earthrise photo with wget, then listing them" /></figure>
+      <p>In the recording I downloaded the files from a work branch of my repo. They now live in <a href={TOOL}>tools/gpu-paints-a-photo</a>, and the commands at the end of this page use that.</p>
+      <p>This is the kernel, cut down to the lines that matter:</p>
+      <div class="er-term log"><pre><code>{kernel.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p><code>__global__</code> means "this runs on the GPU, and the CPU starts it". There's no loop over pixels. Every thread runs this same function, reads its own block number and thread number, works out which pixel that is, and blurs that one pixel. The loop is gone because the hardware runs all the copies for you.</p>
+      <p>This is how the CPU starts it:</p>
+      <div class="er-term log"><pre><code>{launch.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p>The <code>&lt;&lt;&lt; &gt;&gt;&gt;</code> is the CUDA part of C++. It says how many threads to run, in two levels. Threads come in <b>blocks</b>, here a 32 x 32 tile of the photo, 1,024 threads. The photo is cut into 3,600 of these tiles. The GPU hands each block to one of its <b>SMs</b> (streaming multiprocessors), the units that hold the actual cores. A T4 has 40 of them.</p>
+      <p>I also made the first thread in each block write down which SM it ran on and the GPU's clock when the block started and ended. That's the <code>notes</code> line. It's how I got the animation at the top.</p>
+
+      <h2>Compiling, and the mistake I made</h2>
+      <p>My first try was to set the alias and use it on the same line, to save typing:</p>
+      <figure class="bl-shot"><img src={f('06-compile.webp')} width="1400" height="867" loading="lazy" alt="Terminal: alias and cuda nvcc on one line fails with Command cuda not found; then the alias on its own line and cuda nvcc -O3 -arch=sm_75 -o paint paint.cu compiles in 10.5 seconds" /></figure>
+      <p><code>Command 'cuda' not found</code>. Bash reads a whole line before it runs any of it, so an alias you define on a line isn't there yet for the rest of that line. I knew this and still did it. Alias on its own line, and it worked. The compile took 10.5 seconds, including starting the container.</p>
+      <div class="er-term"><pre><code><span class="ln">cuda nvcc -O3 -arch=sm_75 -o paint paint.cu</span></code></pre></div>
+      <p><code>-arch=sm_75</code> builds for the T4's generation of chip (Turing). The two warnings are from the image library, not my code.</p>
+
+      <h2>Painting the photo</h2>
+      <div class="er-term"><pre><code><span class="ln">cuda ./paint earthrise.jpg</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('07-paint-on-the-gpu.webp')} width="1400" height="867" loading="lazy" alt="Terminal: paint prints the photo size, waking the GPU 287.1 ms, Tesla T4 with 40 SMs, copy to GPU 3.5 ms, all GPU threads 6.7 ms, copy back 9.0 ms, and 3600 tiles in notes.csv" /></figure>
+      <div class="er-term log"><pre><code>{paintOut.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p>Read it from the top, because the order is the whole story of a CUDA program:</p>
+      <ul>
+        <li><b>Waking the GPU, 287.1 ms.</b> The first CUDA call in a program sets the GPU up for it. Every CUDA program pays this once, and here it's the slowest step by far.</li>
+        <li><b>Copy to GPU, 3.5 ms.</b> The GPU has its own memory. The photo (11.1 MB) has to travel over PCIe before any thread can read it.</li>
+        <li><b>All GPU threads, 6.7 ms.</b> 3.7 million threads, one per pixel, each reading 169 pixels.</li>
+        <li><b>Copy back, 9.0 ms.</b> The result has to come back the same way. It's longer than the painting itself.</li>
+      </ul>
+      <p>So the painting is the quick part. On a real job you try to copy once and keep the data on the GPU for as much work as you can. That's what AI does: the model's weights go to the GPU once and stay there.</p>
+
+      <h3>What the notes show</h3>
+      <p>The program wrote one line per tile: which SM painted it, when it started and when it ended. I copied the file to my Mac and drew it, which is the animation at the top. A few things in it I'd never seen this clearly:</p>
+      <ul>
+        <li><b>All 40 SMs started at once.</b> The first 40 tiles started within 0.1 microseconds of each other, one per SM. At no point did one SM have two tiles at the same time.</li>
+        <li><b>The photo filled in from the top, row by row.</b> The GPU hands out blocks roughly in order. When an SM finishes a tile, it gets the next one waiting.</li>
+        <li><b>Every SM did about the same share.</b> 89 to 91 tiles each. A tile took about 53 microseconds.</li>
+        <li><b>From the first tile starting to the last one ending was 4,807 microseconds.</b> The 6.7 ms the program printed also counts starting the kernel and waiting for it.</li>
+      </ul>
+
+      <h3>Same program, run again</h3>
+      <p>Then I ran it a second time and drew both. The painting took 5.0 ms this time, and the picture was exactly the same. But look at which SM did which tile:</p>
+      <figure class="bl-shot"><img src={f('run1-vs-run2.webp')} width="1350" height="710" loading="lazy" alt="Two copies of the Earthrise photo with every 32 by 32 tile tinted by the SM that painted it, run 1 on the left and run 2 on the right; the patterns of colour are different" /><figcaption>Each tile tinted by the SM that painted it. Same program, same photo, two runs.</figcaption></figure>
+      <p>Only <b>170 of the 3,600 tiles</b> landed on the same SM both times. You don't choose where your blocks run, and you can't count on any order between them. That's why a kernel like this can only work when every piece is independent. If tile 200 needed tile 199's answer, it might not be there yet.</p>
+
+      <h2>The same job three ways</h2>
+      <p>To see what the threads are worth, I ran the exact same blur function on one CPU core, and on the GPU with one single thread that loops over every pixel, like a CPU would.</p>
+      <div class="er-term"><pre><code><span class="ln">cuda ./paint earthrise.jpg cpu</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('08-one-cpu-core.webp')} width="1400" height="867" loading="lazy" alt="Terminal: paint in cpu mode prints 1 CPU core 963.0 ms" /></figure>
+      <div class="er-term"><pre><code><span class="ln">cuda ./paint earthrise.jpg one</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('09-one-gpu-thread.webp')} width="1400" height="867" loading="lazy" alt="Terminal: paint in one mode prints waking the GPU 290.5 ms, copy to GPU 2.4 ms, 1 GPU thread 8497.1 ms, copy back 9.0 ms" /></figure>
+      <p>One CPU core: <b>963 ms</b>. One GPU thread: <b>8,497 ms</b>. A single GPU core is almost nine times slower than a single CPU core. It runs at a lower clock, and it has none of the clever tricks a CPU core uses to run one stream of instructions fast.</p>
+      <p>Then I checked that all three painted the same picture:</p>
+      <figure class="bl-shot"><img src={f('10-same-picture-three-ways.webp')} width="1400" height="867" loading="lazy" alt="Terminal: md5sum of painted-cpu.png, painted-one.png and painted.png gives the same hash ab5187be8edca3ba37aaa2b640ebcee4 for all three, then a second GPU run taking 5.0 ms" /></figure>
+      <p>Same md5 for all three files. The GPU didn't take a shortcut. It does the same work, it just does 3.7 million pieces of it at once. Against one CPU core that's <b>144 times faster</b> for the painting, or 50 times if you count the copies there and back.</p>
+      <p>I didn't try all 4 CPU cores here. In <a href={url('engine-room/logs/gpu-vs-cpu/')}>Bench Log #7</a> I did, on the same kind of server, and 4 cores were about 3.6 times faster than one. The GPU would still win this by a lot.</p>
+
+      <h2>Two rules CUDA makes you learn</h2>
+      <p>Thousands of threads don't come free. There are rules, and if you break them, your code still gives the right answer, only slower. I measured the two that come up first.</p>
+      <h3>Rule 1: a warp moves together</h3>
+      <p>Inside an SM, threads run in groups of 32 called <b>warps</b>. All 32 run the same instruction at the same time. If an <code>if</code> sends some of them one way and the rest the other way, the warp does one side while the other half waits, then the other side.</p>
+      <div class="er-term log"><pre><code>{split.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <p><code>path_a</code> and <code>path_b</code> are the same amount of maths, a million steps each. I ran 40,960 threads three ways: all on <code>path_a</code>, odd and even threads split, and whole warps split (warp 0 one way, warp 1 the other).</p>
+      <h3>Rule 2: read memory next to your neighbours</h3>
+      <p>When the 32 threads of a warp read 32 addresses next to each other, the GPU fetches them in one go. When they're far apart, it needs many fetches. I made a table of 8192 x 8192 numbers (268 MB) and had each thread add up one line of it: thread <i>i</i> reads column <i>i</i> (neighbours read neighbours), or thread <i>i</i> reads row <i>i</i> (neighbours are 32 KB apart). Same numbers added, same answers.</p>
+      <div class="er-term"><pre><code><span class="ln">cuda nvcc -O3 -arch=sm_75 -o rules rules.cu && cuda ./rules</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('11-two-rules.webp')} width="1400" height="867" loading="lazy" alt="Terminal: rules prints same path 16.15 ms, odd and even split 31.96 ms, whole warps split 14.41 ms, then reading neighbours 1.11 ms and far apart 2.81 ms" /></figure>
+      <ul>
+        <li><b>Rule 1.</b> Same path: 16.15 ms. Odd and even split: <b>31.96 ms</b>, twice as long, because every warp had to do both paths. Whole warps split: 14.41 ms, no slower than no split at all. The <code>if</code> itself costs nothing. Splitting inside a warp is what costs.</li>
+        <li><b>Rule 2.</b> Neighbours: 1.11 ms. Far apart: <b>2.81 ms</b>, about 2.5 times slower, for exactly the same work.</li>
+      </ul>
+      <p>This is a lot of what CUDA experience is: arranging the work so warps don't split and memory is read in order. Most of us never write that code ourselves, which brings me to the next part.</p>
+
+      <h2>The job AI actually does</h2>
+      <p>Blurring photos is nice, but nearly all the work inside an AI model is one thing: multiplying big tables of numbers (matrices). I covered why in <a href={url('notebooks/inside-the-machine/05-the-maths-inside-a-model/')}>The maths inside a model</a>. So I multiplied two 2048 x 2048 matrices three ways: one CPU core, a simple CUDA kernel I wrote (one thread per answer number), and cuBLAS, NVIDIA's own maths library for the GPU.</p>
+      <div class="er-term"><pre><code><span class="ln">cuda nvcc -O3 -arch=sm_75 -o matmul matmul.cu -lcublas && cuda ./matmul</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('12-the-job-ai-does.webp')} width="1400" height="867" loading="lazy" alt="Terminal: 2048 x 2048 times 2048 x 2048, 8.6 billion multiply-adds. 1 CPU core 1995.7 ms 8.6 GFLOP/s, my CUDA kernel 50.2 ms 342.1 GFLOP/s, biggest difference 0.000036 percent, cuBLAS 3.9 ms 4369.5 GFLOP/s" /></figure>
+      <ul>
+        <li>One CPU core: <b>1,995.7 ms</b>.</li>
+        <li>My CUDA kernel: <b>50.2 ms</b>, 40 times faster. Its answers matched the CPU's to within 0.000036%. Floating-point sums come out very slightly different when you add them in a different order.</li>
+        <li>cuBLAS: <b>3.9 ms</b>. 13 times faster than my kernel, and 512 times faster than the CPU core.</li>
+      </ul>
+      <p>My kernel is the obvious version. cuBLAS is NVIDIA engineers following those two rules and many more, tuned for each chip, over many years. This is the part people mean when they say CUDA is NVIDIA's real advantage. It's the compiler, and the libraries on top of it: cuBLAS for matrices, cuDNN for neural networks, NCCL for many GPUs talking to each other. PyTorch calls them for you. When you train or run a model on an NVIDIA GPU, very little of the GPU work is code anyone in your team wrote.</p>
+
+      <h2>A real model, with CUDA off and on</h2>
+      <p>The "AI on GPU" template has Ollama installed. Ollama runs models with llama.cpp, which has CUDA kernels for every step of a model. I pulled a small model, Llama 3.2 3B (11 seconds), and asked it the same question twice. The only thing I changed was <code>num_gpu</code>, how many of the model's layers go on the GPU: 0 means CPU only, 99 means all of them.</p>
+      <div class="er-term"><pre><code><span class="ln">bash ask.sh 0</span><span class="ln">bash ask.sh 99</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('13-a-real-model-cpu-vs-cuda.webp')} width="1400" height="867" loading="lazy" alt="Terminal: ollama pull llama3.2:3b in 11 seconds, then ask.sh. CPU only: 107 tokens in 15.67 s = 6.8 tokens/s. With CUDA: 107 tokens in 1.31 s = 81.5 tokens/s" /></figure>
+      <p>The question was "In three sentences, what is a GPU?", with temperature 0 so both runs write the same answer. Both wrote 107 tokens.</p>
+      <ul>
+        <li>CPU only, all 4 vCPUs: <b>6.8 tokens a second</b>. 15.67 seconds for the answer. You can read faster than that.</li>
+        <li>With CUDA: <b>81.5 tokens a second</b>. 1.31 seconds. 12 times faster, on a T4, which is a small, old datacenter card.</li>
+      </ul>
+      <p>And here it is on the card itself:</p>
+      <figure class="bl-shot"><img src={f('14-cuda-on-the-card.webp')} width="1400" height="867" loading="lazy" alt="Terminal: ollama ps shows llama3.2:3b, 2.6 GB, 100% GPU, context 4096; nvidia-smi shows 2569 MiB used and the process llama-server using 2566 MiB" /></figure>
+      <p><code>ollama ps</code> says 100% GPU. <code>nvidia-smi</code> shows <code>llama-server</code> holding 2,566 MiB of the T4's memory: the model's weights, copied over once, like my photo, and kept there.</p>
+
+      <h2>Why CUDA mattered so much</h2>
+      <p>GPUs were built to draw games: millions of pixels, each worked out on its own, which is my photo blur. Before CUDA, if you wanted to use one for anything else, you had to dress your maths up as graphics. NVIDIA released CUDA in 2007. For the first time you could write normal C code for a GPU, with threads and blocks, like I did above.</p>
+      <p>Scientists used it first, for physics and simulations. Then in 2012 a neural network called AlexNet won the ImageNet image recognition contest by a big margin. It was trained on two NVIDIA gaming cards, GTX 580s, with CUDA code the authors wrote themselves. After that, everyone training neural networks wanted NVIDIA GPUs, and NVIDIA kept building libraries for exactly that work. Today's AI was built on top of all of it.</p>
+      <p>The other side is that CUDA only runs on NVIDIA GPUs. AMD has ROCm and HIP, which look a lot like CUDA, and the big frameworks run on them too, but CUDA had a long head start. I wrote about the other chips in <a href={url('notebooks/inside-the-machine/10-not-only-nvidia/')}>Not only NVIDIA</a>.</p>
+
+      <h2>What I'd take from this</h2>
+      <ul>
+        <li>CUDA is a way to run one small function on thousands of GPU threads at once. You write what one thread does, and the GPU runs all the copies.</li>
+        <li>One GPU core is slower than one CPU core. Here, almost nine times slower. The speed only comes when the work splits into lots of pieces that don't need each other.</li>
+        <li>Threads come in blocks, and the GPU hands blocks to its SMs in whatever order it likes. Two runs of the same program put only 170 of 3,600 tiles on the same SM.</li>
+        <li>Copying to and from the GPU can take longer than the work. Put the data on the GPU once and keep it there.</li>
+        <li>Threads in a warp should take the same path and read memory side by side. Breaking either rule made the same work 2 to 2.5 times slower.</li>
+        <li>NVIDIA's libraries matter more than the language. cuBLAS was 13 times faster than my own straightforward kernel.</li>
+        <li>The <code>CUDA Version</code> in <code>nvidia-smi</code> is what the driver supports. It doesn't mean <code>nvcc</code> is installed.</li>
+      </ul>
+
+      <h2>Stopping the server</h2>
+      <p>KodeBox log: created 15:06, running 15:06, stop requested 15:19, stopped 15:25. 19 minutes from start to stop, 6 of them stopping, and 5 credits.</p>
+
+      <h2>What this test does not tell you</h2>
+      <ul>
+        <li>Everything is one T4. Newer cards have more SMs and Tensor Cores, which cuBLAS uses for matrix maths. The ratios will be very different.</li>
+        <li>The CPU numbers are one core. On all 4 cores they'd be roughly 4 times better, and a big server CPU much more.</li>
+        <li>Each test ran once or twice. The painting took 6.7 ms in run 1 and 5.0 ms in run 2, so treat small differences as noise.</li>
+        <li>My matrix multiply is in 32-bit numbers. Models usually run in 16-bit or smaller, which the T4's Tensor Cores are made for. I didn't test that here.</li>
+        <li>The Ollama test is one question and one small model. Bigger models and longer answers change the numbers.</li>
+      </ul>
+
+      <h2>Try it yourself</h2>
+      <p>The code is in <a href={TOOL}>tools/gpu-paints-a-photo</a>: the painter, the two rules, the matrix multiply, <code>ask.sh</code>, and a <code>replay.html</code> page that plays your own <code>notes.csv</code> back in the browser. The <a href={`${TOOL}#readme`}>README</a> has the commands. On an "AI on GPU" KodeBox, it's the alias and these:</p>
+      <div class="er-term"><pre><code><span class="ln">cuda nvcc -O3 -arch=sm_75 -o paint paint.cu</span><span class="ln">cuda ./paint earthrise.jpg</span><span class="ln">cuda ./paint earthrise.jpg cpu</span></code></pre></div>
+      <p>Try your own photo. A bigger one gives the SMs more tiles each. If you have a different GPU, I'd like to see your notes and your times. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #9] My GPU painting a photo')}`}>Send them here</a>.</p>
+
+      <RunItBox number={9} servers={[
+        { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, Docker with GPU support and Ollama', minutes: 19, stop: 6, credits: 5 },
+      ]} />
+      <CoursesBox slug="what-is-cuda" />
+      <BenchLogSeries slug="what-is-cuda" part="nav" />
+    </article>
+
+    <aside class="bl-side" aria-label="Bench Log #9 at a glance">
+      <div class="bl-card">
+        <p class="bl-card-tag">Blur one 1920 x 1920 photo</p>
+        <ul class="bl-meter">
+          <li><span>1 GPU thread</span><b>8,497 ms</b><i style="--w:100%"></i></li>
+          <li><span>1 CPU core</span><b>963 ms</b><i style="--w:11%"></i></li>
+          <li><span>3.7 million GPU threads</span><b>6.7 ms</b><i style="--w:1%"></i></li>
+        </ul>
+        <p class="bl-card-foot">Tesla T4, CUDA 12.6. Same function, same picture to the byte. Llama 3.2 3B in Ollama: 6.8 tokens/s on the CPU, 81.5 with CUDA.</p>
+      </div>
+      <BenchLogSeries slug="what-is-cuda" part="list" />
+    </aside>
+  </div>
+</Base>

@@ -295,6 +295,7 @@ Linux and the server [linux] #84cc16
 `;
 
 export const PLACES: Record<string, { main: string; also: string[] }> = {
+  'what-is-cuda': { main: 'linux/drivers/cuda', also: ['gpu/hw/chip/sm', 'linux/containers/gpuct', 'serve/engines/ollama', 'gpu/hw/models/t4', 'gpu/cpu/cpuonly'] },
   'gpu-vs-cpu': { main: 'gpu/hw/chip/sm', also: ['gpu/cpu/cpuonly', 'gpu/hw/links/pcie', 'gpu/hw/models/t4'] },
   'glass-ai-server': { main: 'serve/engines/vllm/cbatch', also: ['gpu/mem/kv', 'serve/perf/latency/ttft', 'serve/perf/latency/tps', 'ops/reliable/rollout', 'serve/scaleout/lb', 'k8s/workloads/deploy', 'ops/observe/modelmetrics/queue', 'k8s/gpuaccess/sharing/slicing'] },
   'will-it-fit': { main: 'gpu/mem/fit/sizing', also: ['gpu/mem/weights/b4', 'gpu/mem/fit/offload', 'gpu/hw/models/t4', 'serve/engines/ollama', 'cloud/gpuservers/kodebox'] },

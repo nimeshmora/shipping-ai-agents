@@ -20,6 +20,24 @@ export type BenchLog = {
 
 export const benchLogs: BenchLog[] = [
   {
+    number: 9,
+    slug: 'what-is-cuda',
+    title: 'What is CUDA? I made a GPU paint a photo to find out',
+    date: '12 Dec 2026',
+    finding: 'I wrote a small CUDA program that blurs a 1920 x 1920 photo with one GPU thread per pixel, and made the GPU write down which of its 40 SMs painted each tile and when. Then the same job on one CPU core and on one GPU thread, two GPU rules, a matrix multiply with cuBLAS, and Llama 3.2 3B in Ollama with CUDA off and on.',
+    answer: 'CUDA is how you hand an NVIDIA GPU a small function to run on thousands of threads at once. 3.7 million threads blurred the photo in 6.7 ms. One CPU core took 963 ms, and one GPU thread took 8.5 s. Same picture, byte for byte.',
+    key: { src: 'bench-logs/09/key.webp', alt: 'Terminal output: 1 CPU core 963.0 ms, 1 GPU thread 8497.1 ms, and all GPU threads 6.7 ms (3600 blocks of 1024 threads), the last line marked in red' },
+    kit: ['NVIDIA Tesla T4', 'CUDA 12.6', 'cuBLAS', 'Ollama, Llama 3.2 3B'],
+    stats: [
+      { label: 'Matrix multiply: cuBLAS over 1 CPU core', value: '512x', pct: 100, tone: '' },
+      { label: 'Blur a photo: GPU threads over 1 CPU core', value: '144x', pct: 28, tone: '' },
+      { label: 'Llama 3.2 3B: CUDA over CPU only', value: '12x', pct: 3, tone: '' },
+      { label: 'One GPU thread vs 1 CPU core: CPU wins', value: '8.8x', pct: 2, tone: 'cpu' },
+    ],
+    statsNote: 'How many times faster, on an NVIDIA T4 and one core of its server\'s CPU (all 4 vCPUs for the model). GPU times leave out the copies; with them, the photo is 50x.',
+    cost: { minutes: 19, credits: 5 },
+  },
+  {
     number: 8,
     slug: 'glass-ai-server',
     title: 'What happens to your question inside an AI server',

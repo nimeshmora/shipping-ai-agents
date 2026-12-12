@@ -30,6 +30,14 @@ export type CourseKey = keyof typeof COURSES;
 type Pick = { course: CourseKey; why: string };
 
 export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
+  'what-is-cuda': {
+    intro: 'This post was CUDA from the bottom: threads, blocks, SMs, NVIDIA\'s libraries, and a real model running on them. If you want to go further, these are the KodeKloud courses I\'d start with.',
+    courses: [
+      { course: 'ai-infrastructure', why: 'Running models on GPUs for real, with vLLM. Everything there sits on the CUDA libraries I poked at here.' },
+      { course: 'ollama', why: 'The tool I used for the CPU against CUDA test. Running and managing models on your own machine or server.' },
+      { course: 'docker-beginners', why: 'I compiled every CUDA program inside NVIDIA\'s container instead of installing the toolkit. This is where I\'d start with containers.' },
+    ],
+  },
   'glass-ai-server': {
     intro: 'Most of this post was vLLM, a GPU and Kubernetes working together, plus one small Docker image. If you want to build a server like this yourself, these are the KodeKloud courses I\'d go through, in this order.',
     courses: [

@@ -1,8 +1,8 @@
 ---
-// The top of the front page. Light and clean: one accent colour, no dark panels, badges or counters.
-//   who I am, what I test (one quiet line), and the two things to start with
-//   the newest experiment, big: the question, the short answer, its numbers and a real visual from the run
-//     (its latest.ts image if it has one, which may be an animation of the run, else the marked crop)
+// The top of the front page, split in two. Light and clean: one accent colour, no dark panels, badges or counters.
+//   left: who I am, what I test (one quiet line), and the two things to start with
+//   right: the newest experiment as a card: a real visual from the run (its latest.ts image if it has one,
+//     which may be an animation of the run, else the marked crop), the question and its numbers
 //   three small cards for the next runs, one real number each, and a link to the rest in the AI Infra Lab
 // The Learning Path has its own page (menu), the map and every experiment are on the AI Infra Lab page.
 // Runs come from src/lib/latest.ts (newest first). For GPU tests the answer and the marked crop
@@ -22,7 +22,6 @@ const shotFor = (r: (typeof runs)[number]) => {
   return l ? { src: l.key.src, alt: l.key.alt } : null;
 };
 const [top] = runs;
-const topLog = top && logFor(top.href);
 const topShot = top && shotFor(top);
 // The next three runs, as small cards. Their first stat is the number shown.
 const next = runs.slice(1, 4).filter((r) => r.stats?.length);
@@ -30,10 +29,9 @@ const next = runs.slice(1, 4).filter((r) => r.stats?.length);
 const stack = ['GPUs and CUDA', 'Linux', 'Docker', 'Kubernetes', 'vLLM and Ollama', 'AI agents'];
 ---
 <section class="hp" aria-label="Ship It with Nimesha">
-  <header class="hp-hero">
-    <img class="hp-photo" src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" />
-    <div>
-      <p class="hp-kick">Ship It with Nimesha</p>
+  <header class="hp-split">
+    <div class="hp-intro">
+      <p class="hp-kick"><img class="hp-photo" src={url('nimesha-hero.webp')} alt="" width="540" height="508" />Ship It with Nimesha</p>
       <h1>AI infrastructure, <span>tested on real GPUs</span></h1>
       <p class="hp-lead">I run AI models on real GPUs, Linux servers and Kubernetes, and write down every command, every number and what it cost. Everything here is free to read.</p>
       <p class="hp-stack" aria-label="What I test">{stack.map((x) => x.replaceAll(' ', '\u00a0')).join('\u00a0\u00a0·\u00a0 ')}</p>
@@ -43,27 +41,26 @@ const stack = ['GPUs and CUDA', 'Linux', 'Docker', 'Kubernetes', 'vLLM and Ollam
         <a class="btn" id="resume" href={url()} hidden>Continue reading</a>
       </p>
     </div>
-  </header>
 
-  {top && (
-    <article class="hp-top" aria-labelledby="hp-top-q">
-      <div class="hp-top-text">
-        <p class="hp-when">Latest experiment &middot; <time datetime={top.date}>{day(top.date, true)}</time></p>
-        <h2 id="hp-top-q"><a href={url(top.href)}>{top.title}</a></h2>
-        <p class="hp-answer">{topLog ? topLog.answer : top.line}</p>
-        {top.stats && (
-          <dl class="hp-nums">
-            {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
-          </dl>
-        )}
-        <p class="hp-actions">
-          <a class="btn primary" href={url(top.href)}>{top.cta ?? 'Read it'} &rarr;</a>
-          {top.href.startsWith('engine-room/logs/') && <a class="btn" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-latest-rerun">Run it yourself on a KodeBox &#8599;</a>}
-        </p>
-      </div>
-      {topShot && <a class="hp-shot" href={url(top.href)} tabindex="-1"><img src={url(topShot.src)} alt={topShot.alt} loading="eager" /></a>}
-    </article>
-  )}
+    {top && (
+      <article class="hp-latest" aria-labelledby="hp-top-q">
+        {topShot && <a class="hp-shot" href={url(top.href)} tabindex="-1"><img src={url(topShot.src)} alt={topShot.alt} loading="eager" /></a>}
+        <div class="hp-latest-body">
+          <p class="hp-when">Latest experiment &middot; <time datetime={top.date}>{day(top.date, true)}</time></p>
+          <h2 id="hp-top-q"><a href={url(top.href)}>{top.title}</a></h2>
+          {top.stats && (
+            <dl class="hp-nums">
+              {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
+            </dl>
+          )}
+          <p class="hp-latest-go">
+            <a class="hp-read" href={url(top.href)}>{top.cta ?? 'Read it'} &rarr;</a>
+            {top.href.startsWith('engine-room/logs/') && <a class="hp-rerun" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-latest-rerun">Run it yourself on a KodeBox &#8599;</a>}
+          </p>
+        </div>
+      </article>
+    )}
+  </header>
 
   {next.length > 0 && (
     <section class="hp-more" aria-labelledby="hp-more-h">

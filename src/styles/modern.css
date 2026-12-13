@@ -84,8 +84,14 @@ html:root body.hub-page:has(.hp){background:var(--x-bg)}
 html:root body.hub-page{
   & .hp{padding:40px 0 8px}
   & .hp-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:56px;align-items:center;padding:28px 0 12px}
-  & .hp-kick{display:flex;align-items:center;gap:12px;margin:0;font-size:.92rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--x-accent)}
-  & .hp-photo{width:48px;height:48px;flex:none;border-radius:50%;object-fit:cover;border:2px solid var(--x-card);box-shadow:0 0 0 1px var(--x-line)}
+  & .hp-me{display:flex;align-items:center;gap:18px}
+  & .hp-me p{margin:0;display:flex;flex-direction:column;gap:4px}
+  & .hp-me b{font-size:1.3rem;font-weight:700;color:var(--x-text)}
+  & .hp-kick{font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--x-accent)}
+  /* pop-out avatar: a soft circle behind the cut-out photo, the head rising above it, shoulders clipped round */
+  & .hp-avatar{position:relative;flex:none;width:128px;height:156px;border-radius:0 0 64px 64px;overflow:hidden}
+  & .hp-avatar::before{content:"";position:absolute;left:0;bottom:0;width:128px;height:128px;border-radius:50%;background:linear-gradient(160deg,color-mix(in srgb,var(--x-accent) 28%,var(--x-card)),color-mix(in srgb,var(--x-accent) 10%,var(--x-card)))}
+  & .hp-avatar img{position:absolute;left:50%;bottom:-14px;width:176px;height:auto;transform:translateX(-50%)}
   & .hp-split h1{margin:18px 0 18px;font-size:3.6rem;font-weight:800;line-height:1.02;letter-spacing:-.035em}
   & .hp-split h1 span{color:var(--x-accent)}
   & .hp-lead{margin:0;max-width:560px;font-size:1.15rem;line-height:1.6;color:var(--x-muted)}
@@ -139,6 +145,9 @@ html:root body.hub-page{
 @media (max-width:640px){
   html:root body.hub-page .hp{padding-top:24px}
   html:root body.hub-page .hp-split h1{font-size:2.3rem}
+  html:root body.hub-page .hp-avatar{width:96px;height:118px;border-radius:0 0 48px 48px}
+  html:root body.hub-page .hp-avatar::before{width:96px;height:96px}
+  html:root body.hub-page .hp-avatar img{width:132px;bottom:-10px}
   html:root body.hub-page .hp-nums{gap:10px}
   html:root body.hub-page .hp-nums dt{font-size:1.25rem}
 }

@@ -1,9 +1,9 @@
 ---
-// The top of the front page, kept plain on purpose: one colour for links and the main button,
-// no dark panels, badges, counters or animation.
-//   who I am and the two things to start with
-//   the newest experiment, big: the question, the short answer, its numbers and the real output
-//   one line pointing to the rest in the AI Infra Lab (the experiments are listed there, not here)
+// The top of the front page. Light and clean: one accent colour, no dark panels, badges or counters.
+//   who I am, what I test (one quiet line), and the two things to start with
+//   the newest experiment, big: the question, the short answer, its numbers and a real visual from the run
+//     (its latest.ts image if it has one, which may be an animation of the run, else the marked crop)
+//   three small cards for the next runs, one real number each, and a link to the rest in the AI Infra Lab
 // The Learning Path has its own page (menu), the map and every experiment are on the AI Infra Lab page.
 // Runs come from src/lib/latest.ts (newest first). For GPU tests the answer and the marked crop
 // come from src/lib/benchlogs.ts. Styles: "Front page" in src/styles/modern.css.
@@ -17,23 +17,26 @@ const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
 const logFor = (href: string) => benchLogs.find((l) => href === `engine-room/logs/${l.slug}/`);
 const shotFor = (r: (typeof runs)[number]) => {
+  if (r.image) return { src: r.image, alt: r.imageAlt ?? '' };
   const l = logFor(r.href);
-  if (l) return { src: l.key.src, alt: l.key.alt };
-  return r.image ? { src: r.image, alt: r.imageAlt ?? '' } : null;
+  return l ? { src: l.key.src, alt: l.key.alt } : null;
 };
 const [top] = runs;
 const topLog = top && logFor(top.href);
 const topShot = top && shotFor(top);
-// The AI Infra Lab lists the GPU tests (src/lib/benchlogs.ts); the newest one is already shown above.
-const moreInLab = benchLogs.length - (topLog ? 1 : 0);
+// The next three runs, as small cards. Their first stat is the number shown.
+const next = runs.slice(1, 4).filter((r) => r.stats?.length);
+// What I test, in the order a request meets it, bottom to top.
+const stack = ['GPUs and CUDA', 'Linux', 'Docker', 'Kubernetes', 'vLLM and Ollama', 'AI agents'];
 ---
 <section class="hp" aria-label="Ship It with Nimesha">
   <header class="hp-hero">
     <img class="hp-photo" src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" />
     <div>
       <p class="hp-kick">Ship It with Nimesha</p>
-      <h1>AI Infrastructure, hands-on</h1>
+      <h1>AI infrastructure, <span>tested on real GPUs</span></h1>
       <p class="hp-lead">I run AI models on real GPUs, Linux servers and Kubernetes, and write down every command, every number and what it cost. Everything here is free to read.</p>
+      <p class="hp-stack" aria-label="What I test">{stack.map((x) => x.replaceAll(' ', '\u00a0')).join('\u00a0\u00a0·\u00a0 ')}</p>
       <p class="hp-actions">
         <a class="btn primary" href={url('engine-room/')}>See the experiments</a>
         <a class="btn" href={url('learning-path/')}>Start the Learning Path</a>
@@ -62,8 +65,22 @@ const moreInLab = benchLogs.length - (topLog ? 1 : 0);
     </article>
   )}
 
-  <a class="hp-nudge" href={url('engine-room/')}>
-    <span><b>{moreInLab} more tests</b> in the AI Infra Lab, each with its commands, its numbers and what it cost to run.</span>
-    <span class="hp-nudge-go">Open the lab &rarr;</span>
-  </a>
+  {next.length > 0 && (
+    <section class="hp-more" aria-labelledby="hp-more-h">
+      <div class="hp-more-head">
+        <h2 id="hp-more-h">More from the lab</h2>
+        <a href={url('engine-room/')}>Open the AI Infra Lab <span aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="hp-cards">
+        {next.map((r) => (
+          <a class="hp-card" href={url(r.href)}>
+            <span class="hp-card-tag">{r.series} &middot; <time datetime={r.date}>{day(r.date)}</time></span>
+            <b class="hp-card-num">{r.stats![0].value}</b>
+            <span class="hp-card-lab">{r.stats![0].label}</span>
+            <span class="hp-card-title">{r.title}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 </section>

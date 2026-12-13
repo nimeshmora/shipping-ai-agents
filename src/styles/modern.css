@@ -78,15 +78,17 @@ html:root body.hub-page .bar button,html:root body.hub-page .gh{border-radius:99
 html:root body.hub-page .gh a{color:var(--x-text)}
 html:root body.hub-page .bar button:hover,html:root body.hub-page .gh a:hover{background:var(--x-soft)}
 
-/* ---- Front page (src/components/HomeIntro.astro): plain on purpose ----
-   White page, no grid or glow, one accent colour for links and the main button, no badges or animation. */
+/* ---- Front page (src/components/HomeIntro.astro) ----
+   Light page, no grid or glow, one accent colour for links and the main button, no badges or counters. */
 html:root body.hub-page:has(.hp){background:var(--x-bg)}
 html:root body.hub-page{
   & .hp{padding:40px 0 8px}
   & .hp-hero{display:flex;gap:28px;align-items:flex-start}
   & .hp-photo{width:112px;height:112px;flex:none;border-radius:50%;object-fit:cover}
   & .hp-kick{margin:2px 0 0;font-size:.95rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--x-accent)}
-  & .hp-hero h1{margin:4px 0 10px;font-size:2.6rem;font-weight:800;line-height:1.1}
+  & .hp-hero h1{margin:4px 0 12px;font-size:3.1rem;font-weight:800;line-height:1.05;letter-spacing:-.025em}
+  & .hp-hero h1 span{color:var(--x-accent)}
+  & .hp-stack{margin:14px 0 0;font-size:.92rem;font-weight:600;line-height:1.7;color:var(--x-muted)}
   & .hp-lead{margin:0;max-width:640px;font-size:1.12rem;line-height:1.6;color:var(--x-text)}
   & .hp-actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
   &:has(.hp) .btn.primary{background:var(--x-accent);box-shadow:none}
@@ -107,7 +109,21 @@ html:root body.hub-page{
   & .hp-shot{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--x-line)}
   & .hp-shot img{display:block;width:100%;height:auto}
 
-  /* one line to the rest of the experiments */
+  /* the next three runs, one number each */
+  & .hp-more{margin-top:40px}
+  & .hp-more-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:14px}
+  & .hp-more-head h2{margin:0;font-size:1.35rem}
+  & .hp-more-head a{font-weight:600;color:var(--x-link);text-decoration:none;white-space:nowrap}
+  & .hp-more-head a:hover{text-decoration:underline}
+  & .hp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  & .hp-card{display:flex;flex-direction:column;padding:22px;background:var(--x-card);border:1px solid var(--x-line);border-radius:14px;color:var(--x-text);text-decoration:none;transition:border-color .15s ease,transform .15s ease}
+  & .hp-card:hover{border-color:var(--x-accent);transform:translateY(-2px)}
+  & .hp-card-tag{font-size:.8rem;font-weight:600;color:var(--x-muted)}
+  & .hp-card-num{margin-top:14px;font-family:var(--x-head);font-size:2.2rem;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--x-accent)}
+  & .hp-card-lab{margin-top:6px;font-size:.85rem;line-height:1.4;color:var(--x-muted)}
+  & .hp-card-title{margin-top:16px;padding-top:14px;border-top:1px solid var(--x-line);font-weight:650;line-height:1.35}
+
+  /* one line to the rest of the experiments (not used now) */
   & .hp-nudge{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px;margin-top:16px;padding:18px 24px;border:1px dashed var(--x-line2);border-radius:14px;color:var(--x-muted);text-decoration:none;transition:border-color .15s ease}
   & .hp-nudge b{color:var(--x-text)}
   & .hp-nudge-go{font-weight:600;color:var(--x-link);white-space:nowrap}
@@ -116,12 +132,13 @@ html:root body.hub-page{
 }
 @media (max-width:820px){
   html:root body.hub-page .hp-top{grid-template-columns:minmax(0,1fr);padding:22px}
+  html:root body.hub-page .hp-cards{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
   html:root body.hub-page .hp{padding-top:24px}
   html:root body.hub-page .hp-hero{flex-direction:column;gap:16px}
   html:root body.hub-page .hp-photo{width:72px;height:72px}
-  html:root body.hub-page .hp-hero h1{font-size:1.9rem}
+  html:root body.hub-page .hp-hero h1{font-size:2.1rem}
   html:root body.hub-page .hp-top h2{font-size:1.4rem}
   html:root body.hub-page .hp-nums{grid-template-columns:minmax(0,1fr);gap:12px}
 }

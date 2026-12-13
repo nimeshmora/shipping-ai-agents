@@ -24,8 +24,8 @@ export const runs: Run[] = [
     href: 'engine-room/logs/what-is-cuda/',
     result: '3.7 million threads, 6.7 ms; one CPU core 963 ms',
     line: 'A CUDA program that blurs NASA\'s Earthrise photo with one thread per pixel on a Tesla T4, and writes down which of the 40 SMs painted each tile. Then one CPU core, one GPU thread, cuBLAS, and a real model with CUDA off and on.',
-    image: 'bench-logs/09/replay-still.webp',
-    imageAlt: 'Drawn from the GPU\'s own notes: the Earthrise photo being painted tile by tile, each tile coloured by the SM that painted it, 935 of 3,600 tiles done after 1,275 microseconds',
+    image: 'bench-logs/09/05-the-gpu-paints-the-photo.webp',
+    imageAlt: 'Animation drawn from the GPU\'s own notes: the Earthrise photo being painted tile by tile, each tile coloured by the SM that painted it, with a timer up to 4,807 microseconds and 40 of 40 SMs busy',
     imageBar: 'kk_user@gpu-paints-a-photo',
     stats: [
       { value: '6.7 ms', label: 'all GPU threads, against 963 ms on one CPU core' },

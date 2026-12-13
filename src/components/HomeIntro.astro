@@ -31,7 +31,10 @@ const stack = ['GPUs and CUDA', 'Linux', 'Docker', 'Kubernetes', 'vLLM and Ollam
 <section class="hp" aria-label="Ship It with Nimesha">
   <header class="hp-split">
     <div class="hp-intro">
-      <p class="hp-kick"><img class="hp-photo" src={url('nimesha-hero.webp')} alt="" width="540" height="508" />Ship It with Nimesha</p>
+      <div class="hp-me">
+        <span class="hp-avatar"><img src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" /></span>
+        <p><b>Nimesha Jinarajadasa</b><span class="hp-kick">Ship It with Nimesha</span></p>
+      </div>
       <h1>AI infrastructure, <span>tested on real GPUs</span></h1>
       <p class="hp-lead">I run AI models on real GPUs, Linux servers and Kubernetes, and write down every command, every number and what it cost. Everything here is free to read.</p>
       <p class="hp-stack" aria-label="What I test">{stack.map((x) => x.replaceAll(' ', '\u00a0')).join('\u00a0\u00a0·\u00a0 ')}</p>

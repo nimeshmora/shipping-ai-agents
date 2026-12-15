@@ -1,0 +1,183 @@
+---
+// Bench Log #10. Every number on this page comes from the run on 15 Dec 2026 (KodeBox log, IST).
+// Raw notes: social/llm-d-by-hand/RUN-NOTES.md (not published). The code is tools/llm-d-by-hand/.
+// The replay animation is drawn from the two results CSV files the run wrote.
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/engine-room.css';
+import { url } from '../../../lib/url';
+import { KODEBOX, REPO } from '../../../lib/site';
+import { benchLogs } from '../../../lib/benchlogs';
+import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
+
+const log = benchLogs.find((l) => l.slug === 'why-llm-d')!;
+const f = (name: string) => url(`bench-logs/10/${name}`);
+const TOOL = `${REPO}/tree/main/tools/llm-d-by-hand`;
+const RUN = { minutes: 47, stop: 7, credits: 17, created: '19:02', stopAsked: '19:42', stopped: '19:49' };
+const start = `docker run -d --name copy-a --gpus all -p 127.0.0.1:8001:8000 \\
+  vllm/vllm-openai:latest \\
+  --model Qwen/Qwen2.5-1.5B-Instruct --served-model-name m --dtype half \\
+  --max-model-len 8192 --gpu-memory-utilization 0.40 --enable-prefix-caching`;
+const router = `if mode == "random":
+    copy = random.choice("AB")
+else:  # aware
+    if book not in owner:               # first time I see this handbook:
+        owner[book] = min(load, key=load.get)   # give it to the copy holding fewer
+        load[owner[book]] += 1
+    copy = owner[book]                  # after that, always the same copy`;
+---
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/10/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="Two copies of the same model on one NVIDIA T4, 20 long handbooks and 160 questions. I sent them at random, then to the copy that already had the handbook in memory. The median wait for the first word went from 5.2 seconds to 0.33. That is the idea llm-d is built on.">
+  <div slot="top" class="band hero-band">
+    <div class="wrap">
+      <section class="hero er-hero bl-hero">
+        <div class="er-hero-text">
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <h1 class="hero-title">{log.title}</h1>
+          <p class="hero-sub">Everyone running AI at scale is talking about llm-d. Before installing it, I wanted to see the problem it solves with my own eyes. So I built the smallest version of that problem on one GPU and measured it.</p>
+          <ul class="bl-kit">
+            <li>{log.date}</li>
+            <li>NVIDIA Tesla T4</li>
+            <li>vLLM 0.35</li>
+            <li>Qwen2.5 1.5B</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="bl">
+    <article class="bl-main">
+
+      <h2>The short answer</h2>
+      <p><b>An AI server remembers the prompts it has just read, but only the copy that read them.</b> When you run more than one copy of a model behind a normal load balancer, a question often lands on a copy that has never seen its document, and that copy has to read the whole thing again. llm-d is a project that sends each question to the copy that already has its document in memory.</p>
+      <p>I tried that idea by hand. Two copies of the same model on one T4, 20 long handbooks, and the same 160 questions sent two ways. Sent at random, the median wait for the first word was <b>5,206 ms</b>. Sent to the copy that already had the handbook, it was <b>327 ms</b>. The whole batch finished in 151 seconds instead of 385.</p>
+      <figure class="bl-shot"><img src={f('key.webp')} width="736" height="214" loading="eager" alt="Terminal output: random, 160 questions in 384.6 s, first word median 5206 ms; aware, 160 questions in 151.3 s, first word median 327 ms, marked in red; read from cache 53.8% for random and 86.8% for aware, the last marked in red" />
+        <figcaption>Same questions, same GPU, same order. Only the routing changed.</figcaption></figure>
+      <figure class="bl-shot"><img src={f('10-replay.webp')} width="1240" height="736" loading="lazy" alt="Animation drawn from the run's timings: two grids of 160 squares filling in as answers finish. Random on the left, mostly red, finishes at 385 s with 63 answers that started in under 1 second. Cache-aware on the right, mostly green, finishes at 151 s with 128 under 1 second." />
+        <figcaption>Both runs played back from the timings they wrote down. Each square is one question. Green means the first word came in under a second.</figcaption></figure>
+
+      <h2>First, what does an AI server remember?</h2>
+      <p>Before a model can write a single word, it has to read your whole prompt. For every token it reads, it works out some numbers and keeps them in GPU memory. That store is called the KV cache. With a 5,000-token handbook in the prompt, this reading is most of the work.</p>
+      <p>vLLM has a feature called prefix caching. If the next prompt starts with the same text, it reuses those numbers instead of working them out again. To see it, I asked one copy the same question twice, about the same handbook:</p>
+      <figure class="bl-shot"><img src={f('06-ask-twice.webp')} width="1400" height="107" loading="lazy" alt="Terminal: ask 1, first word 4670 ms, prompt 5120 tokens; ask 2, first word 168 ms, prompt 5120 tokens, same answer. Then ask 1 to copy A 304 ms, ask 2 to copy B 4535 ms, ask 3 to copy A 169 ms" /></figure>
+      <p>The first time, the first word took <b>4,670 ms</b>. The second time, <b>168 ms</b>, with the same answer. Then I asked copy B, which had never seen that handbook: <b>4,535 ms</b>. Copy A still had it: 169 ms.</p>
+      <p>That last part is the whole problem. The memory belongs to one copy. A normal load balancer has no idea which copy has which document, so it spreads questions evenly and throws a lot of that memory away.</p>
+
+      <h2>The server</h2>
+      <p>I ran everything on one <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-10">KodeBox</a> server with the "AI on GPU" template: one Tesla T4 with 16 GB, 4 vCPUs and 16 GB of RAM, in US East.</p>
+      <figure class="bl-shot"><img src={f('01-a-gpu-server.webp')} width="1372" height="886" loading="lazy" alt="KodeBox: picking the AI on GPU image, naming the server llm-d-by-hand at 25 credits an hour, then the server provisioning in the list" /></figure>
+      <p>First command on any GPU box, to see the card and check it's free. I started the vLLM image download in the same line, because it's a big image:</p>
+      <div class="er-term"><pre><code><span class="ln">nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv</span><span class="ln">docker pull -q vllm/vllm-openai:latest</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('02-the-gpu.webp')} width="1400" height="438" loading="lazy" alt="Terminal: Tesla T4, 0 MiB used of 15360 MiB" /></figure>
+      <p>A Tesla T4 with 15,360 MiB and nothing on it. The image took about 7 minutes to download. It turned out to be vLLM 0.35.0.</p>
+
+      <h2>Two copies of one model on one GPU</h2>
+      <p>In real life each copy would get its own GPU, often on its own machine. I only had one T4, so I gave each copy 40% of its memory. The model is Qwen2.5 1.5B Instruct, small enough to fit twice. This is copy A. Copy B is the same on port 8002:</p>
+      <div class="er-term"><pre><code>{start.split('\n').map((l, i) => <span class={i ? 'ln-plain' : 'ln'}>{i ? '  ' + l.trimStart() : l}</span>)}</code></pre></div>
+      <p>What each part does:</p>
+      <ul>
+        <li><code>-p 127.0.0.1:8001:8000</code> keeps the model's port inside the server, so nothing is open to the internet.</li>
+        <li><code>--dtype half</code> uses 16-bit numbers. The T4 is too old for the bfloat16 the model ships in.</li>
+        <li><code>--gpu-memory-utilization 0.40</code> is the 40% share.</li>
+        <li><code>--enable-prefix-caching</code> turns on the memory from the last section. It's on by default in new vLLM, but I like to see it written down.</li>
+      </ul>
+      <p>The script waits for each copy to answer and then prints the line that matters most here, the size of its cache:</p>
+      <figure class="bl-shot"><img src={f('03-two-copies-start.webp')} width="1400" height="375" loading="lazy" alt="Terminal: copy a ready on port 8001, GPU KV cache size 65,536 tokens; copy b ready on port 8002, GPU KV cache size 65,536 tokens" /></figure>
+      <p>Each copy can keep <b>65,536 tokens</b> in its cache. On a T4, vLLM picked its Triton attention backend, and each copy took 2.97 GiB for the model itself. Both of them on the one card:</p>
+      <figure class="bl-shot"><img src={f('04-two-copies-one-gpu.webp')} width="1400" height="697" loading="lazy" alt="Terminal: docker ps shows copy-a and copy-b on ports 8001 and 8002; nvidia-smi shows the Tesla T4 at 100% use, 73 W, 11527 MiB of 15360 MiB, and two VLLM::EngineCore processes with 5762 MiB each" /></figure>
+      <p>Two <code>VLLM::EngineCore</code> processes with 5,762 MiB each. I took this one during the test, which is why the GPU is at 100%.</p>
+
+      <h2>The handbooks</h2>
+      <p>For the long documents I wrote a small script that makes up company handbooks: leave rules, allowances, notice periods, all random numbers. Each one is different, so one handbook's cache can't help another.</p>
+      <figure class="bl-shot"><img src={f('05-a-handbook.webp')} width="1400" height="343" loading="lazy" alt="Terminal: 20 handbooks, the start of the Blue Heron Freight staff handbook, and both copies with a GPU KV cache size of 65,536 tokens" /></figure>
+      <p>One handbook plus a question comes to about 5,000 tokens. So one copy can hold about 13 handbooks, and the two copies together about 26. I made <b>20</b>. Too many for one copy, but they fit if each copy only keeps its own half. That's the situation llm-d is built for, just much smaller.</p>
+      <p>Then 160 questions like "What is the notice period?", each about a random handbook, 4 in flight at a time. Both tests get exactly the same 160 in the same order, and both copies' caches are cleared before each test.</p>
+
+      <h2>Test 1: send them at random</h2>
+      <p>This is what a plain Kubernetes Service or most load balancers do: pick any copy.</p>
+      <div class="er-term"><pre><code><span class="ln">python3 ask.py random --questions 160</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('07-random-routing.webp')} width="1120" height="691" loading="lazy" alt="Terminal: lines like 'handbook 11 -> copy A first word 9494 ms' scrolling past, most between 4,000 and 25,000 ms, some around 200 to 500 ms" /></figure>
+      <p>Each line is one question: which handbook, which copy, and how long until the first word. The few fast ones are lucky hits, where the copy happened to have read that handbook recently. Most of them are 4 to 25 seconds, because the copy has to read 5,000 tokens again while 3 other questions share the GPU.</p>
+
+      <h2>Test 2: send each handbook to the copy that has it</h2>
+      <p>The cache-aware router is a few lines. The first time it sees a handbook, it gives it to the copy holding fewer handbooks. After that, every question about that handbook goes to the same copy:</p>
+      <div class="er-term py"><pre><code>{router.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
+      <div class="er-term"><pre><code><span class="ln">python3 ask.py aware --questions 160</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('08-cache-aware-routing.webp')} width="1120" height="691" loading="lazy" alt="Terminal: the first lines are slow, 4,000 to 20,000 ms, then almost every line is 150 to 600 ms" /></figure>
+      <p>The start is slow, because each handbook has to be read once. After that, almost every first word comes in a few hundred milliseconds.</p>
+
+      <h2>The results</h2>
+      <figure class="bl-shot"><img src={f('09-the-results.webp')} width="1400" height="196" loading="lazy" alt="Terminal: random, 384.6 s, median 5206 ms, p90 10629 ms, slowest 25668 ms, copy A got 92 and copy B 68; aware, 151.3 s, median 327 ms, p90 9450 ms, slowest 20597 ms, copy A got 87 and copy B 73" /></figure>
+      <table class="bl-table">
+        <thead><tr><th></th><th>Random</th><th>Cache-aware</th></tr></thead>
+        <tbody>
+          <tr><td>All 160 answered in</td><td>384.6 s</td><td><b>151.3 s</b></td></tr>
+          <tr><td>First word, median</td><td>5,206 ms</td><td><b>327 ms</b></td></tr>
+          <tr><td>First word, p90</td><td>10,629 ms</td><td>9,450 ms</td></tr>
+          <tr><td>First word under 1 s</td><td>63 of 160</td><td><b>128 of 160</b></td></tr>
+          <tr><td>Prompt tokens read from cache</td><td>53.8%</td><td><b>86.8%</b></td></tr>
+          <tr><td>Questions per copy (A / B)</td><td>92 / 68</td><td>87 / 73</td></tr>
+        </tbody>
+      </table>
+      <p>The cache numbers come from vLLM itself, from the <code>vllm:prefix_cache_queries</code> and <code>vllm:prefix_cache_hits</code> counters on each copy's <code>/metrics</code> page. Both tests sent the same 805,730 prompt tokens. With random routing, 433,344 of them came from cache. With cache-aware routing, 699,584.</p>
+      <p>The p90 barely moved, and that's honest. The slowest tenth of the cache-aware run is mostly the 20 first reads, one per handbook, which no router can avoid. Random routing spread the work unevenly too, 92 questions to one copy and 68 to the other, just by chance.</p>
+
+      <h2>So what is llm-d?</h2>
+      <p>llm-d is an open source project, started by Red Hat, Google, IBM and others, for serving models on Kubernetes across many GPUs. Its main job is the thing I did by hand above, at real scale.</p>
+      <ul>
+        <li>The copies run as vLLM pods.</li>
+        <li>In front of them sits a gateway built on Kubernetes' Gateway API Inference Extension.</li>
+        <li>For each request, a scheduler scores every pod. One score is how much of this prompt that pod probably has in its cache. Another is how busy the pod is. The request goes to the best mix of both.</li>
+        <li>It can also split the two jobs of a model across different GPUs: reading the prompt (prefill) and writing the answer (decode).</li>
+      </ul>
+      <p>My dictionary of "which copy has which handbook" is a toy version of llm-d's approximate prefix scorer, which also remembers where it sent each prompt. llm-d has a more precise mode too, where it listens to vLLM's own cache events, so it knows what each pod really holds. And it doesn't ignore load the way I did. If one pod got all the popular documents, llm-d would start sending some of them elsewhere.</p>
+      <p>Red Hat's <a href="https://developers.redhat.com/articles/2025/10/07/master-kv-cache-aware-routing-llm-d-efficient-ai-inference" target="_blank" rel="noopener">post on KV cache aware routing</a> explains the real scheduler well, if you want the next level down.</p>
+
+      <h2>What I'd take from this</h2>
+      <ul>
+        <li>Most of the wait for the first word is the model reading your prompt. With long prompts, that reading is the expensive part.</li>
+        <li>vLLM keeps that reading in GPU memory and reuses it when the next prompt starts the same way. Here that turned 4.7 seconds into 0.17.</li>
+        <li>That memory lives in one copy. Add a second copy behind a normal load balancer and you lose a big part of it.</li>
+        <li>Routing by "who already has this" kept 86.8% of prompt tokens in cache instead of 53.8%, and cut the median first word from 5.2 s to 0.33 s, on the same hardware.</li>
+        <li>This matters most for apps where many questions share a long start: a big system prompt, a document, chat history, an agent's tool list. That's most real AI apps.</li>
+      </ul>
+
+      <h2>Stopping the server</h2>
+      <p>KodeBox log: created {RUN.created}, stop requested {RUN.stopAsked}, stopped {RUN.stopped}. {RUN.minutes} minutes from start to stop, {RUN.stop} of them stopping, and {RUN.credits} credits.</p>
+
+      <h2>What this test does not tell you</h2>
+      <ul>
+        <li>Both copies shared one T4, so they slowed each other down. With a GPU each, every number would be faster, and a miss would hurt less.</li>
+        <li>A T4 is old and slow at reading long prompts. A newer card reads 5,000 tokens much faster, so the gap between a hit and a miss shrinks, but it doesn't go away.</li>
+        <li>The handbooks are made up and the questions are short. Real traffic has more variety, and some prompts share only part of their start.</li>
+        <li>Each test ran once. An earlier random run with 240 questions, cut short when my browser lost the connection, showed the same pattern, but treat small differences as noise.</li>
+        <li>My router ignores load. It worked here because the handbooks were picked at random, so each copy got about the same share.</li>
+        <li>This is llm-d's idea, tested by hand. I didn't install llm-d here. That's the next test.</li>
+      </ul>
+
+      <h2>Try it yourself</h2>
+      <p>The scripts are in <a href={TOOL}>tools/llm-d-by-hand</a>: <code>start.sh</code> starts the two copies, <code>make_handbooks.py</code> writes the handbooks, and <code>ask.py</code> sends the questions and prints the results. The <a href={`${TOOL}#readme`}>README</a> has every step. On an "AI on GPU" KodeBox, it's these:</p>
+      <div class="er-term"><pre><code><span class="ln">./start.sh</span><span class="ln">python3 make_handbooks.py 20</span><span class="ln">python3 ask.py random --questions 160</span><span class="ln">python3 ask.py aware --questions 160</span></code></pre></div>
+      <p>Run long tests with <code>nohup</code> or inside <code>tmux</code>. My first random run died halfway when the browser terminal lost its connection. If you try a different GPU or model, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #10] My llm-d by hand numbers')}`}>Send them here</a>.</p>
+
+      <RunItBox number={10} servers={[
+        { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, Docker with GPU support', minutes: RUN.minutes, stop: RUN.stop, credits: RUN.credits },
+      ]} />
+      <CoursesBox slug="why-llm-d" />
+      <BenchLogSeries slug="why-llm-d" part="nav" />
+    </article>
+
+    <aside class="bl-side" aria-label="Bench Log #10 at a glance">
+      <div class="bl-card">
+        <p class="bl-card-tag">Median wait for the first word</p>
+        <ul class="bl-meter">
+          <li><span>Random</span><b>5,206 ms</b><i style="--w:100%"></i></li>
+          <li><span>Cache-aware</span><b>327 ms</b><i style="--w:6%"></i></li>
+        </ul>
+        <p class="bl-card-foot">160 questions, 20 handbooks of about 5,000 tokens, 2 copies of Qwen2.5 1.5B in vLLM on one Tesla T4. From cache: 53.8% against 86.8%.</p>
+      </div>
+      <BenchLogSeries slug="why-llm-d" part="list" />
+    </aside>
+  </div>
+</Base>

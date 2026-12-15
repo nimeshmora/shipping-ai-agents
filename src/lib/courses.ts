@@ -30,6 +30,14 @@ export type CourseKey = keyof typeof COURSES;
 type Pick = { course: CourseKey; why: string };
 
 export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
+  'why-llm-d': {
+    intro: 'This post was the problem llm-d solves, built small on one GPU. If you want to run the real thing, these are the KodeKloud courses I\'d go through.',
+    courses: [
+      { course: 'llm-d', why: 'The real version of my little router: llm-d\'s scheduler, prefix-cache scoring and splitting prefill from decode on Kubernetes.' },
+      { course: 'ai-infrastructure', why: 'vLLM, GPUs and the KV cache, the pieces everything in this post sits on.' },
+      { course: 'k8s-beginners', why: 'llm-d runs on Kubernetes. Pods, Services and Deployments from zero, if those words are new.' },
+    ],
+  },
   'what-is-cuda': {
     intro: 'This post was CUDA from the bottom: threads, blocks, SMs, NVIDIA\'s libraries, and a real model running on them. If you want to go further, these are the KodeKloud courses I\'d start with.',
     courses: [

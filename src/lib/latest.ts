@@ -18,6 +18,23 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-15',
+    series: 'GPU test',
+    title: 'Why llm-d exists: I tested its big idea by hand on one GPU',
+    href: 'engine-room/logs/why-llm-d/',
+    result: 'Median first word 5,206 ms at random, 327 ms cache-aware',
+    line: 'Two copies of the same model on one T4, 20 long handbooks and 160 questions. Sent at random, then to the copy that already had the handbook in memory. That second way is what llm-d does on Kubernetes.',
+    image: 'bench-logs/10/10-replay.webp',
+    imageAlt: 'Animation drawn from the run: two grids of 160 squares filling in. Random routing, mostly red, finishes at 385 s. Cache-aware routing, mostly green, finishes at 151 s.',
+    imageBar: 'kk_user@llm-d-by-hand',
+    stats: [
+      { value: '327 ms', label: 'median first word, against 5,206 ms at random' },
+      { value: '86.8%', label: 'of prompt tokens from cache, against 53.8%' },
+      { value: '17 credits', label: '47 minutes, start to stop' },
+    ],
+    cta: 'Read the test',
+  },
+  {
     date: '2026-12-12',
     series: 'GPU test',
     title: 'What is CUDA? I made a GPU paint a photo to find out',

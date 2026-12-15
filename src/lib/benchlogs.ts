@@ -20,6 +20,24 @@ export type BenchLog = {
 
 export const benchLogs: BenchLog[] = [
   {
+    number: 10,
+    slug: 'why-llm-d',
+    title: 'Why llm-d exists: I tested its big idea by hand on one GPU',
+    date: '15 Dec 2026',
+    finding: 'Two copies of Qwen2.5 1.5B in vLLM on one Tesla T4, 20 made-up handbooks of about 5,000 tokens and 160 questions, sent at random and then to the copy that already had the handbook in its prefix cache.',
+    answer: 'An AI server only remembers the prompts its own copy has read. Sending each handbook to the copy that already had it cut the median wait for the first word from 5,206 ms to 327 ms, on the same GPU. That is the job llm-d does on Kubernetes.',
+    key: { src: 'bench-logs/10/key.webp', alt: 'Terminal output: random, first word median 5206 ms; aware, first word median 327 ms, marked in red; read from cache 53.8% for random and 86.8% for aware, the last marked in red' },
+    kit: ['NVIDIA Tesla T4', 'vLLM 0.35', 'Qwen2.5 1.5B', 'prefix caching'],
+    stats: [
+      { label: 'First word, median: random', value: '5,206 ms', pct: 100, tone: '' },
+      { label: 'First word, median: cache-aware', value: '327 ms', pct: 6, tone: '' },
+      { label: 'All 160 answered: random', value: '385 s', pct: 100, tone: '' },
+      { label: 'All 160 answered: cache-aware', value: '151 s', pct: 39, tone: '' },
+    ],
+    statsNote: 'Same 160 questions in the same order, 4 at a time, two vLLM copies sharing one NVIDIA T4. Shorter is better.',
+    cost: { minutes: 47, credits: 17 },
+  },
+  {
     number: 9,
     slug: 'what-is-cuda',
     title: 'What is CUDA? I made a GPU paint a photo to find out',

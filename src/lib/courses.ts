@@ -119,6 +119,13 @@ export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
       { course: 'k8s-beginners', why: 'Where memory limits and OOMKilled pods come from. Step 10 here is what happens under a Kubernetes memory limit.' },
     ],
   },
+  'learn-linux-03-rm-rf-root': {
+    intro: 'This chapter was Linux files and processes on a real server: what deleting really does, mounts, /proc, builtins and the loader. If you want to get properly comfortable with Linux, these are the KodeKloud courses I\'d start with.',
+    courses: [
+      { course: 'linux-basics', why: 'Mumshad Mannambeth\'s Linux course. Files, permissions, processes and the filesystem under this chapter, with labs to practise on.' },
+      { course: 'shell-scripts', why: 'Scripts are where rm -rf $DIR/* accidents happen. This is where you learn to write them safely.' },
+    ],
+  },
   'learning-path': {
     intro: 'Every course for the path, in stage order. The free chapters teach the idea; these add guided labs.',
     courses: [

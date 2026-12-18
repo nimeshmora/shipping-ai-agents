@@ -16,7 +16,7 @@ export const D = 'notebooks/learn-linux-the-linux-way/03';
 
 `rm -rf /` is the most famous bad command in Linux. Every beginner is told never to type it. Most people learn that rule by heart and never see what the command really does.
 
-I did this myself a long time ago, on an old test box, just to see. I'm doing it again here so you can watch it too. Running it once teaches you more about how Linux works than a lot of reading does. Some of what happens is obvious, and some of it isn't. The server didn't die when I expected it to.
+I did this myself a long time ago, on an old test box, just to see. I'm doing it again here so you can watch it too. You'll see a lot of how Linux works along the way: files, mounts, `/proc`, the shell, and how programs start.
 
 Before each result, stop and guess what will happen. Then compare.
 
@@ -147,7 +147,7 @@ rm-rf-root
 
 The web server gave back the contents of `/etc/hostname`, which is the server's name.
 
-Something real happened here too. The browser terminal dropped (`Connection lost. Press any key to reconnect.`). When I came back I had a new SSH session. Both programs kept going, which is exactly what `nohup` is for.
+Then the browser terminal dropped (`Connection lost. Press any key to reconnect.`). When I came back I had a new SSH session. Both programs kept going, which is exactly what `nohup` is for.
 
 <Shot src={`${D}/06-check-the-witnesses.webp`} alt="Terminal: the heartbeat log shows still alive every 5 seconds, curl returns rm-rf-root, then Connection lost, reconnect, and the same check again with more heartbeat lines" />
 
@@ -208,7 +208,7 @@ rm -rf /bin /bin.usr-is-merged /boot /dev /etc /home /lib /lib.usr-is-merged /li
 
 The `*` is expanded by the **shell**, before `rm` even starts. `rm` never sees `/`. It gets a list of 23 folders, and none of them is `/`. So the guard doesn't fire, and `rm -rf /*` deletes almost everything.
 
-This is the version that actually hurts people. It usually looks like `rm -rf $DIR/*`, where `$DIR` was empty because of a typo or a failed step earlier in a script.
+In real life this mistake usually looks like `rm -rf $DIR/*`, where `$DIR` was empty because of a typo or a failed step earlier in a script.
 
 <Shot src={`${D}/09-the-star-gets-past-the-guard.webp`} alt="Terminal: echo rm -rf /* prints rm -rf followed by every top-level folder: /bin /boot /dev /etc /home /lib /proc /root /run /sys /tmp /usr /var and more" />
 
@@ -269,7 +269,7 @@ ls: command not found
 
 `ls` is a program, a file in `/usr/bin`. The file is gone, so the shell can't find it.
 
-`echo /*` still works, because `echo` and the `*` are both done by `bash` itself. Nothing has to be loaded from the disk. This is my new `ls`.
+`echo /*` still works, because `echo` and the `*` are both done by `bash` itself. Nothing has to be loaded from the disk. So `echo /*` is how I list files from here on.
 
 Six folders are left out of 23.
 
@@ -344,7 +344,7 @@ All of them are still running, including `systemd`, `sshd` and both Python progr
 
 <Shot src={`${D}/14-still-running.webp`} alt="Terminal: the loop prints 1 systemd, 828 sshd, 2018 python3, 2019 python3, 2722 bash" />
 
-This is the most important idea in the chapter. **Deleting a file removes its name. The data stays until nothing is using it any more.** A running program has its own file and its libraries loaded in memory, and the kernel keeps them for as long as it runs.
+**Deleting a file removes its name. The data stays until nothing is using it any more.** A running program has its own file and its libraries loaded in memory, and the kernel keeps them for as long as it runs.
 
 The heartbeat is still writing to `/tmp/heartbeat.log`, a file with no name now. I can still read it through `/proc/2018/fd/1`, which is the heartbeat's "standard output":
 
@@ -492,7 +492,7 @@ ModuleNotFoundError: No module named 'encodings'
 
 Python started. A deleted program, loaded by a deleted loader, with deleted libraries, all from memory. It got as far as starting up, then looked for its own standard library in `/usr/lib/python3.12`. That folder was never loaded into memory, so it's gone for good.
 
-<Shot src={`${D}/22-python-almost-back.webp`} alt="Terminal: the loader from map_files starts python with preloaded libraries; Python prints its path configuration and stops with Fatal Python error: No module named 'encodings'" caption="So close. Everything that was in memory came back. Everything that wasn't, didn't." />
+<Shot src={`${D}/22-python-almost-back.webp`} alt="Terminal: the loader from map_files starts python with preloaded libraries; Python prints its path configuration and stops with Fatal Python error: No module named 'encodings'" caption="Python started from memory, then stopped when it looked for its standard library on the disk." />
 
 ## Step 14: Try to log in again
 

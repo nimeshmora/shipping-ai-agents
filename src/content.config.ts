@@ -15,6 +15,8 @@ const chapters = defineCollection({
     part: z.string(),
     quote: z.object({ who: z.enum(['maya', 'botley', 'sam', 'kai']), text: z.string() }).optional(),
     lastChecked: z.coerce.date().optional(),
+    // Link preview image for this chapter, a file in public/ (1200x630). Without it the notebook's share image is used.
+    image: z.string().optional(),
   }),
 });
 

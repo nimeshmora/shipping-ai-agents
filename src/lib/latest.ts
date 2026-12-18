@@ -18,6 +18,23 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-18',
+    series: 'Linux experiment',
+    title: 'I ran rm -rf / on purpose',
+    href: 'notebooks/learn-linux-the-linux-way/03-i-ran-rm-rf-root/',
+    result: 'Deleted in 8.5 s; running programs kept going',
+    line: 'On a throwaway Ubuntu server. Linux refused rm -rf / until I forced it. My heartbeat program kept writing to a deleted file, Python came back from memory almost all the way, and the server never booted again.',
+    image: 'notebooks/learn-linux-the-linux-way/03/still-alive-after-wipe.webp',
+    imageAlt: 'Terminal: after the wipe, reading /proc/2018/fd/1 shows the heartbeat still writing still alive every 5 seconds to a deleted file',
+    imageBar: 'root@rm-rf-root',
+    stats: [
+      { value: '8.5 s', label: 'to delete 92,753 files and folders' },
+      { value: '6 of 23', label: 'top-level folders left after the wipe' },
+      { value: '21 min', label: 'create to stop, 1 credit' },
+    ],
+    cta: 'Read the experiment',
+  },
+  {
     date: '2026-12-15',
     series: 'GPU test',
     title: 'Why llm-d exists: I tested its big idea by hand on one GPU',

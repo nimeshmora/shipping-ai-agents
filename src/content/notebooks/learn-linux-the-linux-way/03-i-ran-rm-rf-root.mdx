@@ -1,0 +1,623 @@
+---
+number: 3
+title: "I ran rm -rf / on purpose"
+kicker: "Experiment three"
+subtitle: "Everyone is told never to type it. I ran it on a server I could throw away, and watched what broke, what kept running, and what never came back."
+question: "What really happens when you delete everything on a running Linux server?"
+part: "Experiments"
+lastChecked: "2026-12-18"
+---
+
+import { Shot, Careful, Think, YourTurn, Takeaways, NoSillyQuestions, QA, Note } from '../../../components/index.ts';
+import { KODEBOX } from '../../../lib/site';
+import CoursesBox from '../../../components/CoursesBox.astro';
+
+export const D = 'notebooks/learn-linux-the-linux-way/03';
+
+`rm -rf /` is the most famous bad command in Linux. Every beginner is told never to type it. Most people learn that rule by heart and never see what the command really does.
+
+I did this myself a long time ago, on an old test box, just to see. I'm doing it again here so you can watch it too. Running it once teaches you more about how Linux works than a lot of reading does. Some of what happens is obvious, and some of it isn't. The server didn't die when I expected it to.
+
+Before each result, stop and guess what will happen. Then compare.
+
+<Careful title="Watch it!">
+
+Only do this on a server you made for this and are happy to delete. Not your laptop. Not a server someone else uses. Not "a test box" that has anything on it you want to keep. There is no undo.
+
+</Careful>
+
+## What I used
+
+A new <a href={KODEBOX}>**KodeBox**</a> server, made only for this and deleted at the end. Any Ubuntu 24.04 VM you can throw away works the same way.
+
+| What | What I had |
+|---|---|
+| Image | Ubuntu 24.04 LTS |
+| Size | Starter: 2 vCPU, 1 GB RAM, 30 GB disk |
+| Price | 1 credit an hour |
+| User | `kk_user`, with sudo |
+| Time | 21 minutes from create to stop, 1 credit |
+
+## Step 1: Start a server you can throw away
+
+New server, Ubuntu 24.04, the smallest size. I called it `rm-rf-root` so I could never mix it up with anything else.
+
+<Shot src={`${D}/01-start-the-server.webp`} alt="KodeBox: the new server form with Ubuntu 24.04 and the Starter size, the server list showing rm-rf-root as Provisioning, then the server page showing Running" caption="It was running about a minute later. I blurred the server's IP address." />
+
+## Step 2: Look around first
+
+You can only see what's gone if you know what was there.
+
+```bash
+cat /etc/os-release | head -2; df -h /; ls /
+```
+
+```text
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        29G  2.1G   26G   8% /
+bin                boot  etc   lib                lib64       media  opt   root  sbin                srv  tmp  var
+bin.usr-is-merged  dev   home  lib.usr-is-merged  lost+found  mnt    proc  run   sbin.usr-is-merged  sys  usr
+```
+
+- `/etc/os-release` says which Linux this is.
+- `df -h /` shows the disk: 2.1G used.
+- `ls /` lists the folders at the top of everything. Every file on the server lives somewhere under `/`.
+
+<Shot src={`${D}/02-look-around.webp`} alt="Terminal: os-release shows Ubuntu 24.04.5 LTS, df shows 2.1G used of 29G, ls / lists bin, boot, dev, etc, home, lib, proc, root, run, sys, tmp, usr, var and more" />
+
+How many files is that?
+
+```bash
+sudo find / -xdev | wc -l
+```
+
+```text
+92753
+```
+
+`find / -xdev` lists every file and folder on the main disk. `-xdev` means "stay on this disk". `wc -l` counts the lines. So that's **92,753** files and folders on a fresh Ubuntu server.
+
+<Shot src={`${D}/03-count-the-files.webp`} alt="Terminal: sudo find / -xdev | wc -l takes a few seconds and prints 92753" />
+
+## Step 3: How am I connected?
+
+This matters later. If I break the thing that lets me in, I'm locked out.
+
+```bash
+pstree -s -p $$
+```
+
+```text
+systemd(1)───sshd(828)───sshd(1622)───sshd(1647)───bash(1648)───pstree(1885)
+```
+
+`$$` is the process number of my own shell. `pstree -s` shows its parents. So the browser terminal is really an SSH session. `systemd` (process 1) started `sshd`, `sshd` started my `bash`, and `bash` started `pstree`. Remember process **828**, the main `sshd`.
+
+<Shot src={`${D}/04-how-i-am-connected.webp`} alt="Terminal: pstree shows systemd(1), sshd(828), sshd(1622), sshd(1647), bash(1648), pstree(1885)" />
+
+## Step 4: Leave two programs running
+
+I wanted to know what happens to programs that are *already running* when their files are deleted. So I started two before the wipe.
+
+The first one is a heartbeat. It writes the time and "still alive" to a log file every 5 seconds:
+
+```bash
+cat > /tmp/heartbeat.py <<'EOF'
+import time
+while True:
+    print(time.strftime('%H:%M:%S'), 'still alive', flush=True)
+    time.sleep(5)
+EOF
+nohup python3 /tmp/heartbeat.py > /tmp/heartbeat.log 2>&1 &
+```
+
+The second one is a tiny web server. It serves the files in `/etc`:
+
+```bash
+nohup python3 -m http.server 8000 --directory /etc > /tmp/web.log 2>&1 &
+```
+
+```text
+[1] 2018
+[2] 2019
+```
+
+- `cat > file <<'EOF' ... EOF` writes the lines in between into a file.
+- `nohup ... &` starts a program in the background and keeps it running if my terminal closes.
+- The numbers are the process IDs. The heartbeat is **2018** and the web server is **2019**.
+
+<Shot src={`${D}/05-two-witnesses.webp`} alt="Terminal: the heartbeat script is written with a heredoc, then both programs are started with nohup, getting process IDs 2018 and 2019" caption="The stray n before the prompt is a key I typed before the prompt came back." />
+
+A check that both work:
+
+```bash
+cat /tmp/heartbeat.log; curl -s localhost:8000/hostname
+```
+
+```text
+nohup: ignoring input
+13:38:20 still alive
+13:38:25 still alive
+...
+13:39:25 still alive
+rm-rf-root
+```
+
+The web server gave back the contents of `/etc/hostname`, which is the server's name.
+
+Something real happened here too. The browser terminal dropped (`Connection lost. Press any key to reconnect.`). When I came back I had a new SSH session. Both programs kept going, which is exactly what `nohup` is for.
+
+<Shot src={`${D}/06-check-the-witnesses.webp`} alt="Terminal: the heartbeat log shows still alive every 5 seconds, curl returns rm-rf-root, then Connection lost, reconnect, and the same check again with more heartbeat lines" />
+
+## Step 5: Become root
+
+```bash
+sudo -i
+whoami; pwd
+```
+
+```text
+root
+/root
+```
+
+`sudo -i` gives me a root shell. Root can delete anything. I'll keep this one shell open for the rest of the experiment, because after the wipe there will be no `sudo` to get another one.
+
+<Shot src={`${D}/07-become-root.webp`} alt="Terminal: sudo -i, then whoami prints root and pwd prints /root" />
+
+<Note>
+
+The browser terminal had already dropped twice when I left it idle. After the wipe, a drop would have ended the experiment, because I couldn't log in again. So I started a tiny loop in this shell that sends an invisible character every 20 seconds to keep the connection busy. It isn't part of the experiment, but I'm telling you so you know everything that was running.
+
+</Note>
+
+## Step 6: Linux says no
+
+```bash
+rm -rf /
+```
+
+```text
+rm: it is dangerous to operate recursively on '/'
+rm: use --no-preserve-root to override this failsafe
+```
+
+Nothing was deleted. GNU `rm` has refused this exact command for many years. The guard is called `--preserve-root`, and it's on by default.
+
+<Shot src={`${D}/08-linux-says-no.webp`} alt="Terminal: rm -rf / prints it is dangerous to operate recursively on '/' and use --no-preserve-root to override this failsafe" />
+
+<Think title="Brain power">
+
+So `rm` protects `/`. Does that mean `rm -rf /*` is safe? The only difference is one `*`.
+
+</Think>
+
+## Step 7: The star walks past the guard
+
+I didn't run it. I put `echo` in front so the shell only *prints* the command it would run:
+
+```bash
+echo rm -rf /*
+```
+
+```text
+rm -rf /bin /bin.usr-is-merged /boot /dev /etc /home /lib /lib.usr-is-merged /lib64 /lost+found /media /mnt /opt /proc /root /run /sbin /sbin.usr-is-merged /srv /sys /tmp /usr /var
+```
+
+The `*` is expanded by the **shell**, before `rm` even starts. `rm` never sees `/`. It gets a list of 23 folders, and none of them is `/`. So the guard doesn't fire, and `rm -rf /*` deletes almost everything.
+
+This is the version that actually hurts people. It usually looks like `rm -rf $DIR/*`, where `$DIR` was empty because of a typo or a failed step earlier in a script.
+
+<Shot src={`${D}/09-the-star-gets-past-the-guard.webp`} alt="Terminal: echo rm -rf /* prints rm -rf followed by every top-level folder: /bin /boot /dev /etc /home /lib /proc /root /run /sys /tmp /usr /var and more" />
+
+## Step 8: Run it for real
+
+```bash
+time rm -rf --no-preserve-root /
+```
+
+The screen filled with thousands of lines like these:
+
+```text
+rm: cannot remove '/sys/kernel/slab/kmalloc-rnd-06-512/destroy_by_rcu': Operation not permitted
+rm: cannot remove '/sys/kernel/debug/tracing/events/cfg80211/rdev_dump_mpath/trigger': Operation not permitted
+rm: cannot remove '/proc/2721/net/fib_trie': Operation not permitted
+...
+```
+
+And it ended like this:
+
+```text
+rm: cannot remove '/run/user/1000': Device or resource busy
+rm: cannot remove '/run/lock': Device or resource busy
+rm: cannot remove '/boot/efi': Device or resource busy
+rm: cannot remove '/dev/mqueue': Device or resource busy
+rm: cannot remove '/dev/hugepages': Device or resource busy
+rm: cannot remove '/dev/pts/1': Operation not permitted
+rm: cannot remove '/dev/pts/0': Operation not permitted
+rm: cannot remove '/dev/pts/ptmx': Operation not permitted
+rm: cannot remove '/dev/shm': Device or resource busy
+
+real    0m8.472s
+user    0m1.068s
+sys     0m4.902s
+```
+
+**8.5 seconds.** Then the prompt came back. My shell was still there.
+
+<Shot src={`${D}/10-the-wipe.webp`} alt="Terminal: time rm -rf --no-preserve-root / fills the screen with cannot remove errors from /sys and /proc, ends with Device or resource busy for /run/lock, /boot/efi, /dev/shm, and real 0m8.472s, then a root prompt" caption="Most of the errors are from /sys and /proc. More on those in step 10." />
+
+<Think title="Brain power">
+
+`rm` is a program. Its own file, `/usr/bin/rm`, was deleted while it ran. So how did it finish the job? And how is my shell still answering?
+
+</Think>
+
+## Step 9: Try ls
+
+```bash
+ls /
+echo /*
+```
+
+```text
+ls: command not found
+/boot /dev /proc /run /sys /var
+```
+
+`ls` is a program, a file in `/usr/bin`. The file is gone, so the shell can't find it.
+
+`echo /*` still works, because `echo` and the `*` are both done by `bash` itself. Nothing has to be loaded from the disk. This is my new `ls`.
+
+Six folders are left out of 23.
+
+<Shot src={`${D}/11-ls-is-gone.webp`} alt="Terminal: ls / prints ls: command not found; echo /* prints /boot /dev /proc /run /sys /var" />
+
+## Step 10: Why did those six survive?
+
+No `cat` either, so I read files with a `bash` loop. `/proc/mounts` lists every filesystem that is mounted:
+
+```bash
+while read -r dev dir type rest; do echo "$dir ($type)"; done < /proc/mounts
+```
+
+```text
+/ (ext4)
+/dev (devtmpfs)
+/proc (proc)
+/sys (sysfs)
+/sys/kernel/security (securityfs)
+/dev/shm (tmpfs)
+/dev/pts (devpts)
+/run (tmpfs)
+/run/lock (tmpfs)
+/sys/fs/cgroup (cgroup2)
+...
+/boot (ext4)
+/boot/efi (vfat)
+/run/user/1000 (tmpfs)
+```
+
+`/boot`, `/dev`, `/proc`, `/run` and `/sys` all have something mounted on them, or under them. You can't remove a folder while something is mounted on it, and that's what `Device or resource busy` means.
+
+`/proc` and `/sys` aren't on the disk at all. The kernel makes them up when you look, to show you processes and hardware. That's why `rm` got `Operation not permitted` on every file in them. You can't delete a process by deleting its folder in `/proc`.
+
+What's inside the survivors?
+
+```bash
+echo /boot/*; echo /var/*; echo /var/*/*; echo /run/*; echo /dev/*
+```
+
+```text
+/boot/efi
+/var/lib
+/var/lib/launchpad-agent /var/lib/systemd
+/run/lock /run/log /run/user
+/dev/hugepages /dev/mqueue /dev/pts /dev/shm
+```
+
+Almost nothing. `/boot` is empty apart from the `efi` mount point, and `/boot` is where Ubuntu keeps the Linux kernel file. `/dev/null` is gone. `/var` has two folders left. I don't know for sure why. My guess is that a service still running wrote there again after `rm` went past.
+
+<Shot src={`${D}/12-what-is-mounted.webp`} alt="Terminal: a bash loop over /proc/mounts lists / (ext4), /dev (devtmpfs), /proc (proc), /sys (sysfs), /run (tmpfs), /boot (ext4), /boot/efi (vfat) and others" />
+
+<Shot src={`${D}/13-what-is-left.webp`} alt="Terminal: echo shows /boot has only /boot/efi, /var has /var/lib/launchpad-agent and /var/lib/systemd, /run has lock, log and user, /dev has only hugepages, mqueue, pts and shm" />
+
+## Step 11: My programs are still running
+
+Are the heartbeat (2018) and the web server (2019) still alive? No `ps`, so I read `/proc` again:
+
+```bash
+for p in 1 828 2018 2019 $$; do read -r n < /proc/$p/comm; echo "$p $n"; done
+```
+
+```text
+1 systemd
+828 sshd
+2018 python3
+2019 python3
+2722 bash
+```
+
+All of them are still running, including `systemd`, `sshd` and both Python programs.
+
+<Shot src={`${D}/14-still-running.webp`} alt="Terminal: the loop prints 1 systemd, 828 sshd, 2018 python3, 2019 python3, 2722 bash" />
+
+This is the most important idea in the chapter. **Deleting a file removes its name. The data stays until nothing is using it any more.** A running program has its own file and its libraries loaded in memory, and the kernel keeps them for as long as it runs.
+
+The heartbeat is still writing to `/tmp/heartbeat.log`, a file with no name now. I can still read it through `/proc/2018/fd/1`, which is the heartbeat's "standard output":
+
+```bash
+mapfile -t lines < /proc/2018/fd/1; printf '%s\n' "${lines[@]: -5}"
+```
+
+```text
+13:46:55 still alive
+13:47:00 still alive
+13:47:05 still alive
+13:47:10 still alive
+13:47:15 still alive
+```
+
+The server clock is in UTC. I ran `rm` at about 13:45. Two minutes later the heartbeat is still writing every 5 seconds to a file that, as far as `ls` would know, doesn't exist.
+
+<Shot src={`${D}/15-the-deleted-log.webp`} alt="Terminal: mapfile reads /proc/2018/fd/1 and prints the last five lines, 13:46:55 to 13:47:15 still alive" />
+
+Which deleted files is the heartbeat holding? `/proc/2018/maps` lists every file it has loaded into memory:
+
+```bash
+declare -A seen; while read -r a b c d e path; do [[ $path == *deleted* && -z ${seen[$path]} ]] && { seen[$path]=1; echo "$path"; }; done < /proc/2018/maps
+```
+
+```text
+/usr/bin/python3.12 (deleted)
+/usr/lib/locale/locale-archive (deleted)
+/usr/lib/x86_64-linux-gnu/libc.so.6 (deleted)
+/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache (deleted)
+/usr/lib/locale/C.utf8/LC_CTYPE (deleted)
+/usr/lib/x86_64-linux-gnu/libexpat.so.1.9.1 (deleted)
+/usr/lib/x86_64-linux-gnu/libz.so.1.3 (deleted)
+/usr/lib/x86_64-linux-gnu/libm.so.6 (deleted)
+/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 (deleted)
+```
+
+The Python program, the C library, the maths library, all marked `(deleted)` and all still in use. (My first try at this loop printed only the word `(deleted)` over and over, because I took the wrong part of each line. The loop above is the fixed one.)
+
+<Shot src={`${D}/16-deleted-but-in-memory.webp`} alt="Terminal: the loop prints python3.12, libc.so.6, libm.so.6, libz, libexpat and ld-linux-x86-64.so.2, each marked (deleted)" />
+
+And the web server? No `curl` now. But `bash` can open a network connection by itself with `/dev/tcp`:
+
+```bash
+exec 3<>/dev/tcp/127.0.0.1/8000; printf 'GET /hostname HTTP/1.0\r\n\r\n' >&3; while read -r line; do echo "$line"; done <&3; exec 3>&-
+```
+
+```text
+HTTP/1.0 404 File not found
+Server: SimpleHTTP/0.6 Python/3.12.3
+Date: Fri, 18 Dec 2026 13:47:44 GMT
+...
+<p>Message: File not found.</p>
+```
+
+The server is up and answering. It just has nothing left to serve. `/etc/hostname`, which it gave me in step 4, is gone. To someone checking it from outside, this server would look alive.
+
+<Shot src={`${D}/17-the-web-server-answers.webp`} alt="Terminal: a raw HTTP request through bash's /dev/tcp returns HTTP/1.0 404 File not found from SimpleHTTP/0.6 Python/3.12.3" caption="/dev/tcp isn't a real file. /dev is almost empty now. bash handles that name itself." />
+
+## Step 12: What still works
+
+```bash
+type echo read printf cd ls python3
+```
+
+```text
+echo is a shell builtin
+read is a shell builtin
+printf is a shell builtin
+cd is a shell builtin
+ls is aliased to `ls --color=auto'
+-bash: type: python3: not found
+```
+
+A **builtin** is a command that lives inside `bash` itself. Those still work because `bash` is already in memory. Everything else was a file on the disk.
+
+<Shot src={`${D}/18-builtins.webp`} alt="Terminal: type shows echo, read, printf and cd are shell builtins, ls is an alias, and python3 is not found" />
+
+## Step 13: Can I bring Python back?
+
+The heartbeat's Python is still in memory, and `/proc/2018/exe` points to it. Can I start a *new* Python from that?
+
+```bash
+/proc/2018/exe -c 'print("python is back")'
+```
+
+```text
+-bash: /proc/2018/exe: cannot execute: required file not found
+```
+
+The file is right there, so what's "required"? Almost every Linux program needs a helper to start it: the **loader**, `/lib64/ld-linux-x86-64.so.2`. The loader reads the program, finds its libraries and joins them together. The loader was deleted.
+
+```bash
+echo /lib64/*; echo /usr/lib/x86_64-linux-gnu/*
+```
+
+```text
+/lib64/*
+/usr/lib/x86_64-linux-gnu/*
+```
+
+When a `*` matches nothing, `bash` prints it back as it is. The loader and all the libraries are gone.
+
+<Shot src={`${D}/19-run-python-from-memory.webp`} alt="Terminal: running /proc/2018/exe fails with cannot execute: required file not found" />
+
+<Shot src={`${D}/20-the-loader-is-gone.webp`} alt="Terminal: echo /lib64/* and echo /usr/lib/x86_64-linux-gnu/* print the patterns back unchanged" />
+
+But the heartbeat has the loader and the libraries in memory (step 11). As root, I can open each one through `/proc/2018/map_files/`. First, a list of where each deleted file can still be reached:
+
+```bash
+declare -A f; while read -r r p o d i path; do [[ $path == *deleted* && -z ${f[${path%% *}]} ]] && f[${path%% *}]=/proc/2018/map_files/$r; done < /proc/2018/maps; for k in "${!f[@]}"; do echo "$k -> ${f[$k]}"; done
+```
+
+```text
+/usr/lib/x86_64-linux-gnu/libz.so.1.3 -> /proc/2018/map_files/765bc66e5000-765bc66e7000
+/usr/lib/x86_64-linux-gnu/libexpat.so.1.9.1 -> /proc/2018/map_files/765bc66b6000-765bc66ba000
+/usr/bin/python3.12 -> /proc/2018/map_files/00400000-00420000
+/usr/lib/locale/locale-archive -> /proc/2018/map_files/765bc6000000-765bc62eb000
+/usr/lib/x86_64-linux-gnu/libc.so.6 -> /proc/2018/map_files/765bc6400000-765bc6428000
+/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache -> /proc/2018/map_files/765bc6654000-765bc665b000
+/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 -> /proc/2018/map_files/765bc67f9000-765bc67fa000
+/usr/lib/x86_64-linux-gnu/libm.so.6 -> /proc/2018/map_files/765bc6701000-765bc6711000
+/usr/lib/locale/C.utf8/LC_CTYPE -> /proc/2018/map_files/765bc665b000-765bc66b4000
+```
+
+<Shot src={`${D}/21-copies-in-memory.webp`} alt="Terminal: a bash loop maps each deleted file, such as libc.so.6 and ld-linux-x86-64.so.2, to a path under /proc/2018/map_files" />
+
+Now I run the loader myself, and tell it to load those libraries first with `--preload`:
+
+```bash
+L=/usr/lib/x86_64-linux-gnu; ${f[$L/ld-linux-x86-64.so.2]} --preload "${f[$L/libc.so.6]} ${f[$L/libm.so.6]} ${f[$L/libz.so.1.3]} ${f[$L/libexpat.so.1.9.1]}" /proc/2018/exe -c 'print("python is back")'
+```
+
+```text
+Could not find platform independent libraries <prefix>
+Could not find platform dependent libraries <exec_prefix>
+Python path configuration:
+  ...
+  stdlib dir = '/usr/lib/python3.12'
+  ...
+Fatal Python error: init_fs_encoding: failed to get the Python codec of the filesystem encoding
+Python runtime state: core initialized
+ModuleNotFoundError: No module named 'encodings'
+```
+
+Python started. A deleted program, loaded by a deleted loader, with deleted libraries, all from memory. It got as far as starting up, then looked for its own standard library in `/usr/lib/python3.12`. That folder was never loaded into memory, so it's gone for good.
+
+<Shot src={`${D}/22-python-almost-back.webp`} alt="Terminal: the loader from map_files starts python with preloaded libraries; Python prints its path configuration and stops with Fatal Python error: No module named 'encodings'" caption="So close. Everything that was in memory came back. Everything that wasn't, didn't." />
+
+## Step 14: Try to log in again
+
+I opened a second terminal to the same server, while the first was still open:
+
+```text
+Couldn't open an SSH session: unreachable.
+```
+
+<Shot src={`${D}/23-new-login-fails.webp`} alt="KodeBox terminal: Connecting to rm-rf-root, then Couldn't open an SSH session: unreachable, with a Retry button" />
+
+`sshd` is still running (process 828), so why can't I get in? Back in my old shell:
+
+```bash
+read -r -d '' cmd < /proc/828/cmdline; echo "$cmd"; reboot
+```
+
+```text
+sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+reboot: command not found
+```
+
+That `sshd` is only the **listener**. It waits for new connections. For each new login it starts fresh programs from the disk: another `sshd`, then a `bash` for you. Those files are gone. The running listener is fine, but the files it needs for a new login aren't there. (That's the best explanation I have. I couldn't read the server's logs to confirm it, because the logs were deleted too.)
+
+And `reboot` is a program as well, so it's gone.
+
+<Shot src={`${D}/24-no-reboot-command.webp`} alt="Terminal: /proc/828/cmdline shows sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups; reboot: command not found" />
+
+## Step 15: Reboot anyway
+
+There's one way left to ask the kernel for a reboot without any program: the "magic SysRq" file.
+
+```bash
+echo 1 > /proc/sys/kernel/sysrq; echo b > /proc/sysrq-trigger
+```
+
+`b` means reboot **now**. It doesn't save anything first or close anything properly. It's like holding the power button down.
+
+The terminal froze. It kept saying "Connected" for a while, which wasn't true. Then I reloaded the page:
+
+```text
+Reconnecting (attempt 1 of 5)...
+Connection failed. Retrying in 8 s (4 of 5).
+Connection failed. Retrying in 15 s (5 of 5).
+```
+
+It never came back. I couldn't see the boot screen, but it makes sense. In step 10, `/boot` was empty, and that's where the Linux kernel file lives. Even with a kernel, there's no `systemd` and no `sshd` left on the disk to start.
+
+<Shot src={`${D}/25-pull-the-plug.webp`} alt="Terminal: echo b > /proc/sysrq-trigger, the terminal freezes, then after a reload: Reconnecting, Connection failed 4 of 5, Connection failed 5 of 5" />
+
+The KodeBox panel still said **RUNNING**. From the cloud's side that's true. The virtual machine has power. Whether the Linux inside it booted is a different question, and the panel can't see it.
+
+<Shot src={`${D}/26-the-panel-says-running.webp`} alt="KodeBox server page for rm-rf-root after the reboot, still showing RUNNING" caption="Running, as far as the cloud knows. I blurred the IP address." />
+
+Then I stopped the server and deleted it.
+
+<NoSillyQuestions title="There are no dumb questions">
+
+<QA q={"So the server kept working after everything was deleted?"}>
+
+Only what was already running. Running programs are in memory, and the kernel keeps the deleted files they use. Anything that needed to start something new from the disk failed: `ls`, new logins, `reboot`, and the boot itself.
+
+</QA>
+
+<QA q={"Could I have saved the server from my open shell?"}>
+
+Partly, maybe. With `bash` and `/dev/tcp` you can download files, and the libraries are still reachable in `/proc/<pid>/map_files/`. But a whole OS is thousands of files. On a real server, you'd restore from a backup or a snapshot. That's much quicker than rescuing it by hand.
+
+</QA>
+
+<QA q={"Does the deleted-file trick help in real life?"}>
+
+Yes, often. If someone deletes a log file or a database file while a program still has it open, you can copy it back from `/proc/<pid>/fd/<n>`. And it explains a classic puzzle: you delete a big log, but `df` says the disk is still full. A program still has it open. `sudo lsof +L1` lists those files.
+
+</QA>
+
+<QA q={"Why did rm take only 8.5 seconds for 92,753 files?"}>
+
+Deleting a file mostly removes its name and marks its space as free. Nothing is wiped. That's also why tools can sometimes recover deleted files from a disk, as long as nothing has written over them yet.
+
+</QA>
+
+<QA q={"Is rm -rf /* blocked anywhere?"}>
+
+Not by `rm` itself on Ubuntu. Some people install `safe-rm`, or use an alias like `alias rm='rm -I'`, which asks once before deleting more than three files or anything recursive. In scripts, `set -u` stops the script when it uses a variable that was never set, so `rm -rf "$DIR"/*` with a missing `$DIR` stops before it runs. Note that it doesn't catch a variable that was set to an empty string. Writing `"${DIR:?}"` catches both.
+
+</QA>
+
+</NoSillyQuestions>
+
+<Careful title="Watch it!">
+
+The famous accident is almost never someone typing `rm -rf /`. It's a script line like `rm -rf "$BUILD_DIR"/*` where `$BUILD_DIR` came out empty. The `--preserve-root` guard won't save you there, as step 7 showed. Use `"${BUILD_DIR:?}"` in scripts, and test them on a throwaway server first.
+
+</Careful>
+
+<YourTurn title="Sharpen your pencil">
+
+1. You run `rm -rf ~/projects/old` and a program that was writing to `~/projects/old/data.db` keeps running. Write the two commands you'd use to find its process ID and copy the file back.
+
+2. A teammate says: "I deleted a 20 GB log but `df -h` still shows the disk full." What's going on, and what are two ways to fix it without a reboot?
+
+3. Which of these will still work in a shell after `rm -rf --no-preserve-root /`? `cd /proc`, `cat /proc/loadavg`, `echo $PATH`, `top`, `read x < /proc/uptime; echo $x`.
+
+</YourTurn>
+
+## What I didn't test
+
+- What exactly the server printed while trying to boot. KodeBox has no boot screen view, so I couldn't see it.
+- A server with a separate `/home` or `/var` disk. Those are mounts too, and `rm` would have gone inside them as well.
+- `rm -rf /*` itself. I only printed it with `echo`. It would have done almost the same as step 8.
+- Getting files back from the disk after the wipe, with recovery tools. That's a good experiment for another day.
+
+<Takeaways title="Bullet points">
+
+- `rm -rf /` is refused by default (`--preserve-root`). `rm -rf /*` is not, because the shell expands the `*` first.
+- Deleting a file removes its **name**. The data stays while any program still has it open or loaded.
+- Running programs keep working after their files are deleted. Starting anything new fails.
+- `/proc` and `/sys` are made up by the kernel. They aren't on the disk and can't be deleted.
+- `Device or resource busy` on a folder usually means something is mounted there.
+- Shell builtins (`echo`, `read`, `printf`, `cd`) still work with no files left. `echo *` lists files and `read` reads them.
+- Almost every program needs the loader, `ld-linux`, to start. Without it you get `cannot execute: required file not found`.
+- `/proc/<pid>/fd/` and `/proc/<pid>/map_files/` let you reach deleted files a process still holds.
+- A cloud panel saying RUNNING only means the machine has power.
+
+</Takeaways>
+
+<CoursesBox slug="learn-linux-03-rm-rf-root" />

@@ -30,6 +30,14 @@ export type CourseKey = keyof typeof COURSES;
 type Pick = { course: CourseKey; why: string };
 
 export const FOR_POST: Record<string, { intro: string; courses: Pick[] }> = {
+  'ai-broke-my-cluster': {
+    intro: 'This post was Kubernetes debugging on a real GPU cluster: taints, the device plugin, crash logs, OOMKilled and Services. If you want to get good at this, these are the KodeKloud courses I\'d go through.',
+    courses: [
+      { course: 'k8s-beginners', why: 'Pods, Deployments and Services from zero, with labs. Every fix here is one of those three.' },
+      { course: 'cka', why: 'Troubleshooting a cluster properly. Taints, LimitRanges and broken Services are all part of the exam.' },
+      { course: 'ai-infrastructure', why: 'vLLM and GPUs on Kubernetes, the setup the AI broke here.' },
+    ],
+  },
   'why-llm-d': {
     intro: 'This post was the problem llm-d solves, built small on one GPU. If you want to run the real thing, these are the KodeKloud courses I\'d go through.',
     courses: [

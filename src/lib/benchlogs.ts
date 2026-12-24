@@ -20,6 +20,23 @@ export type BenchLog = {
 
 export const benchLogs: BenchLog[] = [
   {
+    number: 11,
+    slug: 'ai-broke-my-cluster',
+    title: 'I asked AI to break my GPU Kubernetes cluster. Then I fixed it live.',
+    date: '24 Dec 2026',
+    finding: 'An AI agent set up Qwen3 0.6B in vLLM on a one-node k3s cluster with a Tesla T4, broke it in 5 hidden ways and sealed the answers. I fixed it with kubectl, reading only what the cluster showed me.',
+    answer: 'A GPU plugin that only ran on a missing label, a GPU taint, CUDA_VISIBLE_DEVICES=1, a 2 GiB LimitRange default and a Service pointing at port 8080. About 9 minutes from the first command to the model answering again.',
+    key: { src: 'bench-logs/11/key.webp', alt: 'Terminal output: after fixing the Service port, the test curl returns the answer Kubernetes is a system for managing containerized applications across cloud environments, marked in red' },
+    kit: ['NVIDIA Tesla T4', 'k3s v1.36.5', 'vLLM 0.31', 'Qwen3 0.6B'],
+    stats: [
+      { label: 'Broken things found', value: '5 of 5', pct: 100, tone: '' },
+      { label: 'First command to answer', value: '9 min', pct: 100, tone: '' },
+      { label: 'Whole run, incl. the AI breaking it', value: '36 min', pct: 100, tone: '' },
+    ],
+    statsNote: 'One-node k3s on a Tesla T4. The AI worked in its own terminal and cleared its history; I opened its answers only after the model answered.',
+    cost: { minutes: 36, credits: 12 },
+  },
+  {
     number: 10,
     slug: 'why-llm-d',
     title: 'Why llm-d exists: I tested its big idea by hand on one GPU',

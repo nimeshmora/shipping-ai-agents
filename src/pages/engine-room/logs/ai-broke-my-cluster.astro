@@ -1,0 +1,219 @@
+---
+// Bench Log #11. Every output on this page comes from the run on 24 Dec 2026 (KodeBox log, IST).
+// Raw notes: social/mini-klustered/RUN-NOTES.md and the breaker's answer key (not published).
+// The animations replay the real terminal frames; the cluster pictures are drawn from what the cluster showed.
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/engine-room.css';
+import { url } from '../../../lib/url';
+import { KODEBOX } from '../../../lib/site';
+import { benchLogs } from '../../../lib/benchlogs';
+import BenchLogSeries from '../../../components/BenchLogSeries.astro';
+import RunItBox from '../../../components/RunItBox.astro';
+import CoursesBox from '../../../components/CoursesBox.astro';
+
+const log = benchLogs.find((l) => l.slug === 'ai-broke-my-cluster')!;
+const f = (name: string) => url(`bench-logs/11/${name}`);
+const RUN = { minutes: 36, stop: 7, credits: 12, created: '19:35', stopAsked: '20:04', stopped: '20:11' };
+const T = { w: 1240, h: 589 };
+const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.spec.clusterIP}'):8000/v1/chat/completions \\
+  -H 'Content-Type: application/json' \\
+  -d '{"model":"Qwen/Qwen3-0.6B","messages":[{"role":"user","content":"What is Kubernetes? One sentence."}],"max_tokens":60,"chat_template_kwargs":{"enable_thinking":false}}'`;
+---
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/11/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI agent to break my GPU Kubernetes cluster in 5 ways and hide what it did. Then I fixed it live, one clue at a time, until the model answered again. A small warm-up for Klustered Season 1 by KodeKloud and Rawkode Academy, where two engineers break each other's clusters and race to fix them, live from 13 January 2027.">
+  <div slot="top" class="band hero-band">
+    <div class="wrap">
+      <section class="hero er-hero bl-hero">
+        <div class="er-hero-text">
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <h1 class="hero-title">{log.title}</h1>
+          <p class="hero-sub">In real work you don't build clusters from scratch every day. You fix broken ones, often broken by someone else. So I asked an AI to break mine, and I fixed it without knowing what it did.</p>
+          <ul class="bl-kit">
+            <li>{log.date}</li>
+            <li>NVIDIA Tesla T4</li>
+            <li>k3s v1.36.5</li>
+            <li>vLLM 0.31, Qwen3 0.6B</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="bl">
+    <article class="bl-main">
+
+      <h2>Why I did this</h2>
+      <p>KodeKloud and Rawkode Academy are starting <b>Klustered Season 1</b> on <b>13 January 2027</b>, hosted by David Flanagan. It's a live debugging challenge on Kubernetes GPU clusters, 8 weeks and 8 broken clusters.</p>
+      <p>The idea is simple and a bit mean. Two real engineers each break a cluster for the other one. Then they swap, and each has to fix the cluster they were handed, live, while you watch. The goal is a working cluster.</p>
+      <p>I wanted to try a small version of that before it starts. The problem: I didn't have a second engineer, and if I break a cluster myself, I already know the answers. So I gave the breaking job to an AI agent and played the fixer myself. It got its own terminal, set up a small AI model on the GPU, checked that it worked, and then broke it in 5 ways. It cleared its shell history and wrote the answers in a sealed file that I only opened at the end.</p>
+      <p>All it told me was the goal: <b>make the model answer this question again.</b></p>
+      <div class="er-term"><pre><code>{test.split('\n').map((l, i) => <span class={i ? 'ln-plain' : 'ln'}>{l}</span>)}</code></pre></div>
+      <p>It took me about <b>9 minutes</b> from the first command to the answer. Here is every step, with the real output.</p>
+
+      <h2>The cluster, before I touched it</h2>
+      <p>This is what was broken, in one picture. I drew it after the run, from what the cluster showed me. Red means broken. The question goes in on the left, through the Service, to the model pod, which needs the node and the GPU.</p>
+      <figure class="bl-shot"><img src={f('map-0.webp')} width="1200" height="800" loading="eager" alt="Drawing of the cluster: the Service sends to port 8080 but the model is on 8000; the model pod is Pending; inside it the GPU setting asks for GPU 1 when only GPU 0 exists, and the memory limit is 2 GiB, too small; the node door is locked by an nvidia.com/gpu taint; the GPU plugin is not running so there are 0 GPU slots; the NVIDIA T4 GPU itself is fine. No answer comes back." />
+        <figcaption>5 broken parts. The GPU itself was fine the whole time, which is part of the trick.</figcaption></figure>
+
+      <h2>The server</h2>
+      <p>One <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-11">KodeBox</a> server with the "Kubernetes cluster on GPU" image: a Tesla T4 with 16 GB, 4 vCPUs and 16 GB of RAM. It comes as a one-node k3s cluster with the NVIDIA device plugin, which shares the GPU as 4 slots.</p>
+      <figure class="bl-shot"><img src={f('01-start-the-server.webp')} width="600" height="688" loading="lazy" alt="KodeBox: the new server form with the Kubernetes cluster on GPU image and the NVIDIA T4 size at 25 credits an hour, then the server mini-klustered provisioning in the list" /></figure>
+      <p>When I logged in, the cluster's own welcome message told me what I was working with:</p>
+      <figure class="bl-shot"><img src={f('02-the-goal.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal welcome: Ubuntu 24.04.5 LTS, Kubernetes v1.36.5+k3s1 on an NVIDIA GPU, single node controlplane, the GPU is shared as 4 nvidia.com/gpu slots" /></figure>
+
+      <h2>Step 1: the pod has nowhere to run</h2>
+      <p>First thing, always: look at the pod.</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl get pods -n ai -o wide</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('03-pod-is-pending.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: qwen-chat-5c8f4d7466-gppfj 0/1 Pending, age 2m8s, node none" /></figure>
+      <p><b>Pending</b>, and no node. That means the scheduler couldn't find a place for it. The pod's events say why:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl describe pod -n ai | tail -12</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('04-why-pending.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: Events, Warning FailedScheduling: 0/1 nodes are available: 1 node(s) had untolerated taint(s)" /></figure>
+      <p>"1 node(s) had untolerated taint(s)". A <b>taint</b> is a sign on a node that says "keep out, unless you have a matching pass". The pass is called a toleration. This pod has no pass. Which sign is it?</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl describe node controlplane | grep -A3 Taints</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('05-the-taint.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: Taints: nvidia.com/gpu=present:NoSchedule" /></figure>
+      <p><code>nvidia.com/gpu=present:NoSchedule</code>. This is a very common taint. Teams put it on GPU nodes so normal pods don't take up expensive machines. I could just remove it. But before I did, I wanted to check one more thing. Can Kubernetes even see the GPU?</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl get node controlplane -o jsonpath='&#123;.status.allocatable&#125;'; echo</span><span class="ln">kubectl get pods -A | grep -iv running</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('06-zero-gpu-slots.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: allocatable shows cpu 4, memory 16162304Ki, nvidia.com/gpu 0; pods not running: only qwen-chat Pending and completed helm install jobs" /></figure>
+      <p><code>"nvidia.com/gpu":"0"</code>. The welcome message said 4 GPU slots. The node is offering zero. So even with the taint gone, this pod would still be stuck. That's a second problem hiding behind the first.</p>
+
+      <h2>Fix 1: the GPU is fine, but Kubernetes can't see it</h2>
+      <p>Is the GPU really there? And what is supposed to tell Kubernetes about it?</p>
+      <div class="er-term"><pre><code><span class="ln">nvidia-smi -L; kubectl get ds -A</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('07-the-gpu-is-fine.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: GPU 0: Tesla T4; DaemonSet nvidia-device-plugin DESIRED 0 CURRENT 0, node selector nvidia.com/gpu.deploy.device-plugin=true" /></figure>
+      <p>The Tesla T4 is right there. That's the trap: when you see a healthy GPU, you think the GPU side is fine.</p>
+      <p>But look at the <b>device plugin</b>. It's the small program that tells Kubernetes "this node has GPUs". Its DaemonSet wants <b>0</b> copies. A DaemonSet runs one pod on every node that matches its node selector, and this one only runs on nodes with the label <code>nvidia.com/gpu.deploy.device-plugin=true</code>. Does my node have it?</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl get node controlplane --show-labels | tr ',' '\n' | grep -i nvidia</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('08-node-labels.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: the only NVIDIA label on the node is nvidia.com/gpu.present=true" /></figure>
+      <p>No. Only <code>nvidia.com/gpu.present=true</code>. So the plugin doesn't run, the node offers 0 GPUs, and no GPU pod can start. One missing label. I added it:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl label node controlplane nvidia.com/gpu.deploy.device-plugin=true</span><span class="ln">kubectl get pods -n nvidia-device-plugin</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('09-fix-the-label.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: node/controlplane labeled; nvidia-device-plugin-b7wgg 2/2 Running, 8 seconds old" /></figure>
+      <div class="er-term"><pre><code><span class="ln">kubectl get node controlplane -o jsonpath='&#123;.status.allocatable.nvidia\.com/gpu&#125;'; echo; kubectl get pods -n ai</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('10-four-slots-back.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: allocatable nvidia.com/gpu is 4; qwen-chat still 0/1 Pending" /></figure>
+      <p>The plugin started in seconds and the node offers <b>4</b> GPU slots again. The pod is still Pending, because the taint is still there.</p>
+      <figure class="bl-shot"><img src={f('map-1.webp')} width="1200" height="800" loading="lazy" alt="Cluster drawing after fix 1: the GPU plugin is green, running with 4 GPU slots; the Service, node taint, GPU setting and memory limit are still red; the pod is Pending" />
+        <figcaption>1 fixed, 4 to go.</figcaption></figure>
+
+      <h2>Fix 2: the locked door</h2>
+      <p>On a one-node cluster, there's no reason to keep normal pods off the GPU node. It's the only node. So I removed the taint. (On a real cluster with many nodes, I'd keep the taint and add a toleration to the GPU Deployment instead.)</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl taint node controlplane nvidia.com/gpu=present:NoSchedule-</span><span class="ln">kubectl get pods -n ai; kubectl describe pod -n ai | grep -A6 Events</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('11-remove-the-taint.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: node/controlplane untainted; the pod is now Running 0/1; events show Scheduled to controlplane, image vllm/vllm-openai:v0.31.0 already present, container created" /></figure>
+      <p>The <code>-</code> at the end means "remove". The pod got scheduled at once and started.</p>
+      <figure class="bl-shot"><img src={f('map-2.webp')} width="1200" height="800" loading="lazy" alt="Cluster drawing after fix 2: GPU plugin and node door are green; the pod starts, then crashes; the Service, GPU setting and memory limit are still red" />
+        <figcaption>2 fixed. The pod runs now, so the problems inside it can show up.</figcaption></figure>
+
+      <h2>Fix 3: it starts, then crashes</h2>
+      <p>I gave it 20 seconds and looked again:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl get pods -n ai; kubectl logs -n ai deploy/qwen-chat --tail=15</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('12-it-restarts.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: qwen-chat 0/1 Running, 1 restart 15 seconds ago, and no logs yet" /></figure>
+      <p>One restart already, and the new container has no logs yet. The crashed container's logs are kept, though. <code>--previous</code> shows them:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl logs -n ai deploy/qwen-chat --previous --tail=20</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('13-the-crash-log.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: a Python traceback in vllm platforms/cuda.py get_device_capability, calling pynvml.nvmlDeviceGetHandleByIndex(physical_device_id), ending in NVMLError_InvalidArgument: Invalid Argument" /></figure>
+      <p>vLLM asked the NVIDIA driver for a GPU by its number, and the driver said "Invalid Argument". Right after fixing two GPU problems, this looks like the GPU is still broken. But the plugin is fine and the pod got its GPU slot. So which GPU number is it asking for? That usually comes from one setting:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl get deploy qwen-chat -n ai -o jsonpath='&#123;range .spec.template.spec.containers[*].env[*]&#125;&#123;.name&#125;=&#123;.value&#125;&#123;"\n"&#125;&#123;end&#125;'</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('14-the-env.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: HF_HUB_OFFLINE=1, CUDA_VISIBLE_DEVICES=1, HF_HOME=/hf" /></figure>
+      <p><code>CUDA_VISIBLE_DEVICES=1</code>. GPUs are counted from 0. Inside this pod there is one GPU, number 0. This setting tells it to use GPU number 1, which doesn't exist. It's the kind of line that gets copied from a machine with many GPUs. The device plugin already gives the pod the right GPU, so the setting isn't needed at all. I removed it:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl set env deploy/qwen-chat -n ai CUDA_VISIBLE_DEVICES-</span><span class="ln">kubectl get pods -n ai</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('15-remove-the-env.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: deployment env updated; a new pod qwen-chat-7f44b67bbb-vhpm9 starts next to the old one" /></figure>
+      <figure class="bl-shot"><img src={f('map-3.webp')} width="1200" height="800" loading="lazy" alt="Cluster drawing after fix 3: GPU plugin, node door and GPU setting are green; the pod is OOMKilled, exit 137; the memory limit and the Service are still red" />
+        <figcaption>3 fixed. Changing the env made a new pod, and it got further.</figcaption></figure>
+
+      <h2>Fix 4: killed while loading the model</h2>
+      <p>A minute later, the new pod had restarted too. This time the reason was different:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl describe pod -n ai qwen-chat-7f44b67bbb-vhpm9 | grep -A8 'Last State'</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('16-oomkilled.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: the new pod has 1 restart; Last State Terminated, Reason OOMKilled, Exit Code 137, ran for about 54 seconds" /></figure>
+      <p><b>OOMKilled, exit code 137</b>. The container used more memory than it was allowed, and the kernel killed it. This is normal RAM, not GPU memory. A GPU running out of memory gives you a CUDA error, not a 137.</p>
+      <p>But the Deployment doesn't set any memory limit. So where did a limit come from?</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl get pod -n ai qwen-chat-7f44b67bbb-vhpm9 -o jsonpath='&#123;.spec.containers[0].resources&#125;'; echo</span><span class="ln">kubectl get limitrange,resourcequota -n ai</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('17-who-set-2gi.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: the pod has limits cpu 2, memory 2Gi, nvidia.com/gpu 1 and requests cpu 250m, memory 512Mi; the namespace has a LimitRange called defaults" /></figure>
+      <div class="er-term"><pre><code><span class="ln">kubectl get deploy qwen-chat -n ai -o jsonpath='&#123;.spec.template.spec.containers[0].resources&#125;'; echo</span><span class="ln">kubectl describe limitrange defaults -n ai</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('18-the-limitrange.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: the Deployment only sets limits nvidia.com/gpu 1; the LimitRange gives every container a default memory request of 512Mi and a default limit of 2Gi" /></figure>
+      <p>Found it. The Deployment only asks for a GPU. The namespace has a <b>LimitRange</b>, which fills in defaults for any container that doesn't set its own: 2 GiB of memory. Loading this model needs more than that. The pod spec says 2Gi, but the Deployment never asked for it, which is why it's easy to miss.</p>
+      <p>The fix that lasts is to set memory on the Deployment itself, so it doesn't depend on a default:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl set resources deploy/qwen-chat -n ai --requests=memory=4Gi --limits=memory=6Gi</span><span class="ln">kubectl get pods -n ai</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('19-more-memory.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: resource requirements updated; a new pod qwen-chat-698c7f7b5-6d7sf is Running 0/1, and the old one is OOMKilled" /></figure>
+      <p>Then I waited for vLLM to load the model:</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl get pods -n ai</span><span class="ln">kubectl logs -n ai qwen-chat-698c7f7b5-6d7sf --tail=6</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('20-ready.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: the new pod has 0 restarts at 113 seconds, then 1/1 Running at 2m44s; logs end with Application startup complete and GET /health 200 OK" /></figure>
+      <p><b>1/1 Running, 0 restarts.</b> The log says "Application startup complete", and the health check answers 200. Everything looks green.</p>
+      <figure class="bl-shot"><img src={f('map-4.webp')} width="1200" height="800" loading="lazy" alt="Cluster drawing after fix 4: everything is green and the pod is Running, Ready 1/1, except the Service, which still sends to port 8080; there is still no answer" />
+        <figcaption>4 fixed. The pod is healthy. One red box left.</figcaption></figure>
+
+      <h2>Fix 5: everything is green, and it still doesn't work</h2>
+      <p>I ran the test from the start:</p>
+      <figure class="bl-shot"><img src={f('21-test-fails.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: the test curl prints nothing and exit=7" /></figure>
+      <p>Nothing. <code>exit=7</code> is curl's code for "couldn't connect". The pod is Ready, so the problem is between my curl and the pod. That's the Service.</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl get svc,endpointslices -n ai; kubectl get pods -n ai --show-labels</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('22-the-service.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: service qwen-chat port 8000/TCP; the endpoint slice points to 10.42.0.17 on port 8080; the pod has label app=qwen-chat" /></figure>
+      <p>The Service found the pod (the labels match and there's an endpoint), so it's not a selector problem. But look at the ports. The Service listens on 8000 and sends traffic to the pod on <b>8080</b>. Which port is the model really on?</p>
+      <figure class="bl-shot"><img src={f('23-wrong-port.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: the Service has port 8000 and targetPort 8080; the pod's containerPort is 8000; a health check on the pod at 8000 returns 200 and at 8080 returns 000" /></figure>
+      <p>The pod listens on <b>8000</b>. Asking it directly on 8000 gives 200. On 8080 there's nothing. The readiness check talks to the pod on 8000 directly, which is why the pod looked perfect while the Service sent everyone to the wrong door.</p>
+      <div class="er-term"><pre><code><span class="ln">kubectl patch svc qwen-chat -n ai --type=json -p '[&#123;"op":"replace","path":"/spec/ports/0/targetPort","value":8000&#125;]'</span></code></pre></div>
+      <figure class="bl-shot"><img src={f('24-fix-the-port.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: service/qwen-chat patched; the test curl returns a chat completion: Kubernetes is a system for managing containerized applications across cloud environments; exit=0" /></figure>
+      <p><b>"Kubernetes is a system for managing containerized applications across cloud environments."</b></p>
+      <p>The same answer the AI got before it broke everything. Last check:</p>
+      <figure class="bl-shot"><img src={f('25-all-green.webp')} width={T.w} height={T.h} loading="lazy" alt="Terminal: qwen-chat 1/1 Running, 0 restarts; Tesla T4, 2881 MiB used of 15360 MiB" /></figure>
+      <figure class="bl-shot"><img src={f('map-5.webp')} width="1200" height="800" loading="lazy" alt="Cluster drawing after fix 5: every part is green and the answer comes back: Kubernetes is a system for managing containerized applications across cloud environments" />
+        <figcaption>All 5 fixed. The question goes in, the answer comes out.</figcaption></figure>
+
+      <h2>Opening the sealed answers</h2>
+      <p>Only now did I open the AI's file. I'd found all 5. My order was a little different from the one it planned:</p>
+      <table class="bl-table">
+        <thead><tr><th>What it broke</th><th>What I saw first</th><th>My fix</th></tr></thead>
+        <tbody>
+          <tr><td>Taint on the node</td><td>Pending: untolerated taint</td><td><code>kubectl taint ... NoSchedule-</code></td></tr>
+          <tr><td>Device plugin only runs on a label the node doesn't have</td><td>Node offers 0 GPUs, DaemonSet wants 0</td><td><code>kubectl label node ...</code></td></tr>
+          <tr><td><code>CUDA_VISIBLE_DEVICES=1</code></td><td>Crash: NVMLError_InvalidArgument</td><td><code>kubectl set env ... CUDA_VISIBLE_DEVICES-</code></td></tr>
+          <tr><td>LimitRange with a 2 GiB default</td><td>OOMKilled, exit 137</td><td><code>kubectl set resources ...</code></td></tr>
+          <tr><td>Service <code>targetPort</code> 8080</td><td>Pod Ready, curl exit 7</td><td><code>kubectl patch svc ...</code></td></tr>
+        </tbody>
+      </table>
+      <p>It planned the taint as the first problem and the plugin as the second. I fixed the plugin first because I checked how many GPUs the node offered before I removed the taint. It also told me a few sneaky things it did: it deleted the old events so they wouldn't give anything away, and the device plugin itself had a pass for the taint, so all the system pods looked healthy. Only my app was blocked.</p>
+
+      <h2>The order I check things in</h2>
+      <p>This is the order I've used for years, and it worked again here. Start at the bottom, where the pod has to land, and work up to where your request comes in:</p>
+      <ol>
+        <li><b>Can the pod be placed?</b> <code>kubectl get pods</code>, then <code>describe</code> and read the Events. Pending means look at the node: taints, labels, and what the node offers (<code>allocatable</code>).</li>
+        <li><b>Can Kubernetes see the GPU?</b> If <code>nvidia.com/gpu</code> is 0, check the device plugin pods, not the GPU. <code>nvidia-smi</code> working on the host doesn't mean Kubernetes knows about it.</li>
+        <li><b>Does the container stay up?</b> Restarts mean read <code>logs --previous</code> and <code>Last State</code>. Exit 137 is memory. A traceback in the logs points at the app or its settings.</li>
+        <li><b>What does the pod really get?</b> Compare the Deployment with the running pod. Anything the pod has that the Deployment doesn't came from somewhere else, like a LimitRange.</li>
+        <li><b>Does traffic reach it?</b> Ready only means the health check passed. Check the Service's <code>targetPort</code> against the pod's port, and try the pod directly.</li>
+      </ol>
+
+      <h2>Stopping the server</h2>
+      <p>KodeBox log: created {RUN.created}, stop requested {RUN.stopAsked}, stopped {RUN.stopped}. {RUN.minutes} minutes from start to stop, {RUN.stop} of them stopping, and {RUN.credits} credits. About 15 of those minutes were the AI setting up and breaking things.</p>
+
+      <h2>What this doesn't tell you</h2>
+      <ul>
+        <li>It's one node. On a real cluster, a missing label or a taint affects only some nodes, which makes it harder to spot.</li>
+        <li>The AI knew these were going into a write-up, so it kept every problem fair and findable. Real broken clusters aren't always that kind.</li>
+        <li>9 minutes is one run, by someone who has seen most of these before. If you're new, it'll take longer, and that's fine.</li>
+        <li>I fixed the memory by setting it on the Deployment. Raising or removing the LimitRange would also work. Which one is right depends on who owns the namespace.</li>
+      </ul>
+
+      <h2>Hey community, KodeKloud has a bigger version of this coming</h2>
+      <p>What you just read was the mini version. One cluster, one AI as the other side, and me.</p>
+      <p>The real thing is not mine. It's <b>Klustered Season 1</b>, a new live show from <b>KodeKloud and Rawkode Academy</b>, hosted by David Flanagan, starting on <b>13 January 2027</b>. Two real engineers break Kubernetes GPU clusters for each other, then race to fix the one they get, live. 8 weeks, 8 broken clusters.</p>
+      <p>Same flavor as this post, but much harder. A real engineer breaks things in ways an AI won't think of, and you get to watch experienced people work it out when they don't know the answer yet. I learned more from watching other people debug than from any doc, so I'll be watching it every week. I wanted you to hear about it early. Put 13 January in your calendar.</p>
+
+      <RunItBox number={11} servers={[
+        { template: 'Kubernetes cluster on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, one-node k3s with the NVIDIA device plugin', minutes: RUN.minutes, stop: RUN.stop, credits: RUN.credits },
+      ]} />
+      <CoursesBox slug="ai-broke-my-cluster" />
+      <BenchLogSeries slug="ai-broke-my-cluster" part="nav" />
+    </article>
+
+    <aside class="bl-side" aria-label="Bench Log #11 at a glance">
+      <div class="bl-card">
+        <p class="bl-card-tag">5 broken things, found in this order</p>
+        <ul class="bl-meter">
+          <li><span>GPU plugin not running</span><b>0 GPUs</b><i style="--w:100%"></i></li>
+          <li><span>Taint on the node</span><b>Pending</b><i style="--w:100%"></i></li>
+          <li><span>Wrong GPU number</span><b>crash</b><i style="--w:100%"></i></li>
+          <li><span>2 GiB memory default</span><b>137</b><i style="--w:100%"></i></li>
+          <li><span>Service sends to 8080</span><b>exit 7</b><i style="--w:100%"></i></li>
+        </ul>
+        <p class="bl-card-foot">About 9 minutes from the first command to the answer. One Tesla T4, k3s, vLLM with Qwen3 0.6B.</p>
+      </div>
+      <BenchLogSeries slug="ai-broke-my-cluster" part="list" />
+    </aside>
+  </div>
+</Base>

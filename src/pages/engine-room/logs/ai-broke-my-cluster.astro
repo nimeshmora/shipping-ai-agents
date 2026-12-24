@@ -189,9 +189,10 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
         <li>I fixed the memory by setting it on the Deployment. Raising or removing the LimitRange would also work. Which one is right depends on who owns the namespace.</li>
       </ul>
 
-      <h2>If you want more of this</h2>
-      <p>This was a small version, with an AI as the other side. The real thing is better. In <b>Klustered Season 1</b> by KodeKloud and Rawkode Academy, two engineers break clusters for each other, then race to fix the one they get, live. Kubernetes GPU clusters, every week for 8 weeks, starting <b>13 January 2027</b>, hosted by David Flanagan.</p>
-      <p>A real engineer breaks things in ways an AI won't think of, and you get to see how experienced people think when they don't know the answer yet. Watching other people debug is the fastest way I know to get better at it.</p>
+      <h2>Hey community, something bigger is coming</h2>
+      <p>What you just read was the mini version. One cluster, one AI as the other side, and me.</p>
+      <p>The bigger version of exactly this starts on <b>13 January 2027</b>. It's <b>Klustered Season 1</b> by KodeKloud and Rawkode Academy, hosted by David Flanagan. Two real engineers break Kubernetes GPU clusters for each other, then race to fix the one they get, live. 8 weeks, 8 broken clusters.</p>
+      <p>Same flavor as this post, but much harder. A real engineer breaks things in ways an AI won't think of, and you get to watch experienced people work it out when they don't know the answer yet. I learned more from watching other people debug than from any doc, so I'll be watching every week. Put 13 January in your calendar and come along.</p>
 
       <RunItBox number={11} servers={[
         { template: 'Kubernetes cluster on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, one-node k3s with the NVIDIA device plugin', minutes: RUN.minutes, stop: RUN.stop, credits: RUN.credits },

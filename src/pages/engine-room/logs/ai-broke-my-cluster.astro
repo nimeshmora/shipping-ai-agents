@@ -19,7 +19,7 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
   -H 'Content-Type: application/json' \\
   -d '{"model":"Qwen/Qwen3-0.6B","messages":[{"role":"user","content":"What is Kubernetes? One sentence."}],"max_tokens":60,"chat_template_kwargs":{"enable_thinking":false}}'`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/11/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI agent to break my GPU Kubernetes cluster in 5 ways and hide what it did. Then I fixed it live, one clue at a time, until the model answered again. Every command and output is here. A small taste of Klustered Season 1, starting 13 January 2027.">
+<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/11/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI agent to break my GPU Kubernetes cluster in 5 ways and hide what it did. Then I fixed it live, one clue at a time, until the model answered again. A small warm-up for Klustered Season 1 by KodeKloud and Rawkode Academy, where two engineers break each other's clusters and race to fix them, live from 13 January 2027.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
@@ -42,9 +42,9 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
     <article class="bl-main">
 
       <h2>Why I did this</h2>
-      <p>KodeKloud and Rawkode Academy are starting <b>Klustered Season 1</b> on <b>13 January 2027</b>. It's a live debugging challenge on Kubernetes GPU clusters: 8 weeks, 8 broken clusters, and experts fixing them live, hosted by David Flanagan.</p>
-      <p>I wanted to try a small version of that before it starts. One GPU cluster, a few broken things, and me with a terminal.</p>
-      <p>The catch: if I break it myself, I already know the answers. So I asked an AI agent to do it. It got its own terminal, set up a small AI model on the GPU, checked that it worked, and then broke it in 5 ways. It cleared its shell history and wrote the answers in a sealed file that I only opened at the end.</p>
+      <p>KodeKloud and Rawkode Academy are starting <b>Klustered Season 1</b> on <b>13 January 2027</b>, hosted by David Flanagan. It's a live debugging challenge on Kubernetes GPU clusters, 8 weeks and 8 broken clusters.</p>
+      <p>The idea is simple and a bit mean. Two real engineers each break a cluster for the other one. Then they swap, and each has to fix the cluster they were handed, live, while you watch. The goal is a working cluster.</p>
+      <p>I wanted to try a small version of that before it starts. The problem: I didn't have a second engineer, and if I break a cluster myself, I already know the answers. So I gave the breaking job to an AI agent and played the fixer myself. It got its own terminal, set up a small AI model on the GPU, checked that it worked, and then broke it in 5 ways. It cleared its shell history and wrote the answers in a sealed file that I only opened at the end.</p>
       <p>All it told me was the goal: <b>make the model answer this question again.</b></p>
       <div class="er-term"><pre><code>{test.split('\n').map((l, i) => <span class={i ? 'ln-plain' : 'ln'}>{l}</span>)}</code></pre></div>
       <p>It took me about <b>9 minutes</b> from the first command to the answer. Here is every step, with the real output.</p>
@@ -190,7 +190,8 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
       </ul>
 
       <h2>If you want more of this</h2>
-      <p>This was a small, one-person version. <b>Klustered Season 1</b> by KodeKloud and Rawkode Academy starts on <b>13 January 2027</b>: broken Kubernetes GPU clusters, fixed live by experts, every week for 8 weeks. Watch how other people debug. It's the fastest way I know to get better at it.</p>
+      <p>This was a small version, with an AI as the other side. The real thing is better. In <b>Klustered Season 1</b> by KodeKloud and Rawkode Academy, two engineers break clusters for each other, then race to fix the one they get, live. Kubernetes GPU clusters, every week for 8 weeks, starting <b>13 January 2027</b>, hosted by David Flanagan.</p>
+      <p>A real engineer breaks things in ways an AI won't think of, and you get to see how experienced people think when they don't know the answer yet. Watching other people debug is the fastest way I know to get better at it.</p>
 
       <RunItBox number={11} servers={[
         { template: 'Kubernetes cluster on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, one-node k3s with the NVIDIA device plugin', minutes: RUN.minutes, stop: RUN.stop, credits: RUN.credits },

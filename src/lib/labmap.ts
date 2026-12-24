@@ -295,6 +295,7 @@ Linux and the server [linux] #84cc16
 `;
 
 export const PLACES: Record<string, { main: string; also: string[] }> = {
+  'ai-broke-my-cluster': { main: 'k8s/debug/pending', also: ['k8s/gpuaccess/plugin', 'k8s/sched/taints', 'k8s/debug/crash', 'k8s/debug/oomkilled', 'k8s/gpuaccess/sharing/slicing', 'serve/engines/vllm', 'gpu/hw/models/t4'] },
   'why-llm-d': { main: 'serve/scaleout/kvroute/llmd', also: ['serve/memtricks/prefix', 'gpu/mem/kv', 'serve/perf/latency/ttft', 'serve/scaleout/lb', 'serve/engines/vllm', 'gpu/hw/models/t4'] },
   'what-is-cuda': { main: 'linux/drivers/cuda', also: ['gpu/hw/chip/sm', 'linux/containers/gpuct', 'serve/engines/ollama', 'gpu/hw/models/t4', 'gpu/cpu/cpuonly'] },
   'gpu-vs-cpu': { main: 'gpu/hw/chip/sm', also: ['gpu/cpu/cpuonly', 'gpu/hw/links/pcie', 'gpu/hw/models/t4'] },

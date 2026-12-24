@@ -18,6 +18,23 @@ export type Run = {
 
 export const runs: Run[] = [
   {
+    date: '2026-12-24',
+    series: 'GPU test',
+    title: 'I asked AI to break my GPU Kubernetes cluster. Then I fixed it live.',
+    href: 'engine-room/logs/ai-broke-my-cluster/',
+    result: '5 hidden problems, fixed in about 9 minutes',
+    line: 'An AI agent broke a one-node GPU cluster in 5 ways and sealed the answers. I fixed it one clue at a time: a missing label, a taint, a wrong GPU number, a 2 GiB memory default and a Service on the wrong port.',
+    image: 'bench-logs/11/map-0.webp',
+    imageAlt: 'Drawing of the broken cluster: 5 red parts between the question and the GPU, and the GPU itself green',
+    imageBar: 'mini-klustered',
+    stats: [
+      { value: '5 of 5', label: 'broken things found' },
+      { value: '9 min', label: 'first command to the answer' },
+      { value: '36 min', label: 'whole run, 12 credits' },
+    ],
+    cta: 'Read the debugging',
+  },
+  {
     date: '2026-12-18',
     series: 'Linux experiment',
     title: 'I ran rm -rf / on purpose',

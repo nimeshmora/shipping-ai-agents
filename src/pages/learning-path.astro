@@ -7,7 +7,6 @@ import { url } from '../lib/url';
 import { notebook } from '../lib/notebooks';
 import { allChapters, chapterHref } from '../lib/chapters';
 import { benchLogs } from '../lib/benchlogs';
-import CoursesBox from '../components/CoursesBox.astro';
 import StageSketch from '../components/StageSketch.astro';
 import BrandLogo from '../components/BrandLogo.astro';
 import CertCard from '../components/CertCard.astro';
@@ -195,6 +194,7 @@ const pview = phases.map((p) => ({
   steps: p.stages.map((n) => ({ n, ...view[n - 1] })),
   certs: p.certs.map(certView),
   branches: (p.branches ?? []).map((b) => ({ name: b.name, certs: b.certs.map(certView) })),
+  cross: p.cross ? { ...p.cross, c: certView(p.cross.cert) } : null,
   // The phase's KodeKloud courses for the tree, once each, in stage order.
   courses: [...new Map(p.stages.flatMap((n) => view[n - 1].courses).map((c) => [c.key, c])).values()],
 }));
@@ -226,7 +226,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
       ))}
     </div>
 
-    <p class="aie-lead st-intro">Read the tree top to bottom. The trunk is shared. After phase 3 it splits into the two tracks. In every phase: what you learn, the hands-on courses for it, and the certificate that proves it. Dashed ones are optional.</p>
+    <p class="aie-lead st-intro">Read the tree top to bottom. The trunk is shared. After phase 3 it splits into the two tracks. <b>Click any phase or stage</b> to open everything for it: the words you'll hear, what to practise, free chapters, real GPU tests and courses. Dashed certificates are optional.</p>
 
     <nav class="tr" aria-label="The path as a tree: shared phases, then two tracks">
       <p class="tr-both">Both roles</p>
@@ -296,7 +296,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                         </ul>
                       </div>
                     )}
-                    <p class="tr-side tr-side-p">{p.branches.length ? 'Pick a branch' : 'Prove it'}</p>
+                    <p class="tr-side tr-side-p">{p.branches.length ? (p.stages.length ? 'Prove it: pick your route' : 'Pick a branch') : 'Prove it'}</p>
                     {p.branches.length ? (
                       <div class="tr-branches">
                         {p.branches.map((b) => (
@@ -305,6 +305,12 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                       </div>
                     ) : (
                       <ul>{p.certs.map((c) => <li><CertCard {...c} what={undefined} track={c.key} /></li>)}</ul>
+                    )}
+                    {p.cross && (
+                      <a class="tr-cross" href={`#phase-${p.cross.to}`}>
+                        <span class="tr-cross-arrow" aria-hidden="true">&larr;</span>
+                        <span><b>Cross-track to {p.cross.c.code}</b> {p.cross.why}</span>
+                      </a>
                     )}
                   </div>
                 </div>
@@ -315,17 +321,14 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
         </div>
       </div>
     </nav>
-    <p class="tr-note">NVIDIA's exams are pass/fail, taken online, and the certificate lasts two years. The associate exams are one hour and test the ideas. The professional ones are two hours, and for NCP-AII NVIDIA recommends two to three years of hands-on work with GPU servers and clusters, which is what the phases before it give you practice in. Lengths and prices are from NVIDIA's page in December 2026; they change, so check the exam page before you book.</p>
+    <p class="tr-note">NVIDIA's exams are pass/fail, taken online, and the certificate lasts two years. The associate exams are one hour and test the ideas. The professional ones are two hours, and NVIDIA asks for two to three years of hands-on work with GPU servers and clusters for NCP-AII and NCP-AIO. The phases before them give you the practice, not the years. At phase 4 NVIDIA's professional tier splits in two: operations and platform (NCP-AIO) or hardware and architecture (NCP-AII). Lengths and prices are from NVIDIA's page in December 2026; they change, so check the exam page before you book.</p>
   </section>
 
-  {pview.map((p, i) => (
-    <>
-    {(i === 0 || pview[i - 1].track !== p.track) && (
-      <div class="ph-track" id={p.track === 'both' ? undefined : `section-${p.track}`} style={`--t:${p.track === 'both' ? 'var(--x-text)' : TRACKS[p.track].hue}`}>
-        <span>{p.track === 'both' ? 'Phases 1 to 3' : p.track === 'infra' ? 'Track A' : 'Track B'}</span>
-        <h2>{trackName[p.track]}</h2>
-      </div>
-    )}
+  {/* Each phase opens in a side panel from the tree (script at the end), so the page stays one screen of tree, not a long scroll.
+      The panels are in the page HTML, so search engines still see every word. */}
+  {pview.map((p) => (
+    <dialog class="pd" id={`pd-${p.id}`} aria-label={`Phase ${p.n}: ${p.name}`} style={`--h:${p.hue}`}>
+    <div class="pd-bar"><span>{trackName[p.track]} &middot; phase {p.n}</span><button type="button" class="pd-close" data-close aria-label="Close">&times;</button></div>
     <section class="ph" id={`phase-${p.id}`} style={`--h:${p.hue}`}>
       <header class="ph-head">
         <div class="ph-title">
@@ -340,12 +343,18 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
           <p class="st-devops"><b>Coming from DevOps, platform or SRE?</b> You already have phases 1 and 2. Start here. This is the new part: GPUs, models and serving.</p>
         )}
         <div class="ph-certs">
-          <p class="st-sub">{p.branches.length ? 'Pick one branch' : 'Finish the phase with'}</p>
+          <p class="st-sub">{p.branches.length ? (p.stages.length ? 'Finish the phase with one route, or both' : 'Pick one branch') : 'Finish the phase with'}</p>
           <ul>
             {p.certs.map((c) => (
               <li><CertCard {...c} branch={p.branches.find((b) => b.certs.some((x) => x.key === c.key))?.name} track={c.key} /></li>
             ))}
           </ul>
+          {p.cross && (
+            <a class="tr-cross ph-cross" href={`#phase-${p.cross.to}`}>
+              <span class="tr-cross-arrow" aria-hidden="true">&#8644;</span>
+              <span><b>Cross-track to {p.cross.c.code}, {p.cross.c.name}</b> {p.cross.why}</span>
+            </a>
+          )}
         </div>
       </header>
 
@@ -428,7 +437,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
     ); })}
   </ol>}
     </section>
-    </>
+    </dialog>
   ))}
 
   <section class="aie st-end">
@@ -440,8 +449,39 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
       <li><b>Write it down</b> What broke included.</li>
       <li><b>Certify</b> Take the phase's exam once you've done the work. The certificate gets you the interview. The write-ups get you the job.</li>
     </ol>
-    <CoursesBox slug="learning-path" />
   </section>
+  <script is:inline>
+  // Phase panels: a link to #phase-<id> or #step-<n> opens that phase's panel (and scrolls to the stage).
+  // Works for links on this page, links from other pages (the front page road) and the back button's hash.
+  (function () {
+    var current = null;
+    function show(hash) {
+      if (!hash || hash.length < 2) return false;
+      var el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      var d = el && el.closest('dialog.pd');
+      if (!d || !d.showModal) return false;
+      if (current && current !== d) current.close();
+      if (!d.open) d.showModal();
+      current = d;
+      if (el.classList.contains('ph')) d.scrollTop = 0; else el.scrollIntoView({ block: 'start' });
+      history.replaceState(null, '', hash);
+      return true;
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#phase-"],a[href^="#step-"]');
+      if (a && show(a.getAttribute('href'))) e.preventDefault();
+    });
+    document.querySelectorAll('dialog.pd').forEach(function (d) {
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      d.querySelector('[data-close]').addEventListener('click', function () { d.close(); });
+      d.addEventListener('close', function () {
+        if (current === d) current = null;
+        if (/^#(phase|step)-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+      });
+    });
+    if (/^#(phase|step)-/.test(location.hash)) show(location.hash);
+  })();
+  </script>
 </Base>
 
 <style>
@@ -523,14 +563,27 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr-branches{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .tr-branches > div{display:grid;gap:8px}
   .tr-branch{margin:0;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h)}
+  .tr-cross{position:relative;z-index:1;display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;border:2px dashed color-mix(in srgb,#e8701c 70%,var(--x-line2));background:color-mix(in srgb,#e8701c 6%,transparent);color:var(--x-text);text-decoration:none;font-size:.86rem;line-height:1.4}
+  .tr-cross:hover{border-style:solid;color:var(--x-text);text-decoration:none}
+  .tr-cross b{display:block;color:#e8701c;font-size:.9rem}
+  .tr-cross-arrow{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e8701c;color:#fff;font-weight:900}
+  .ph-cross{margin-top:12px;max-width:640px}
   .tr-dest{position:relative;z-index:1;justify-self:start;margin:4px 0 0;padding:9px 16px;border-radius:999px;background:var(--x-card);border:2px solid var(--t);color:var(--x-text);font-weight:800}
   .tr-dest span{color:var(--t)}
 
-  /* Track headers between the phase sections */
-  .ph-track{margin:70px 0 -26px;padding-left:16px;border-left:6px solid var(--t)}
-  .ph-track span{font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--t)}
-  .ph-track h2{margin:2px 0 0;font-size:clamp(1.8rem,3vw,2.4rem);font-weight:800;letter-spacing:-.02em;line-height:1.1}
-  .ph-track + .ph{margin-top:44px}
+  /* Phase panels: slide in from the right over the tree */
+  .pd{position:fixed;inset:0 0 0 auto;margin:0;width:min(940px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;padding:0 28px 48px;border:0;border-left:6px solid var(--h);background:var(--x-bg);color:var(--x-text);overflow:auto;overscroll-behavior:contain;box-shadow:-30px 0 60px -20px rgba(0,0,0,.45)}
+  .pd::backdrop{background:rgba(10,14,20,.55);backdrop-filter:blur(2px)}
+  .pd[open]{animation:pd-in .22s ease-out}
+  @keyframes pd-in{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
+  .pd-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 -28px 18px;padding:12px 28px;background:color-mix(in srgb,var(--x-bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--x-line)}
+  .pd-bar span{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h)}
+  .pd-close{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--x-line2);background:var(--x-card);color:var(--x-text);font-size:1.6rem;line-height:1;cursor:pointer}
+  .pd-close:hover{border-color:var(--h)}
+  .pd .ph{margin:0}
+  .pd .st{scroll-margin-top:76px}
+  :global(body:has(dialog.pd[open])){overflow:hidden}
+  .tr-lsteps a,.tr-learn a,.tr-node,.tr-lnode{cursor:pointer}
   .tr-note{margin:12px 0 0;font-size:.9rem;line-height:1.55;color:var(--x-muted);max-width:820px}
 
   /* A phase: its header with the cert attached, then its stages */
@@ -634,6 +687,8 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
     .tr-lcard{margin-left:52px}
     .tr-branches{grid-template-columns:1fr}
     .ph-n{width:48px;height:48px;font-size:1.3rem}
+    .pd{padding:0 14px 40px;border-left-width:4px}
+    .pd-bar{margin:0 -14px 14px;padding:10px 14px}
     .st{grid-template-columns:40px minmax(0,1fr);gap:12px}
     .st-n{width:40px;height:40px;font-size:1.1rem}
     .st-rail::after{top:40px}
@@ -647,5 +702,5 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
     .st-devops{margin-left:0}
     .st-how{grid-template-columns:1fr 1fr}
   }
-  @media (prefers-reduced-motion:reduce){.tr-dot{transition:none}.tr-node:hover .tr-dot{transform:none}}
+  @media (prefers-reduced-motion:reduce){.pd[open]{animation:none}.tr-dot{transition:none}.tr-node:hover .tr-dot{transform:none}}
 </style>

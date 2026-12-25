@@ -17,8 +17,8 @@ export const CERTS = {
   cka: { by: 'Linux Foundation', code: 'CKA', name: 'Certified Kubernetes Administrator', level: 'Hands-on exam', href: `${LF}certified-kubernetes-administrator-cka/`, what: 'Run and fix a real cluster against the clock.', prep: 'cka' },
   aiio: { by: 'NVIDIA', code: 'NCA-AIIO', name: 'AI Infrastructure and Operations', level: 'Associate', href: `${NV}ai-infrastructure-operations-associate/`, what: 'Your first NVIDIA cert: the basics of AI computing for infrastructure and operations.', exam: '1 hour · $125' },
   genl: { by: 'NVIDIA', code: 'NCA-GENL', name: 'Generative AI LLMs', level: 'Associate', href: `${NV}generative-ai-llm-associate/`, what: 'The FDE\'s first NVIDIA cert: building and running apps on large language models.', prep: 'nca-genl' },
-  aii: { by: 'NVIDIA', code: 'NCP-AII', name: 'AI Infrastructure', level: 'Professional', href: `${NV}ai-infrastructure-professional/`, what: 'Deploy, configure and validate NVIDIA AI infrastructure: bring up the servers, install the cluster, prove it works.', exam: '2 hours · $400' },
-  aio: { by: 'NVIDIA', code: 'NCP-AIO', name: 'AI Operations', level: 'Professional', href: `${NV}ai-operations-professional/`, what: 'Monitor, troubleshoot and optimize NVIDIA AI infrastructure once it runs.', exam: '2 hours · $500' },
+  aii: { by: 'NVIDIA', code: 'NCP-AII', name: 'AI Infrastructure', level: 'Professional', href: `${NV}ai-infrastructure-professional/`, what: 'Bring up GPU servers and clusters and prove they work: HGX systems and BMC, the control plane, NCCL and HPL tests, BlueField.', exam: '2 hours · $400' },
+  aio: { by: 'NVIDIA', code: 'NCP-AIO', name: 'AI Operations', level: 'Professional', href: `${NV}ai-operations-professional/`, what: 'Run the GPU platform every day: Kubernetes, Slurm and Run:ai scheduling, MIG, monitoring with DCGM, and fixing it when it breaks.', exam: '2 hours · $500' },
   ain: { by: 'NVIDIA', code: 'NCP-AIN', name: 'AI Networking', level: 'Professional', href: `${NV}ai-networking-professional/`, what: 'Deploy and configure NVIDIA networking, the fast links between GPU servers for models too big for one.', exam: '2 hours · $500' },
   apc: { by: 'NVIDIA', code: 'NCA-APC', name: 'AI Power and Cooling', level: 'Associate', href: `${NV}ai-power-and-cooling-associate/`, what: 'The power, cooling and mechanical systems behind AI data centers, and working safely with the other trades.', exam: '1 hour · $125' },
   ari: { by: 'NVIDIA', code: 'NCP-ARI', name: 'AI Rack and Interconnect', level: 'Professional', href: `${NV}ai-rack-and-interconnect-professional/`, what: 'Safely install, cable and connect NVIDIA AI infrastructure in the rack.', exam: '2 hours · $400' },
@@ -50,21 +50,30 @@ export const TRACKS = {
 // The stages grouped into phases. Each phase ends with a cert that proves it.
 // `id` is the anchor (#phase-<id>), `n` the number people see (both tracks have a phase 4 and 5).
 // `gains`: the skills you come out of the phase with, a few words each, for the front page road.
-// `branches`: the specialties a phase forks into, each with its certs in order.
-export type Phase = { id: string; n: number; track: Track; name: string; line: string; hue: string; stages: number[]; certs: CertKey[]; gains: string[]; branches?: { name: string; certs: CertKey[] }[] };
+// `branches`: the routes a phase forks into, each with its certs in order (NVIDIA's own split for the professional tier:
+//   Operations and platform = NCP-AIO, Hardware and architecture = NCP-AII, from their exam pages).
+// `cross`: a cert from the other track that this phase leads to as well (Generative AI side to NCP-AIO).
+export type Phase = { id: string; n: number; track: Track; name: string; line: string; hue: string; stages: number[]; certs: CertKey[]; gains: string[]; branches?: { name: string; certs: CertKey[] }[]; cross?: { cert: CertKey; to: string; why: string } };
 export const PHASES: Phase[] = [
   { id: '1', n: 1, track: 'both', name: 'The ground', line: 'The server and the box the app ships in.', hue: '#0e9f8e', stages: [1, 2], certs: ['lfcs'], gains: ['Linux servers', 'Networking basics', 'Python', 'Docker'] },
   { id: '2', n: 2, track: 'both', name: 'Kubernetes', line: 'Where the models will run, next to everything else.', hue: '#3b6ef5', stages: [3], certs: ['kcna', 'cka'], gains: ['Run a cluster', 'Fix broken pods'] },
   { id: '3', n: 3, track: 'both', name: 'AI on one GPU', line: 'The new part: how a model runs and how you serve it.', hue: '#7c4dff', stages: [4, 5], certs: ['aiio'], gains: ['GPU memory', 'Serving with vLLM', 'Batching'] },
-  { id: 'infra-4', n: 4, track: 'infra', name: 'AI at scale', line: 'Many GPUs, real users, every day.', hue: '#e8701c', stages: [6, 7], certs: ['aii', 'aio'], gains: ['GPUs on Kubernetes', 'llm-d', 'Monitoring and cost'] },
+  { id: 'infra-4', n: 4, track: 'infra', name: 'AI at scale', line: 'Many GPUs, real users, every day.', hue: '#e8701c', stages: [6, 7], certs: ['aio', 'aii'], gains: ['GPUs on Kubernetes', 'llm-d', 'Monitoring and cost'],
+    branches: [
+      { name: 'Operations and platform', certs: ['aio'] },
+      { name: 'Hardware and architecture', certs: ['aii'] },
+    ],
+  },
   {
-    id: 'infra-5', n: 5, track: 'infra', name: 'Specialise', line: 'Pick the branch your job needs most.', hue: '#dc2626', stages: [],
+    id: 'infra-5', n: 5, track: 'infra', name: 'Specialise', line: 'Pick the branch your job needs most. Both grow out of the hardware route.', hue: '#dc2626', stages: [],
     certs: ['ain', 'apc', 'ari'], gains: ['GPU networking', 'Racks, power and cooling'],
+    // Both build on the hardware route (NCP-AII).
     branches: [
       { name: 'Networking', certs: ['ain'] },
       { name: 'The data center floor', certs: ['apc', 'ari'] },
     ],
   },
-  { id: 'fde-4', n: 4, track: 'fde', name: 'Build on the models', line: 'The code around the model that a customer actually uses.', hue: '#0891b2', stages: [8], certs: ['genl'], gains: ['LLM APIs', 'RAG', 'Agents and evals'] },
+  { id: 'fde-4', n: 4, track: 'fde', name: 'Build on the models', line: 'The code around the model that a customer actually uses.', hue: '#0891b2', stages: [8], certs: ['genl'], gains: ['LLM APIs', 'RAG', 'Agents and evals'],
+    cross: { cert: 'aio', to: 'infra-4', why: 'If you also want to run the GPU platform your apps sit on, NCP-AIO is the step across to Track A.' } },
   { id: 'fde-5', n: 5, track: 'fde', name: 'Ship it at the customer', line: 'Their cloud, their logins, their data, and it keeps working after you leave.', hue: '#c026d3', stages: [9], certs: ['aai', 'genlp'], gains: ['Their cloud, their rules', 'Security and logins', 'Handover'] },
 ];

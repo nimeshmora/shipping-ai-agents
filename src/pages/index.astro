@@ -65,8 +65,15 @@ const totalChapters = Object.values(counts).reduce((a, b) => a + (b as number), 
     {(BUTTONDOWN || import.meta.env.DEV) && <div class="sub-wrap"><Subscribe where="front-page" /></div>}
 
     <section class="join" id="join-in" aria-labelledby="join-title">
-      <h2 id="join-title">Help improve the notebooks</h2>
-      <p>Most help needs no code. <a href={`${REPO}/issues/new?template=example.yml`}>Share an example</a>, <a href={`${REPO}/issues/new?template=fix.yml`}>report a mistake</a>, or use the <i>Edit this page</i> link at the end of any chapter. For a larger change, read the <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>contributing guide</a> first.</p>
+      <div class="join-text">
+        <h2 id="join-title">Help improve the notebooks</h2>
+        <p>Most help needs no code. You can also use the <i>Edit this page</i> link at the end of any chapter. For a larger change, read the <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>contributing guide</a> first.</p>
+      </div>
+      <div class="join-acts">
+        <a class="join-act" href={`${REPO}/issues/new?template=example.yml`}><b>Share an example</b><span>Something from your own work that would help others</span></a>
+        <a class="join-act" href={`${REPO}/issues/new?template=fix.yml`}><b>Report a mistake</b><span>A wrong number, a broken command, a typo</span></a>
+        <a class="join-act" href="#share-the-stage" data-open-stage><b>Share the stage</b><span>Take or co-present a school or meetup talk</span></a>
+      </div>
     </section>
   </div>
 </Base>

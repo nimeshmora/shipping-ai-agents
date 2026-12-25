@@ -12,7 +12,7 @@ import StageSketch from '../components/StageSketch.astro';
 import BrandLogo from '../components/BrandLogo.astro';
 import CertCard from '../components/CertCard.astro';
 import { COURSES, FOR_POST, type CourseKey } from '../lib/courses';
-import { CERTS, PHASES as phases, type Cert, type CertKey } from '../lib/path';
+import { CERTS, PHASES as phases, TRACKS, type Cert, type CertKey } from '../lib/path';
 
 type Read = { nb: string; chapters?: number[]; all?: boolean; note?: string };
 // One stage of the path. `words` are the terms you'll hear, each with a one-line meaning.
@@ -106,7 +106,7 @@ const steps: Step[] = [
     courses: ['llm-d', 'kserve', 'k8s-networking'],
   },
   {
-    title: 'Production, agents included',
+    title: 'Production',
     short: 'Production',
     hue: '#d6336c',
     what: 'Keeping it working for real people every day: watching it, updating it safely, keeping it secure and keeping the bill down. An agent system is the same job, with services that call the model many times for one task.',
@@ -114,17 +114,42 @@ const steps: Step[] = [
     words: [['Prometheus and Grafana', 'collect the numbers and draw the dashboards'], ['Alert', 'a message when something\'s wrong, before users notice'], ['Cost per 1,000 answers', 'the number your manager will ask for'], ['Gateway', 'sits in front of the models: keys, limits, a fallback model'], ['Tracing', 'following one request, or one agent task, through every step. OpenTelemetry is the usual tool'], ['GPU metrics', 'DCGM exporter: heat, memory and how busy each GPU really is'], ['Terraform and GitOps', 'servers written as code, and changes that go out through Git with Argo CD or Flux, not by hand'], ['IAM and tenant isolation', 'who can reach which model, and one team never seeing another team\'s data'], ['RAG', 'answering from your own documents, kept in a vector database']],
     practise: 'Add a dashboard to your model server, set one alert for slow answers, and work out what 1,000 answers cost.',
     after: 'Your model server has a dashboard, one working alert and a known cost per 1,000 answers.',
-    read: [{ nb: 'running-your-own-models', chapters: [9, 10, 11] }, { nb: 'shipping-ai-agents', chapters: [5, 6, 7, 8, 9, 10, 11, 12, 13] }, { nb: 'inside-the-machine', chapters: [9, 10, 11, 12] }],
+    read: [{ nb: 'running-your-own-models', chapters: [9, 10, 11] }, { nb: 'shipping-ai-agents', chapters: [5, 6] }, { nb: 'inside-the-machine', chapters: [9, 10, 11, 12] }],
     logs: [6],
     proof: { big: '4x', line: 'the GPU time for the same answers in Sinhala as in English, mostly answers stuck in a loop' },
     courses: ['grafana-prometheus', 'argocd', 'terraform-basics', 'k8s-finops-agent'],
+  },
+  // Stages 8 and 9 are the Forward Deployed Engineer track. It splits from the AI Infrastructure track after stage 5.
+  {
+    title: 'Building on the models',
+    short: 'Build on the models',
+    hue: '#0891b2',
+    what: 'A customer doesn\'t use a model, they use something built on it: answers from their own documents, an assistant inside their tools, an agent that does a task end to end. Most of that is code around the model, not the model.',
+    why: 'This is what an FDE is hired to build, often in days, often inside the customer\'s codebase, and it has to be good enough that they keep it.',
+    words: [['API and SDK', 'calling a model from code, a hosted one or your own vLLM'], ['System prompt', 'the standing instructions that shape every answer'], ['RAG', 'answering from the customer\'s own documents, kept in a vector database'], ['Tool calling', 'letting the model run your functions: search, look up an order, open a ticket'], ['Agent', 'a loop where the model picks the next tool until the task is done'], ['MCP', 'one standard way to plug tools and data into a model'], ['Structured output', 'JSON the next system can read, not free text'], ['Evals', 'a fixed set of questions you score every change against, so "it feels better" becomes a number'], ['FastAPI', 'the usual way to put your Python behind an HTTP API']],
+    practise: 'Build a small assistant that answers from 20 of your own documents and can call one tool. Write 25 eval questions, score it, change one thing, and score it again.',
+    after: 'You can show a working demo on someone\'s own data, with a number that says how good it is.',
+    read: [{ nb: 'shipping-ai-agents', chapters: [8, 9] }],
+    courses: ['openai', 'fastapi', 'rag', 'vector-db', 'ai-agents-fundamentals', 'mcp'],
+  },
+  {
+    title: 'Shipping it at the customer',
+    short: 'Ship at the customer',
+    hue: '#c026d3',
+    what: 'The demo works on your laptop. Now it has to run inside the customer\'s cloud or data center, behind their logins, next to their data, and keep working after you leave.',
+    why: 'This is the "forward deployed" part. Every customer has different networks, security rules and data, and you\'re the one in the room when it breaks.',
+    words: [['VPC and private networking', 'the model and the data never cross the public internet'], ['SSO and IAM', 'their people log in with their own accounts and see only what they\'re allowed to'], ['Secrets', 'API keys and passwords kept out of the code'], ['Helm chart', 'one package that installs your whole app on their Kubernetes'], ['Air-gapped', 'no internet at all: images and model files carried in'], ['Guardrails', 'checks on what goes into the model and what comes out'], ['Tracing', 'following one agent task through every tool call. OpenTelemetry is the usual tool'], ['Runbook', 'the page their team reads to run it without you']],
+    practise: 'Package your assistant as a Helm chart that points at a self-hosted vLLM. Install it on a fresh cluster with no internet, add logins and tracing, and write a one-page runbook.',
+    after: 'Someone else can install your app in a locked-down cluster from your chart and runbook, without calling you.',
+    read: [{ nb: 'shipping-ai-agents', chapters: [7, 10, 11, 12, 13] }],
+    courses: ['helm', 'kagent', 'k8s-finops-agent', 'argocd'],
   },
 ];
 // Where people coming from DevOps, platform or SRE work should start (1-based).
 const devopsStart = 4;
 
-const phaseOf = (stage: number) => phases.findIndex((p) => p.stages.includes(stage)) + 1;
-const devopsPhase = phaseOf(devopsStart);
+const devopsPhase = phases.find((p) => p.stages.includes(devopsStart))!.id;
+const trackOf = (stage: number) => phases.find((p) => p.stages.includes(stage))!.track;
 
 const cache: Record<string, Awaited<ReturnType<typeof allChapters>>> = {};
 for (const s of steps) for (const r of s.read) cache[r.nb] ??= await allChapters(r.nb);
@@ -138,6 +163,13 @@ const MORE_WHY: Partial<Record<CourseKey, string>> = {
   'grafana-prometheus': 'The dashboards and alerts every model server needs.',
   'argocd': 'Changes that go out through Git, not by hand.',
   'terraform-basics': 'GPU servers and clusters written as code.',
+  'openai': 'Calling a hosted model from code: prompts, tools and structured output.',
+  'fastapi': 'Putting your Python behind a real API, the way most AI apps are served.',
+  'rag': 'Answering from a customer\'s own documents, step by step.',
+  'vector-db': 'Where those documents live so the right ones can be found fast.',
+  'ai-agents-fundamentals': 'How agents pick tools and loop until a task is done.',
+  'mcp': 'Plugging tools and data into a model the standard way.',
+  'kagent': 'Running agents on Kubernetes, the way a customer\'s platform team will want them.',
 };
 const courseWhy = (k: CourseKey) => MORE_WHY[k] ?? FOR_POST['learning-path'].courses.find((c) => c.course === k)?.why.replace(/^Stages? [\d and]+\.\s*/, '') ?? '';
 const view = steps.map((s) => ({
@@ -158,31 +190,48 @@ const certView = (k: CertKey) => {
   const prep = c.prep && COURSES[c.prep].link ? { key: c.prep, title: COURSES[c.prep].title, link: COURSES[c.prep].link } : null;
   return { key: k, ...c, prep };
 };
-const pview = phases.map((p, i) => ({
-  ...p, n: i + 1,
+const pview = phases.map((p) => ({
+  ...p,
   steps: p.stages.map((n) => ({ n, ...view[n - 1] })),
   certs: p.certs.map(certView),
   branches: (p.branches ?? []).map((b) => ({ name: b.name, certs: b.certs.map(certView) })),
   // The phase's KodeKloud courses for the tree, once each, in stage order.
   courses: [...new Map(p.stages.flatMap((n) => view[n - 1].courses).map((c) => [c.key, c])).values()],
 }));
-const trunk = pview.filter((p) => p.stages.length);
-const fork = pview.find((p) => !p.stages.length)!;
+const shared = pview.filter((p) => p.track === 'both');
+const lanes = (['infra', 'fde'] as const).map((t) => ({ key: t, ...TRACKS[t], phases: pview.filter((p) => p.track === t) }));
+const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fde.name };
 ---
-<Base title="AI Infrastructure Learning Path: from DevOps to AI infrastructure engineer, with NVIDIA certifications" page="hub" where="AI Infrastructure Learning Path" description="Become an AI infrastructure engineer in 5 phases: the ground, Kubernetes, AI on one GPU, AI at scale, and a specialty. Each phase ends with a certification, from LFCS and CKA to NVIDIA's NCA-AIIO, NCP-AII and NCP-AIO. Free chapters, real GPU tests and a course for each stage.">
+<Base title="AI Infrastructure Learning Paths: AI Infrastructure Engineer and Forward Deployed Engineer, with NVIDIA certifications" page="hub" where="AI Infrastructure Learning Path" description="Two roles, one road. Phases 1 to 3 (Linux, Kubernetes, AI on one GPU) are shared, then the path splits: AI Infrastructure Engineer (GPU clusters, NCP-AII, NCP-AIO, NCP-AIN, NCP-ARI) or Forward Deployed Engineer (LLM apps, RAG, agents, NCA-GENL, NCP-AAI). Free chapters, real GPU tests, hands-on courses and a certificate for every phase.">
   <div slot="top" class="band nbp-band">
     <div class="wrap nbp-head">
-      <h1>AI Infrastructure Learning Path</h1>
-      <p>An AI infrastructure engineer runs the models: on GPUs, behind an API, fast, reliable and affordable. Here's how to become one in {trunk.length} phases and a specialty, in the order I'd learn it. Each phase has stages to learn, free chapters to read, and a certificate at the end that proves it, NVIDIA's for the AI part.</p>
+      <h1>AI Infrastructure Learning Paths</h1>
+      <p>Two roles, one road. Both start with the same three phases: Linux, Kubernetes and how a model runs on a GPU. Then the road splits. An <b style={`color:${TRACKS.infra.hue}`}>AI Infrastructure Engineer</b> goes deeper into GPUs and clusters. A <b style={`color:${TRACKS.fde.hue}`}>Forward Deployed Engineer</b> builds with the models and ships them at a customer. Every phase has free chapters, hands-on courses, and a certificate that proves it.</p>
     </div>
   </div>
 
   <section class="aie" id="steps">
-    <p class="aie-lead st-intro">Read the tree top to bottom. On the left, what you learn in each phase and the hands-on courses for it. On the right, the certificate that proves it. Dashed ones are optional. Click anything to jump to it or open the exam page.</p>
+    <div class="roles" aria-label="The two roles">
+      {lanes.map((l) => (
+        <a class="role" href={`#track-${l.key}`} style={`--t:${l.hue}`}>
+          <span class="role-tag">{l.key === 'infra' ? 'Track A' : 'Track B'}</span>
+          <b class="role-name">{l.name}</b>
+          <span class="role-does">{l.does}</span>
+          <span class="role-owns">{l.owns.map((o) => <span>{o}</span>)}</span>
+          <span class="role-pick"><b>Pick it if you like</b> {l.pick}</span>
+          <span class="role-certs">
+            {l.phases.flatMap((p) => p.certs).filter((c) => !c.optional).map((c) => <span><BrandLogo name="nvidia" mark height={12} />{c.code}</span>)}
+          </span>
+        </a>
+      ))}
+    </div>
 
-    <nav class="tr" aria-label="The path as a tree: phases, stages, courses and certificates">
-      {trunk.map((p) => (
-        <div class:list={['tr-row', { 'tr-start': p.n === devopsPhase }]} style={`--h:${p.hue}`}>
+    <p class="aie-lead st-intro">Read the tree top to bottom. The trunk is shared. After phase 3 it splits into the two tracks. In every phase: what you learn, the hands-on courses for it, and the certificate that proves it. Dashed ones are optional.</p>
+
+    <nav class="tr" aria-label="The path as a tree: shared phases, then two tracks">
+      <p class="tr-both">Both roles</p>
+      {shared.map((p) => (
+        <div class:list={['tr-row', { 'tr-start': p.id === devopsPhase }]} style={`--h:${p.hue}`}>
           <div class="tr-learn">
             <p class="tr-side">Learn</p>
             <ul>
@@ -201,10 +250,10 @@ const fork = pview.find((p) => !p.stages.length)!;
               </div>
             )}
           </div>
-          <a class="tr-node" href={`#phase-${p.n}`}>
+          <a class="tr-node" href={`#phase-${p.id}`}>
             <span class="tr-dot">{p.n}</span>
             <span class="tr-pname">{p.name}</span>
-            {p.n === devopsPhase && <span class="tr-flag">From DevOps? Start here</span>}
+            {p.id === devopsPhase && <span class="tr-flag">From DevOps? Start here</span>}
           </a>
           <div class="tr-prove">
             <p class="tr-side">Prove it</p>
@@ -216,40 +265,82 @@ const fork = pview.find((p) => !p.stages.length)!;
           </div>
         </div>
       ))}
-      <div class="tr-fork" style={`--h:${fork.hue}`}>
-        <a class="tr-node" href={`#phase-${fork.n}`}>
-          <span class="tr-dot">{fork.n}</span>
-          <span class="tr-pname">{fork.name}</span>
-        </a>
-        <ul class="tr-leaves">
-          {fork.branches.map((b) => (
-            <li>
-              <p class="tr-branch">{b.name}</p>
-              {b.certs.map((c) => <CertCard {...c} what={undefined} track={c.key} />)}
-            </li>
+
+      <div class="tr-split">
+        <p class="tr-split-label">The road splits. Pick your track.</p>
+        <div class="tr-lanes">
+          {lanes.map((l) => (
+            <div class="tr-lane" id={`track-${l.key}`} style={`--t:${l.hue}`}>
+              <p class="tr-role"><span>{l.key === 'infra' ? 'Track A' : 'Track B'}</span>{l.name}</p>
+              {l.phases.map((p) => (
+                <div class="tr-lp" style={`--h:${p.hue}`}>
+                  <a class="tr-lnode" href={`#phase-${p.id}`}><span class="tr-dot">{p.n}</span><span class="tr-pname">{p.name}</span></a>
+                  <div class="tr-lcard">
+                    {p.steps.length > 0 && (
+                      <>
+                        <p class="tr-side">Learn</p>
+                        <ul class="tr-lsteps">
+                          {p.steps.map((s) => (
+                            <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span>{s.short}</span></a></li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {p.courses.length > 0 && (
+                      <div class="tr-kk">
+                        <p class="tr-kk-h"><BrandLogo name="kodekloud" height={20} /><span>hands-on courses</span></p>
+                        <ul>
+                          {p.courses.map((c) => (
+                            <li><a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/tree/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title}<span aria-hidden="true">&#8599;</span></a></li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <p class="tr-side tr-side-p">{p.branches.length ? 'Pick a branch' : 'Prove it'}</p>
+                    {p.branches.length ? (
+                      <div class="tr-branches">
+                        {p.branches.map((b) => (
+                          <div><p class="tr-branch">{b.name}</p>{b.certs.map((c) => <CertCard {...c} what={undefined} track={c.key} />)}</div>
+                        ))}
+                      </div>
+                    ) : (
+                      <ul>{p.certs.map((c) => <li><CertCard {...c} what={undefined} track={c.key} /></li>)}</ul>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <p class="tr-dest"><span aria-hidden="true">&#9873;</span> You: {l.name}</p>
+            </div>
           ))}
-        </ul>
+        </div>
       </div>
     </nav>
-    <p class="tr-note">NVIDIA's exams are pass/fail, taken online, and the certificate lasts two years. The associate exams are one hour and test the ideas. The professional ones are two hours, and for NCP-AII NVIDIA recommends two to three years of hands-on work with GPU servers and clusters, which is what phases 3 and 4 give you practice in. Lengths and prices are from NVIDIA's page in December 2026; they change, so check the exam page before you book.</p>
+    <p class="tr-note">NVIDIA's exams are pass/fail, taken online, and the certificate lasts two years. The associate exams are one hour and test the ideas. The professional ones are two hours, and for NCP-AII NVIDIA recommends two to three years of hands-on work with GPU servers and clusters, which is what the phases before it give you practice in. Lengths and prices are from NVIDIA's page in December 2026; they change, so check the exam page before you book.</p>
   </section>
 
-  {pview.map((p) => (
-    <section class="ph" id={`phase-${p.n}`} style={`--h:${p.hue}`}>
+  {pview.map((p, i) => (
+    <>
+    {(i === 0 || pview[i - 1].track !== p.track) && (
+      <div class="ph-track" id={p.track === 'both' ? undefined : `section-${p.track}`} style={`--t:${p.track === 'both' ? 'var(--x-text)' : TRACKS[p.track].hue}`}>
+        <span>{p.track === 'both' ? 'Phases 1 to 3' : p.track === 'infra' ? 'Track A' : 'Track B'}</span>
+        <h2>{trackName[p.track]}</h2>
+      </div>
+    )}
+    <section class="ph" id={`phase-${p.id}`} style={`--h:${p.hue}`}>
       <header class="ph-head">
         <div class="ph-title">
           <span class="ph-n">{p.n}</span>
           <div>
-            <p class="ph-kicker">Phase {p.n} of {pview.length}{p.stages.length ? ` · stage${p.stages.length > 1 ? 's' : ''} ${p.stages.join(' and ')}` : ' · after the path'}</p>
+            <p class="ph-kicker">Phase {p.n}{p.track === 'both' ? ' · both roles' : ` · ${TRACKS[p.track].short}`}{p.stages.length ? ` · stage${p.stages.length > 1 ? 's' : ''} ${p.stages.join(' and ')}` : ''}</p>
             <h2>{p.name}</h2>
             <p class="ph-line">{p.line}</p>
           </div>
         </div>
-        {p.n === devopsPhase && (
+        {p.id === devopsPhase && (
           <p class="st-devops"><b>Coming from DevOps, platform or SRE?</b> You already have phases 1 and 2. Start here. This is the new part: GPUs, models and serving.</p>
         )}
         <div class="ph-certs">
-          <p class="st-sub">{p.stages.length ? 'Finish the phase with' : 'Pick one branch'}</p>
+          <p class="st-sub">{p.branches.length ? 'Pick one branch' : 'Finish the phase with'}</p>
           <ul>
             {p.certs.map((c) => (
               <li><CertCard {...c} branch={p.branches.find((b) => b.certs.some((x) => x.key === c.key))?.name} track={c.key} /></li>
@@ -266,7 +357,7 @@ const fork = pview.find((p) => !p.stages.length)!;
           <article class="st-card">
             <header class="st-head">
               <div class="st-sketch"><StageSketch n={i + 1} /></div>
-              <p class="st-kicker">Stage {i + 1} of {steps.length} · phase {p.n}</p>
+              <p class="st-kicker">Stage {i + 1} · phase {p.n}{p.track === 'both' ? '' : ` · ${TRACKS[p.track].short}`}</p>
               <h3>{s.title}</h3>
               <p class="st-what">{s.what}</p>
               <p class="st-why"><b>Why you need it:</b> {s.why}</p>
@@ -337,6 +428,7 @@ const fork = pview.find((p) => !p.stages.length)!;
     ); })}
   </ol>}
     </section>
+    </>
   ))}
 
   <section class="aie st-end">
@@ -388,16 +480,57 @@ const fork = pview.find((p) => !p.stages.length)!;
   .tr-pname{padding:2px 8px;border-radius:6px;background:var(--x-card);font-weight:800;font-size:.95rem;line-height:1.2}
   .tr-start .tr-dot{box-shadow:0 0 0 6px var(--x-card),0 0 0 9px var(--h),0 12px 24px -10px var(--h)}
   .tr-flag{max-width:100%;font-size:.7rem;font-weight:800;line-height:1.3;padding:3px 9px;border-radius:999px;background:var(--x-accent);color:var(--x-on-accent)}
-  /* The fork at the bottom: the trunk splits into the specialties */
-  .tr-fork{position:relative;display:grid;justify-items:center;gap:0}
-  .tr-fork .tr-node::after{content:"";position:absolute;left:50%;top:31px;bottom:-4px;width:3px;margin-left:-1.5px;z-index:-1;background:color-mix(in srgb,var(--h) 55%,transparent)}
-  .tr-leaves{position:relative;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px !important;padding-top:34px !important;margin-top:4px !important}
-  .tr-leaves::before{content:"";position:absolute;top:0;left:calc(100% / 8);right:calc(100% / 8);height:18px;border:3px solid color-mix(in srgb,var(--h) 55%,transparent);border-bottom:0;border-radius:14px 14px 0 0}
-  .tr-leaves::after{content:"";position:absolute;top:-4px;left:50%;width:3px;height:4px;margin-left:-1.5px;background:color-mix(in srgb,var(--h) 55%,transparent)}
-  .tr-leaves li{position:relative;display:grid;gap:8px;justify-items:center;align-content:start}
-  .tr-leaves li::after{content:"";position:absolute;top:-16px;left:50%;width:3px;height:16px;margin-left:-1.5px;background:color-mix(in srgb,var(--h) 55%,transparent)}
-  .tr-leaves > li > :global(.cc){width:100%}
-  .tr-branch{margin:0;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h)}
+  /* The two roles, side by side, above the tree */
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:30px 0 0}
+  .role{position:relative;display:grid;align-content:start;gap:10px;padding:20px 22px 18px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);border-top:6px solid var(--t);color:var(--x-text);text-decoration:none;box-shadow:0 18px 40px -32px var(--t);transition:transform .15s ease,box-shadow .15s ease}
+  .role:hover{transform:translateY(-3px);box-shadow:0 22px 44px -26px var(--t);color:var(--x-text);text-decoration:none}
+  .role-tag{justify-self:start;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--t) 14%,transparent);color:var(--t)}
+  .aie .role *{color:var(--x-text)}
+  .aie .role .role-tag,.aie .role .role-name{color:var(--t)}
+  .aie .role .role-pick{color:var(--x-muted)}
+  .role-name{font-size:1.45rem;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .role-does{font-size:1rem;line-height:1.5}
+  .role-owns{display:flex;flex-wrap:wrap;gap:6px}
+  .role-owns span{font-size:.8rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--x-soft);border:1px solid var(--x-line)}
+  .role-pick{font-size:.9rem;line-height:1.5;color:var(--x-muted)}
+  .aie .role .role-pick b{color:var(--x-text)}
+  .role-certs{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px dashed var(--x-line2)}
+  .role-certs span{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:800;padding:3px 8px;border-radius:7px;border:1.5px solid #76b900}
+
+  .tr-both{justify-self:center;margin:0 0 -6px;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:999px;background:var(--x-soft);border:1px solid var(--x-line2);color:var(--x-muted)}
+
+  /* The split: the trunk comes down the middle, a bar carries it to the two lanes */
+  .tr-split{position:relative;padding-top:0}
+  .tr-split::before{content:"";position:absolute;top:58px;left:28px;width:calc(50% + 20px);height:6px;border-radius:3px;background:linear-gradient(90deg,#e8701c 0 calc(100% - 48px),#0891b2 calc(100% - 48px) 100%)}
+  .tr-split::after{content:"";position:absolute;top:0;left:50%;width:6px;height:60px;margin-left:-3px;background:linear-gradient(#7c4dff,color-mix(in srgb,#7c4dff 40%,#888))}
+  .tr-split-label{position:absolute;z-index:1;left:50%;top:14px;transform:translateX(-50%);white-space:nowrap;margin:0;padding:4px 14px;border-radius:999px;background:var(--x-text);color:var(--x-card);font-size:.8rem;font-weight:800}
+  .tr-lanes{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding-top:80px;align-items:start}
+  .tr-lane{position:relative;display:grid;align-content:start;gap:18px}
+  .tr-lane::before{content:"";position:absolute;left:28px;top:-16px;bottom:22px;width:6px;border-radius:3px;background:var(--t)}
+  .tr-role{position:relative;z-index:1;display:flex;flex-direction:column;margin:0;padding:10px 16px;border-radius:14px;background:var(--t);color:#fff;font-size:1.15rem;font-weight:800;line-height:1.2;box-shadow:0 14px 30px -18px var(--t)}
+  .tr-role span{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+  .tr-lp{display:grid;grid-template-columns:62px minmax(0,1fr);row-gap:8px}
+  .tr-lnode{grid-column:1 / -1;display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+  .tr-lnode .tr-pname{font-size:1.1rem;color:var(--x-text)}
+  .tr-lcard{grid-column:2;padding:12px 14px 14px;border-radius:14px;background:var(--x-card);border:1.5px solid color-mix(in srgb,var(--h) 45%,var(--x-line));position:relative;z-index:1}
+  .tr-lcard ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .tr-lsteps a{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:10px;background:var(--x-soft);font-weight:700;font-size:.92rem}
+  .tr-lsteps a:hover{background:color-mix(in srgb,var(--h) 14%,var(--x-soft))}
+  .tr-lcard .tr-kk a{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:7px;font-weight:600;font-size:.84rem;line-height:1.3}
+  .tr-lcard .tr-kk a span{color:#1fa2ff;font-weight:800}
+  .tr-lcard .tr-kk a:hover{background:color-mix(in srgb,#12d8fa 10%,transparent)}
+  .tr-side-p{margin-top:12px !important}
+  .tr-branches{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+  .tr-branches > div{display:grid;gap:8px}
+  .tr-branch{margin:0;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h)}
+  .tr-dest{position:relative;z-index:1;justify-self:start;margin:4px 0 0;padding:9px 16px;border-radius:999px;background:var(--x-card);border:2px solid var(--t);color:var(--x-text);font-weight:800}
+  .tr-dest span{color:var(--t)}
+
+  /* Track headers between the phase sections */
+  .ph-track{margin:70px 0 -26px;padding-left:16px;border-left:6px solid var(--t)}
+  .ph-track span{font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--t)}
+  .ph-track h2{margin:2px 0 0;font-size:clamp(1.8rem,3vw,2.4rem);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .ph-track + .ph{margin-top:44px}
   .tr-note{margin:12px 0 0;font-size:.9rem;line-height:1.55;color:var(--x-muted);max-width:820px}
 
   /* A phase: its header with the cert attached, then its stages */
@@ -483,7 +616,6 @@ const fork = pview.find((p) => !p.stages.length)!;
   @media (max-width:860px){
     .tr{padding:20px 14px 22px;gap:18px}
     .tr-row::after{left:24px;top:24px;bottom:-42px}
-    .tr-fork .tr-node::after{content:none}
     .tr-row{grid-template-columns:52px minmax(0,1fr);grid-template-areas:"node node" ". learn" ". prove";row-gap:10px;align-items:start}
     .tr-row::before{content:none}
     .tr-node{grid-template-columns:52px auto auto;justify-items:start;align-items:center;justify-content:start;text-align:left;gap:12px}
@@ -491,13 +623,16 @@ const fork = pview.find((p) => !p.stages.length)!;
     .tr-row .tr-node{grid-area:node}
     .tr-learn{grid-area:learn;justify-self:stretch;width:auto}
     .tr-prove{grid-area:prove;justify-self:stretch;width:auto}
-    .tr-fork{justify-items:start}
-    .tr-fork .tr-node{grid-template-columns:52px auto}
-    .tr-leaves{grid-template-columns:1fr;padding:12px 0 0 52px !important;gap:10px !important}
-    .tr-leaves::before,.tr-leaves::after,.tr-leaves li::after{content:none}
-    .tr-leaves li{justify-items:start}
-    .tr-leaves > li > :global(.cc){width:100%}
     .ph-head{padding:18px}
+    .roles{grid-template-columns:1fr}
+    .tr-split::before,.tr-split::after{content:none}
+    .tr-lanes{grid-template-columns:1fr;gap:36px;padding-top:56px}
+    .tr-split-label{left:0;transform:none}
+    .tr-lane::before{left:22px}
+    .tr-lp{grid-template-columns:0 minmax(0,1fr)}
+    .tr-lnode .tr-dot{width:48px;height:48px;font-size:1.2rem}
+    .tr-lcard{margin-left:52px}
+    .tr-branches{grid-template-columns:1fr}
     .ph-n{width:48px;height:48px;font-size:1.3rem}
     .st{grid-template-columns:40px minmax(0,1fr);gap:12px}
     .st-n{width:40px;height:40px;font-size:1.1rem}

@@ -1,6 +1,6 @@
 ---
 // The top of the front page, split in two. Light and clean: one accent colour, no dark panels, badges or counters.
-//   left: who I am, what I test (one quiet line), and the two things to start with
+//   left: who I am, what I test, and the two things to start with
 //   right: the newest experiment as a card: a real visual from the run (its latest.ts image if it has one,
 //     which may be an animation of the run, else the marked crop), the question and its numbers
 //   three small cards for the next runs, one real number each, and a link to the rest in the AI Infra Lab
@@ -27,8 +27,6 @@ const [top] = runs;
 const topShot = top && shotFor(top);
 // The next three runs, as small cards. Their first stat is the number shown.
 const next = runs.slice(1, 4).filter((r) => r.stats?.length);
-// What I test, in the order a request meets it, bottom to top.
-const stack = ['GPUs and CUDA', 'Linux', 'Docker', 'Kubernetes', 'vLLM and Ollama', 'AI agents'];
 ---
 <section class="hp" aria-label="Ship It with Nimesha">
   <header class="hp-split">
@@ -38,11 +36,10 @@ const stack = ['GPUs and CUDA', 'Linux', 'Docker', 'Kubernetes', 'vLLM and Ollam
         <p><b>Nimesha Jinarajadasa</b><span class="hp-kick">Ship It with Nimesha</span></p>
       </div>
       <h1>AI infrastructure, <span>tested on real GPUs</span></h1>
-      <p class="hp-lead">I run AI models on real GPUs, Linux servers and Kubernetes, and write down every command, every number and what it cost. Everything here is free to read.</p>
-      <p class="hp-stack" aria-label="What I test">{stack.map((x) => x.replaceAll(' ', '\u00a0')).join('\u00a0\u00a0·\u00a0 ')}</p>
+      <p class="hp-lead">I run AI models on real GPUs, Linux servers and Kubernetes, and write down every command, every number and what it cost. It adds up to a free road into AI Infrastructure and Forward Deployed Engineer roles.</p>
       <p class="hp-actions">
-        <a class="btn primary" href={url('engine-room/')}>See the experiments</a>
-        <a class="btn" href={url('learning-path/')}>Start the Learning Path</a>
+        <a class="btn primary" href={url('learning-path/')}>Start the Learning Path</a>
+        <a class="btn" href={url('engine-room/')}>See the experiments</a>
         <a class="btn" id="resume" href={url()} hidden>Continue reading</a>
       </p>
     </div>

@@ -35,6 +35,11 @@ export const COURSES = {
   'grafana-prometheus': { title: 'Grafana and Prometheus for Metrics-Driven Observability', page: 'https://kodekloud.com/courses/grafana-prometheus-for-metrics-driven-observability', link: '' },
   'argocd': { title: 'GitOps with ArgoCD', page: 'https://kodekloud.com/courses/argocd', link: '' },
   'terraform-basics': { title: 'Terraform Basics', page: 'https://kodekloud.com/courses/terraform-basics-training-course', link: '' },
+  'fastapi': { title: 'Python API Development with FastAPI', page: 'https://kodekloud.com/courses/python-api-development-with-fastapi', link: '' },
+  'rag': { title: 'Fundamentals of RAG', page: 'https://kodekloud.com/courses/fundamentals-of-rag', link: '' },
+  'vector-db': { title: 'Vector Database for GenAI', page: 'https://kodekloud.com/courses/vector-database-for-genai', link: '' },
+  'ai-agents-fundamentals': { title: 'AI Agents Fundamentals', page: 'https://kodekloud.com/courses/ai-agents-fundamentals', link: '' },
+  'mcp': { title: 'MCP For Beginners', page: 'https://kodekloud.com/courses/mcp-for-beginners', link: '' },
   'kagent': { title: 'KAgent: Host Your AI Agents on Kubernetes', page: 'https://kodekloud.com/courses/kagents-host-your-ai-agents-on-kubernetes', link: '' },
 } satisfies Record<string, Course>;
 

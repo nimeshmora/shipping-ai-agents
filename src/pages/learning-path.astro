@@ -203,7 +203,7 @@ const shared = pview.filter((p) => p.track === 'both');
 const lanes = (['infra', 'fde'] as const).map((t) => ({ key: t, ...TRACKS[t], phases: pview.filter((p) => p.track === t) }));
 const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fde.name };
 ---
-<Base title="AI Infrastructure Learning Paths: AI Infrastructure Engineer and Forward Deployed Engineer, with NVIDIA certifications" page="hub" where="AI Infrastructure Learning Path" description="Two roles, one road. Phases 1 to 3 (Linux, Kubernetes, AI on one GPU) are shared, then the path splits: AI Infrastructure Engineer (GPU clusters, NCP-AII, NCP-AIO, NCP-AIN, NCP-ARI) or Forward Deployed Engineer (LLM apps, RAG, agents, NCA-GENL, NCP-AAI). Free chapters, real GPU tests, hands-on courses and a certificate for every phase.">
+<Base title="AI Infrastructure Learning Paths: AI Infrastructure Engineer and Forward Deployed Engineer, with NVIDIA certifications" page="hub" where="AI Infrastructure Learning Path" image="learning-path/share.png" description="Two roles, one road. Phases 1 to 3 (Linux, Kubernetes, AI on one GPU) are shared, then the path splits: AI Infrastructure Engineer (GPU clusters, NCP-AII, NCP-AIO, NCP-AIN, NCP-ARI) or Forward Deployed Engineer (LLM apps, RAG, agents, NCA-GENL, NCP-AAI). Free chapters, real GPU tests, hands-on courses and a certificate for every phase.">
   <div slot="top" class="band nbp-band">
     <div class="wrap nbp-head">
       <h1>AI Infrastructure Learning Paths</h1>

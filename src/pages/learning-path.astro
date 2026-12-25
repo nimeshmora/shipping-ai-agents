@@ -229,6 +229,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
     <p class="aie-lead st-intro">Read the tree top to bottom. The trunk is shared. After phase 3 it splits into the two tracks. <b>Click any phase or stage</b> to open everything for it: the words you'll hear, what to practise, free chapters, real GPU tests and courses. Dashed certificates are optional.</p>
 
     <nav class="tr" aria-label="The path as a tree: shared phases, then two tracks">
+      <p class="tr-hint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.3 15a1.6 1.6 0 0 1 2.4-2.1L9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Everything on the tree opens. Click a phase or a stage.</p>
       <p class="tr-both">Both roles</p>
       {shared.map((p) => (
         <div class:list={['tr-row', { 'tr-start': p.id === devopsPhase }]} style={`--h:${p.hue}`}>
@@ -236,7 +237,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
             <p class="tr-side">Learn</p>
             <ul>
               {p.steps.map((s) => (
-                <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span>{s.short}</span></a></li>
+                <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true">Open <b>&rsaquo;</b></span></a></li>
               ))}
             </ul>
             {p.courses.length > 0 && (
@@ -253,6 +254,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
           <a class="tr-node" href={`#phase-${p.id}`}>
             <span class="tr-dot">{p.n}</span>
             <span class="tr-pname">{p.name}</span>
+            <span class="tr-openp">Open phase <b aria-hidden="true">&rsaquo;</b></span>
             {p.id === devopsPhase && <span class="tr-flag">From DevOps? Start here</span>}
           </a>
           <div class="tr-prove">
@@ -274,14 +276,14 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
               <p class="tr-role"><span>{l.key === 'infra' ? 'Track A' : 'Track B'}</span>{l.name}</p>
               {l.phases.map((p) => (
                 <div class="tr-lp" style={`--h:${p.hue}`}>
-                  <a class="tr-lnode" href={`#phase-${p.id}`}><span class="tr-dot">{p.n}</span><span class="tr-pname">{p.name}</span></a>
+                  <a class="tr-lnode" href={`#phase-${p.id}`}><span class="tr-dot">{p.n}</span><span class="tr-pname">{p.name}</span><span class="tr-openp">Open phase <b aria-hidden="true">&rsaquo;</b></span></a>
                   <div class="tr-lcard">
                     {p.steps.length > 0 && (
                       <>
                         <p class="tr-side">Learn</p>
                         <ul class="tr-lsteps">
                           {p.steps.map((s) => (
-                            <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span>{s.short}</span></a></li>
+                            <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true">Open <b>&rsaquo;</b></span></a></li>
                           ))}
                         </ul>
                       </>
@@ -514,6 +516,20 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr-learn .tr-kk a{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:7px;background:none;font-weight:600;font-size:.84rem;line-height:1.3}
   .tr-learn .tr-kk a span{color:#1fa2ff;font-weight:800}
   .tr-learn .tr-kk a:hover{background:color-mix(in srgb,#12d8fa 10%,transparent)}
+  /* Clickable cues: every stage shows "Open ›", every phase an "Open phase" pill */
+  .tr-st{flex:1}
+  .tr-open{flex:none;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:800;color:var(--h);background:color-mix(in srgb,var(--h) 10%,transparent);transition:background .15s ease,color .15s ease}
+  .tr-open b{font-size:1rem;line-height:1;transition:transform .15s ease}
+  .tr-learn > ul a:hover .tr-open,.tr-lsteps a:hover .tr-open,.tr-learn > ul a:focus-visible .tr-open,.tr-lsteps a:focus-visible .tr-open{background:var(--h);color:#fff}
+  .tr-learn > ul a:hover .tr-open b,.tr-lsteps a:hover .tr-open b{transform:translateX(2px)}
+  .tr-learn > ul a,.tr-lsteps a{border:1.5px solid transparent;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+  .tr-learn > ul a:hover,.tr-lsteps a:hover{border-color:var(--h);transform:translateX(2px)}
+  .tr-openp{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--h) 55%,transparent);background:var(--x-card);font-size:.74rem;font-weight:800;color:var(--h);transition:background .15s ease,color .15s ease}
+  .tr-openp b{font-size:1rem;line-height:1}
+  .tr-node:hover .tr-openp,.tr-lnode:hover .tr-openp,.tr-node:focus-visible .tr-openp,.tr-lnode:focus-visible .tr-openp{background:var(--h);color:#fff;border-color:var(--h)}
+  .tr-lnode:hover .tr-dot{transform:scale(1.07)}
+  .tr-hint{justify-self:center;display:inline-flex;align-items:center;gap:8px;margin:0 0 -8px;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--x-accent) 12%,var(--x-card));border:1px solid color-mix(in srgb,var(--x-accent) 35%,transparent);color:var(--x-text);font-size:.88rem;font-weight:700}
+  .tr-hint svg{color:var(--x-accent)}
   .tr-node{position:relative;z-index:1;display:grid;justify-items:center;gap:6px;text-align:center}
   .tr-dot{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:var(--h);color:#fff;font-weight:900;font-size:1.5rem;box-shadow:0 0 0 6px var(--x-card),0 12px 24px -10px var(--h);transition:transform .15s ease}
   .tr-node:hover .tr-dot{transform:scale(1.07)}

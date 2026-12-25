@@ -24,6 +24,18 @@ export const COURSES = {
   'cka': { title: 'Certified Kubernetes Administrator (CKA)', page: 'https://kodekloud.com/courses/cka-certification-course-certified-kubernetes-administrator', link: 'https://tidd.ly/3Xm8tEb', thumb: 'courses/cka.webp' },
   'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: 'https://tidd.ly/4zV2Gmr', thumb: 'courses/k8s-finops-agent.avif' },
   'mlops': { title: 'Fundamentals of MLOps', page: 'https://kodekloud.com/courses/fundamentals-of-mlops', link: '' },
+  // Added for the Learning Path phases and certs (Dec 2026). Each shows once its tracking link is filled in.
+  'python-basics': { title: 'Python Basics', page: 'https://kodekloud.com/courses/python-basics', link: '' },
+  'lfcs': { title: 'Linux Foundation Certified System Administrator (LFCS)', page: 'https://kodekloud.com/courses/linux-foundation-certified-system-administrator-lfcs', link: '' },
+  'kcna': { title: 'Kubernetes and Cloud Native Associate (KCNA)', page: 'https://kodekloud.com/courses/kubernetes-and-cloud-native-associate-kcna', link: '' },
+  'helm': { title: 'Helm for Beginners', page: 'https://kodekloud.com/courses/helm-for-beginners', link: '' },
+  'nca-genl': { title: 'NVIDIA Generative AI LLMs Associate Certification', page: 'https://kodekloud.com/courses/nvidia-generative-ai-llms-associate-certification', link: '' },
+  'kserve': { title: 'KServe Fundamentals: Serving ML Models on Kubernetes', page: 'https://kodekloud.com/courses/kserve-fundamentals-serving-ml-models-on-kubernetes', link: '' },
+  'k8s-networking': { title: 'Kubernetes Networking Deep Dive', page: 'https://kodekloud.com/courses/kubernetes-networking', link: '' },
+  'grafana-prometheus': { title: 'Grafana and Prometheus for Metrics-Driven Observability', page: 'https://kodekloud.com/courses/grafana-prometheus-for-metrics-driven-observability', link: '' },
+  'argocd': { title: 'GitOps with ArgoCD', page: 'https://kodekloud.com/courses/argocd', link: '' },
+  'terraform-basics': { title: 'Terraform Basics', page: 'https://kodekloud.com/courses/terraform-basics-training-course', link: '' },
+  'kagent': { title: 'KAgent: Host Your AI Agents on Kubernetes', page: 'https://kodekloud.com/courses/kagents-host-your-ai-agents-on-kubernetes', link: '' },
 } satisfies Record<string, Course>;
 
 export type CourseKey = keyof typeof COURSES;

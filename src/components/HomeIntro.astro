@@ -1,10 +1,9 @@
 ---
 // The top of the front page, split in two. Light and clean: one accent colour, no dark panels, badges or counters.
 //   left: who I am, what I test, and the two things to start with
-//   right: the newest experiment as a card: a real visual from the run (its latest.ts image if it has one,
-//     which may be an animation of the run, else the marked crop), the question and its numbers
-//   three small cards for the next runs, one real number each, and a link to the rest in the AI Infra Lab
-// Under the split: the Learning Path as a short road (RoadToAIInfra); the full path has its own page (menu).
+//   right: the Learning Path as a small tree (HeroRoad): shared steps, then the split into the two roles
+// Under it, Latest from the lab: the newest experiment as a wide card (a real visual from the run, its latest.ts
+//   image if it has one, else the marked crop, the question and its numbers), then three small cards for the next runs.
 // The map and every experiment are on the AI Infra Lab page.
 // Runs come from src/lib/latest.ts (newest first). For GPU tests the answer and the marked crop
 // come from src/lib/benchlogs.ts. Styles: "Front page" in src/styles/modern.css.
@@ -13,7 +12,7 @@ import { runs } from '../lib/latest';
 import { benchLogs } from '../lib/benchlogs';
 import { KODEBOX } from '../lib/site';
 import { pastTalks } from '../lib/talks';
-import RoadToAIInfra from './RoadToAIInfra.astro';
+import HeroRoad from './HeroRoad.astro';
 const { notebooks, chapters } = Astro.props as { notebooks: number; chapters: number };
 const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
@@ -44,35 +43,32 @@ const next = runs.slice(1, 4).filter((r) => r.stats?.length);
       </p>
     </div>
 
-    {top && (
-      <article class="hp-latest" aria-labelledby="hp-top-q">
-        {topShot && <a class="hp-shot" href={url(top.href)} tabindex="-1"><img src={url(topShot.src)} alt={topShot.alt} loading="eager" /></a>}
-        <div class="hp-latest-body">
-          <p class="hp-when">Latest experiment &middot; <time datetime={top.date}>{day(top.date, true)}</time></p>
-          <h2 id="hp-top-q"><a href={url(top.href)}>{top.title}</a></h2>
-          {top.stats && (
-            <dl class="hp-nums">
-              {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
-            </dl>
-          )}
-          <p class="hp-latest-go">
-            <a class="hp-read" href={url(top.href)}>{top.cta ?? 'Read it'} &rarr;</a>
-            {top.href.startsWith('engine-room/logs/') && <a class="hp-rerun" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-latest-rerun">Run it yourself on a KodeBox &#8599;</a>}
-          </p>
-        </div>
-      </article>
-    )}
+    <HeroRoad />
   </header>
 
-  <RoadToAIInfra />
-
-  {next.length > 0 && (
+  {top && (
     <section class="hp-more" aria-labelledby="hp-more-h">
       <div class="hp-more-head">
-        <h2 id="hp-more-h">More from the lab</h2>
+        <h2 id="hp-more-h">Latest from the lab</h2>
         <a href={url('engine-room/')}>Open the AI Infra Lab <span aria-hidden="true">&rarr;</span></a>
       </div>
-      <div class="hp-cards">
+      <article class="hp-latest hp-wide" aria-labelledby="hp-top-q">
+      {topShot && <a class="hp-shot" href={url(top.href)} tabindex="-1"><img src={url(topShot.src)} alt={topShot.alt} loading="lazy" /></a>}
+      <div class="hp-latest-body">
+        <p class="hp-when">Latest experiment &middot; <time datetime={top.date}>{day(top.date, true)}</time></p>
+        <h2 id="hp-top-q"><a href={url(top.href)}>{top.title}</a></h2>
+        {top.stats && (
+          <dl class="hp-nums">
+            {top.stats.map((s) => <div><dt>{s.value}</dt><dd>{s.label}</dd></div>)}
+          </dl>
+        )}
+        <p class="hp-latest-go">
+          <a class="hp-read" href={url(top.href)}>{top.cta ?? 'Read it'} &rarr;</a>
+          {top.href.startsWith('engine-room/logs/') && <a class="hp-rerun" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-latest-rerun">Run it yourself on a KodeBox &#8599;</a>}
+        </p>
+      </div>
+      </article>
+      {next.length > 0 && <div class="hp-cards">
         {next.map((r) => (
           <a class="hp-card" href={url(r.href)}>
             <span class="hp-card-tag">{r.series} &middot; <time datetime={r.date}>{day(r.date)}</time></span>
@@ -81,7 +77,7 @@ const next = runs.slice(1, 4).filter((r) => r.stats?.length);
             <span class="hp-card-title">{r.title}</span>
           </a>
         ))}
-      </div>
+      </div>}
     </section>
   )}
 </section>

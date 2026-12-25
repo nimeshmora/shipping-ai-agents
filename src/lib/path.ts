@@ -1,5 +1,5 @@
 // The AI Infrastructure Learning Path in phases, and the certificate that proves each phase.
-// Used by the Learning Path page (src/pages/learning-path.astro) and the front page road (src/components/RoadToAIInfra.astro).
+// Used by the Learning Path page (src/pages/learning-path.astro) and the front page hero road (src/components/HeroRoad.astro).
 // Stage numbers point at the 7 stages on the Learning Path page.
 import type { CourseKey } from './courses';
 

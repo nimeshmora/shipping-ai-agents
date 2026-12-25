@@ -4,7 +4,8 @@
 //   right: the newest experiment as a card: a real visual from the run (its latest.ts image if it has one,
 //     which may be an animation of the run, else the marked crop), the question and its numbers
 //   three small cards for the next runs, one real number each, and a link to the rest in the AI Infra Lab
-// The Learning Path has its own page (menu), the map and every experiment are on the AI Infra Lab page.
+// Under the split: the Learning Path as a short road (RoadToAIInfra); the full path has its own page (menu).
+// The map and every experiment are on the AI Infra Lab page.
 // Runs come from src/lib/latest.ts (newest first). For GPU tests the answer and the marked crop
 // come from src/lib/benchlogs.ts. Styles: "Front page" in src/styles/modern.css.
 import { url } from '../lib/url';
@@ -12,6 +13,7 @@ import { runs } from '../lib/latest';
 import { benchLogs } from '../lib/benchlogs';
 import { KODEBOX } from '../lib/site';
 import { pastTalks } from '../lib/talks';
+import RoadToAIInfra from './RoadToAIInfra.astro';
 const { notebooks, chapters } = Astro.props as { notebooks: number; chapters: number };
 const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
@@ -64,6 +66,8 @@ const stack = ['GPUs and CUDA', 'Linux', 'Docker', 'Kubernetes', 'vLLM and Ollam
       </article>
     )}
   </header>
+
+  <RoadToAIInfra />
 
   {next.length > 0 && (
     <section class="hp-more" aria-labelledby="hp-more-h">

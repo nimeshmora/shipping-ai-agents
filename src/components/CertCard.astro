@@ -1,0 +1,53 @@
+---
+// One certificate on the Learning Path: the issuer's logo, exam code, name and level, linked to the official exam page.
+// `prep` is the KodeKloud course for that exam, shown under the card once it has a link.
+import BrandLogo from './BrandLogo.astro';
+interface Props {
+  by: 'NVIDIA' | 'Linux Foundation'; code: string; name: string; level: string; href: string;
+  what?: string; optional?: boolean; branch?: string; track: string; exam?: string;
+  prep?: { title: string; link: string; key: string } | null;
+}
+const { by, code, name, level, href, what, optional, branch, track, prep, exam } = Astro.props;
+---
+<div class:list={['cc', { 'cc-opt': optional, 'cc-nv': by === 'NVIDIA', 'cc-lf': by === 'Linux Foundation' }]}>
+  <a class="cc-main" href={href} target="_blank" rel="noopener" data-goatcounter-click={`certs/learning-path/${track}`} data-goatcounter-title={`Exam: ${code}`}>
+    <span class="cc-by">
+      <BrandLogo name={by === 'NVIDIA' ? 'nvidia' : 'lf'} height={by === 'NVIDIA' ? 17 : 24} />
+      {branch && <span class="cc-branch">{branch}</span>}
+    </span>
+    <span class="cc-code">{code}</span>
+    <span class="cc-name">{name}</span>
+    <span class="cc-lv"><span>{level}{exam ? ` · ${exam}` : ''}{optional ? ' · optional' : ''}</span> <span class="cc-go">Exam page <span aria-hidden="true">&#8599;</span></span></span>
+    {what && <span class="cc-what">{what}</span>}
+  </a>
+  {prep && (
+    <a class="cc-prep" href={prep.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/prep/${prep.key}`} data-goatcounter-title={`Course: ${prep.title}`}>
+      <BrandLogo name="kodekloud" mark height={16} />
+      <span><b>Prep course</b> {prep.title}</span>
+      <span class="cc-arrow" aria-hidden="true">&#8599;</span>
+    </a>
+  )}
+</div>
+
+<style>
+  .cc{--c:var(--h,#888);display:grid;border-radius:12px;background:var(--x-soft);border:1.5px solid transparent;border-left:4px solid var(--c);overflow:hidden;transition:border-color .15s ease}
+  .cc:hover{border-color:var(--c)}
+  .cc-nv{--c:#76b900}
+  .cc-lf{--c:#0096d6}
+  .cc-opt{border-style:dashed;border-left-style:solid;border-color:var(--x-line2);border-left-color:var(--c);background:transparent}
+  .cc a,.cc a:hover{color:var(--x-text);text-decoration:none}
+  .cc-main{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:baseline;padding:9px 12px 10px}
+  .cc-by{grid-column:1 / -1;display:flex;align-items:center;gap:8px;min-height:20px;margin-bottom:3px}
+  .cc-branch{font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h,var(--x-muted))}
+  .cc-code{font-size:1rem;font-weight:900;letter-spacing:-.01em}
+  .cc-name{font-size:.86rem;font-weight:600;line-height:1.3}
+  .cc-lv{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:.76rem;color:var(--x-muted)}
+  .cc-go{font-weight:700;color:var(--c);opacity:0;transition:opacity .15s ease}
+  .cc:hover .cc-go,.cc-main:focus-visible .cc-go{opacity:1}
+  .cc-what{grid-column:1 / -1;margin-top:4px;font-size:.86rem;line-height:1.4}
+  .cc-prep{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px dashed var(--x-line2);font-size:.8rem;line-height:1.3;background:color-mix(in srgb,#12d8fa 7%,transparent)}
+  .cc-prep b{font-weight:800;margin-right:2px}
+  .cc-prep:hover span{text-decoration:underline}
+  .cc-arrow{margin-left:auto;font-weight:800;color:#1fa2ff}
+  @media (hover:none){.cc-go{opacity:1}}
+</style>

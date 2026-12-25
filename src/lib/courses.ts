@@ -9,38 +9,39 @@
 // The courses are evergreen. The sale line in the box is separate: it uses SALE_UNTIL in src/lib/site.ts
 // and disappears on its own after that date.
 
-export type Course = { title: string; page: string; link: string; thumb?: string };
+// `short`: a shorter name for tight spots like the front page tree.
+export type Course = { title: string; page: string; link: string; thumb?: string; short?: string };
 
 export const COURSES = {
-  'ai-foundations': { title: 'AI Foundations for Technical Professionals', page: 'https://kodekloud.com/courses/ai-foundations-for-technical-professionals', link: 'https://tidd.ly/3VdadyW', thumb: 'courses/ai-foundations.png' },
-  'ai-infrastructure': { title: 'AI Infrastructure: LLM-D, vLLM and GPUs', page: 'https://kodekloud.com/courses/ai-infrastructure-llm-d-vllm-and-gpus', link: 'https://tidd.ly/4tCDnnK', thumb: 'courses/ai-infrastructure.jpg' },
-  'llm-d': { title: 'LLM-d: A Deep Dive', page: 'https://kodekloud.com/courses/llm-d-a-deep-dive', link: 'https://tidd.ly/4joDsGR', thumb: 'courses/llm-d.png' },
-  'openai': { title: 'Introduction to OpenAI', page: 'https://kodekloud.com/courses/introduction-to-openai', link: 'https://tidd.ly/4lkHBOI' },
-  'ollama': { title: 'Running Local LLMs With Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: 'https://tidd.ly/4gbtfN8', thumb: 'courses/ollama.webp' },
+  'ai-foundations': { title: 'AI Foundations for Technical Professionals', short: 'AI Foundations', page: 'https://kodekloud.com/courses/ai-foundations-for-technical-professionals', link: 'https://tidd.ly/3VdadyW', thumb: 'courses/ai-foundations.png' },
+  'ai-infrastructure': { title: 'AI Infrastructure: LLM-D, vLLM and GPUs', short: 'AI Infrastructure: vLLM and GPUs', page: 'https://kodekloud.com/courses/ai-infrastructure-llm-d-vllm-and-gpus', link: 'https://tidd.ly/4tCDnnK', thumb: 'courses/ai-infrastructure.jpg' },
+  'llm-d': { title: 'LLM-d: A Deep Dive', short: 'llm-d Deep Dive', page: 'https://kodekloud.com/courses/llm-d-a-deep-dive', link: 'https://tidd.ly/4joDsGR', thumb: 'courses/llm-d.png' },
+  'openai': { title: 'Introduction to OpenAI', short: 'OpenAI', page: 'https://kodekloud.com/courses/introduction-to-openai', link: 'https://tidd.ly/4lkHBOI' },
+  'ollama': { title: 'Running Local LLMs With Ollama', short: 'Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: 'https://tidd.ly/4gbtfN8', thumb: 'courses/ollama.webp' },
   'linux-basics': { title: 'Linux Basics', page: 'https://kodekloud.com/courses/the-linux-basics-course', link: 'https://tidd.ly/3X5PMEE', thumb: 'courses/linux-basics.webp' },
-  'shell-scripts': { title: 'Shell Scripts for Beginners', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: 'https://tidd.ly/4CD55F3', thumb: 'courses/shell-scripts.webp' },
-  'docker-beginners': { title: 'Docker for the Absolute Beginner', page: 'https://kodekloud.com/courses/docker-training-course-for-the-absolute-beginner', link: 'https://tidd.ly/4CyJ9e6', thumb: 'courses/docker-beginners.png' },
-  'k8s-beginners': { title: 'Kubernetes for the Absolute Beginners', page: 'https://kodekloud.com/courses/kubernetes-for-the-absolute-beginners-hands-on', link: 'https://tidd.ly/4B19Ia8', thumb: 'courses/k8s-beginners.webp' },
-  'cka': { title: 'Certified Kubernetes Administrator (CKA)', page: 'https://kodekloud.com/courses/cka-certification-course-certified-kubernetes-administrator', link: 'https://tidd.ly/3Xm8tEb', thumb: 'courses/cka.webp' },
-  'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: 'https://tidd.ly/4zV2Gmr', thumb: 'courses/k8s-finops-agent.avif' },
+  'shell-scripts': { title: 'Shell Scripts for Beginners', short: 'Shell Scripts', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: 'https://tidd.ly/4CD55F3', thumb: 'courses/shell-scripts.webp' },
+  'docker-beginners': { title: 'Docker for the Absolute Beginner', short: 'Docker', page: 'https://kodekloud.com/courses/docker-training-course-for-the-absolute-beginner', link: 'https://tidd.ly/4CyJ9e6', thumb: 'courses/docker-beginners.png' },
+  'k8s-beginners': { title: 'Kubernetes for the Absolute Beginners', short: 'Kubernetes for Beginners', page: 'https://kodekloud.com/courses/kubernetes-for-the-absolute-beginners-hands-on', link: 'https://tidd.ly/4B19Ia8', thumb: 'courses/k8s-beginners.webp' },
+  'cka': { title: 'Certified Kubernetes Administrator (CKA)', short: 'CKA', page: 'https://kodekloud.com/courses/cka-certification-course-certified-kubernetes-administrator', link: 'https://tidd.ly/3Xm8tEb', thumb: 'courses/cka.webp' },
+  'k8s-finops-agent': { title: 'Building Kubernetes FinOps AI Agent', short: 'FinOps AI Agent', page: 'https://kodekloud.com/courses/building-kubernetes-finops-ai-agent', link: 'https://tidd.ly/4zV2Gmr', thumb: 'courses/k8s-finops-agent.avif' },
   'mlops': { title: 'Fundamentals of MLOps', page: 'https://kodekloud.com/courses/fundamentals-of-mlops', link: '' },
   // Added for the Learning Path phases and certs (Dec 2026). Each shows once its tracking link is filled in.
   'python-basics': { title: 'Python Basics', page: 'https://kodekloud.com/courses/python-basics', link: '' },
-  'lfcs': { title: 'Linux Foundation Certified System Administrator (LFCS)', page: 'https://kodekloud.com/courses/linux-foundation-certified-system-administrator-lfcs', link: '' },
-  'kcna': { title: 'Kubernetes and Cloud Native Associate (KCNA)', page: 'https://kodekloud.com/courses/kubernetes-and-cloud-native-associate-kcna', link: '' },
+  'lfcs': { title: 'Linux Foundation Certified System Administrator (LFCS)', short: 'LFCS', page: 'https://kodekloud.com/courses/linux-foundation-certified-system-administrator-lfcs', link: '' },
+  'kcna': { title: 'Kubernetes and Cloud Native Associate (KCNA)', short: 'KCNA', page: 'https://kodekloud.com/courses/kubernetes-and-cloud-native-associate-kcna', link: '' },
   'helm': { title: 'Helm for Beginners', page: 'https://kodekloud.com/courses/helm-for-beginners', link: '' },
-  'nca-genl': { title: 'NVIDIA Generative AI LLMs Associate Certification', page: 'https://kodekloud.com/courses/nvidia-generative-ai-llms-associate-certification', link: '' },
-  'kserve': { title: 'KServe Fundamentals: Serving ML Models on Kubernetes', page: 'https://kodekloud.com/courses/kserve-fundamentals-serving-ml-models-on-kubernetes', link: '' },
-  'k8s-networking': { title: 'Kubernetes Networking Deep Dive', page: 'https://kodekloud.com/courses/kubernetes-networking', link: '' },
-  'grafana-prometheus': { title: 'Grafana and Prometheus for Metrics-Driven Observability', page: 'https://kodekloud.com/courses/grafana-prometheus-for-metrics-driven-observability', link: '' },
-  'argocd': { title: 'GitOps with ArgoCD', page: 'https://kodekloud.com/courses/argocd', link: '' },
-  'terraform-basics': { title: 'Terraform Basics', page: 'https://kodekloud.com/courses/terraform-basics-training-course', link: '' },
-  'fastapi': { title: 'Python API Development with FastAPI', page: 'https://kodekloud.com/courses/python-api-development-with-fastapi', link: '' },
-  'rag': { title: 'Fundamentals of RAG', page: 'https://kodekloud.com/courses/fundamentals-of-rag', link: '' },
-  'vector-db': { title: 'Vector Database for GenAI', page: 'https://kodekloud.com/courses/vector-database-for-genai', link: '' },
-  'ai-agents-fundamentals': { title: 'AI Agents Fundamentals', page: 'https://kodekloud.com/courses/ai-agents-fundamentals', link: '' },
-  'mcp': { title: 'MCP For Beginners', page: 'https://kodekloud.com/courses/mcp-for-beginners', link: '' },
-  'kagent': { title: 'KAgent: Host Your AI Agents on Kubernetes', page: 'https://kodekloud.com/courses/kagents-host-your-ai-agents-on-kubernetes', link: '' },
+  'nca-genl': { title: 'NVIDIA Generative AI LLMs Associate Certification', short: 'NCA-GENL prep', page: 'https://kodekloud.com/courses/nvidia-generative-ai-llms-associate-certification', link: '' },
+  'kserve': { title: 'KServe Fundamentals: Serving ML Models on Kubernetes', short: 'KServe', page: 'https://kodekloud.com/courses/kserve-fundamentals-serving-ml-models-on-kubernetes', link: '' },
+  'k8s-networking': { title: 'Kubernetes Networking Deep Dive', short: 'K8s Networking', page: 'https://kodekloud.com/courses/kubernetes-networking', link: '' },
+  'grafana-prometheus': { title: 'Grafana and Prometheus for Metrics-Driven Observability', short: 'Grafana and Prometheus', page: 'https://kodekloud.com/courses/grafana-prometheus-for-metrics-driven-observability', link: '' },
+  'argocd': { title: 'GitOps with ArgoCD', short: 'ArgoCD', page: 'https://kodekloud.com/courses/argocd', link: '' },
+  'terraform-basics': { title: 'Terraform Basics', short: 'Terraform', page: 'https://kodekloud.com/courses/terraform-basics-training-course', link: '' },
+  'fastapi': { title: 'Python API Development with FastAPI', short: 'FastAPI', page: 'https://kodekloud.com/courses/python-api-development-with-fastapi', link: '' },
+  'rag': { title: 'Fundamentals of RAG', short: 'RAG', page: 'https://kodekloud.com/courses/fundamentals-of-rag', link: '' },
+  'vector-db': { title: 'Vector Database for GenAI', short: 'Vector DBs', page: 'https://kodekloud.com/courses/vector-database-for-genai', link: '' },
+  'ai-agents-fundamentals': { title: 'AI Agents Fundamentals', short: 'AI Agents', page: 'https://kodekloud.com/courses/ai-agents-fundamentals', link: '' },
+  'mcp': { title: 'MCP For Beginners', short: 'MCP', page: 'https://kodekloud.com/courses/mcp-for-beginners', link: '' },
+  'kagent': { title: 'KAgent: Host Your AI Agents on Kubernetes', short: 'KAgent', page: 'https://kodekloud.com/courses/kagents-host-your-ai-agents-on-kubernetes', link: '' },
 } satisfies Record<string, Course>;
 
 export type CourseKey = keyof typeof COURSES;

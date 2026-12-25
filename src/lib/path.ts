@@ -1,7 +1,8 @@
 // The AI Infrastructure Learning Path in phases, and the certificate that proves each phase.
 // Used by the Learning Path page (src/pages/learning-path.astro) and the front page hero road (src/components/HeroRoad.astro).
 // Stage numbers point at the 7 stages on the Learning Path page.
-import type { CourseKey } from './courses';
+import { COURSES, type CourseKey } from './courses';
+import { STAGE_COURSES } from './stages';
 
 // The certificate that proves each phase. Names, codes and levels are from the issuers' own pages
 // (nvidia.com/en-us/learn/certification and training.linuxfoundation.org), checked 25 Dec 2026.
@@ -77,3 +78,9 @@ export const PHASES: Phase[] = [
     cross: { cert: 'aio', to: 'infra-4', why: 'If you also want to run the GPU platform your apps sit on, NCP-AIO is the step across to Track A.' } },
   { id: 'fde-5', n: 5, track: 'fde', name: 'Ship it at the customer', line: 'Their cloud, their logins, their data, and it keeps working after you leave.', hue: '#c026d3', stages: [9], certs: ['aai', 'genlp'], gains: ['Their cloud, their rules', 'Security and logins', 'Handover'] },
 ];
+
+/** A phase's KodeKloud courses that have a link, once each, in stage order. */
+export function phaseCourses(p: Phase) {
+  const keys = [...new Set(p.stages.flatMap((n) => STAGE_COURSES[n] ?? []))];
+  return keys.map((key) => ({ key, ...COURSES[key] })).filter((c) => c.link);
+}

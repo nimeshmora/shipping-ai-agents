@@ -60,10 +60,13 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
     ))}
   </div>
 
-  <p class="hr-cta">
+  <div class="hr-cta">
     <a class="btn primary" href={url('learning-path/')}>Pick your road <span aria-hidden="true">&rarr;</span></a>
-    <span>Every step opens. Course chips open <BrandLogo name="kodekloud" height={17} /> labs.</span>
-  </p>
+    <ul class="hr-key" aria-label="How to use the road">
+      <li><span class="hr-key-step" aria-hidden="true">&rsaquo;</span>Click a step to open it</li>
+      <li><span class="hr-key-chip" aria-hidden="true">Course</span>opens on <BrandLogo name="kodekloud" height={16} /></li>
+    </ul>
+  </div>
 </aside>
 
 <style>
@@ -118,8 +121,14 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
   .hr-mtxt b{font-size:.86rem;line-height:1.2}
   .hr-mtxt .hr-certs{justify-content:flex-start}
 
-  .hr-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:16px 0 0}
-  .hr-cta > span{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:.8rem;line-height:1.4;color:var(--x-muted);flex:1;min-width:220px}
+  /* the strip under the lanes: the button, and a two-item key for what the step rows and course chips do */
+  .hr-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:20px;padding-top:16px;border-top:1px dashed var(--x-line2)}
+  .hr-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+  .hr-key li{display:inline-flex;align-items:center;gap:7px;margin:0;padding:0;font-size:.84rem;font-weight:600;color:var(--x-muted);white-space:nowrap}
+  .hr-key li::before{content:none}
+  .hr-key-step{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,#7c4dff 14%,transparent);color:#7c4dff;font-weight:900;font-size:1rem;line-height:1}
+  .hr-key-chip{display:inline-flex;align-items:center;padding:1px 7px;border-radius:6px;font-size:.72rem;font-weight:700;color:var(--x-text);background:color-mix(in srgb,#12d8fa 9%,var(--x-card));border:1px solid color-mix(in srgb,#12d8fa 35%,var(--x-line))}
+  .hr-key-chip::after{content:" \2197";color:#1fa2ff;font-weight:800;margin-left:3px}
 
   @media (max-width:560px){
     .hr{padding:18px 14px 16px}

@@ -12,6 +12,7 @@ import BrandLogo from '../components/BrandLogo.astro';
 import CertCard from '../components/CertCard.astro';
 import { COURSES, FOR_POST, type CourseKey } from '../lib/courses';
 import { CERTS, PHASES as phases, TRACKS, type Cert, type CertKey } from '../lib/path';
+import { STAGE_COURSES } from '../lib/stages';
 
 type Read = { nb: string; chapters?: number[]; all?: boolean; note?: string };
 // One stage of the path. `words` are the terms you'll hear, each with a one-line meaning.
@@ -34,7 +35,7 @@ const steps: Step[] = [
     practise: 'Get a small server, SSH in, install a web server and make it start on boot. Call it from your laptop by name, not IP. Then break it and fix it from the logs.',
     after: 'You can fix a broken service with nothing but a terminal.',
     read: [{ nb: 'learn-linux-the-linux-way', all: true, note: 'A new chapter comes with each new experiment.' }],
-    courses: ['linux-basics', 'shell-scripts', 'python-basics'],
+    courses: STAGE_COURSES[1],
   },
   {
     title: 'Containers',
@@ -46,7 +47,7 @@ const steps: Step[] = [
     practise: 'Write a Dockerfile for a small API, build it, run it, and push the image to a registry.',
     after: 'Your app runs the same anywhere with one command.',
     read: [{ nb: 'shipping-ai-agents', chapters: [1, 2, 3, 4] }],
-    courses: ['docker-beginners'],
+    courses: STAGE_COURSES[2],
   },
   {
     title: 'Kubernetes',
@@ -60,7 +61,7 @@ const steps: Step[] = [
     read: [{ nb: 'kubernetes-from-the-beginning', all: true }],
     logs: [4],
     proof: { big: '10 / 10', line: 'broken pods where a small AI on my own GPU named the right reason' },
-    courses: ['k8s-beginners', 'cka', 'helm'],
+    courses: STAGE_COURSES[3],
   },
   {
     title: 'How a model runs on a GPU',
@@ -74,7 +75,7 @@ const steps: Step[] = [
     read: [{ nb: 'inside-the-machine', chapters: [1, 2, 3, 4, 5, 6, 7] }, { nb: 'running-your-own-models', chapters: [1, 2, 3, 4] }],
     logs: [1, 2, 7],
     proof: { big: '41 vs 8.6', line: 'tokens a second for Llama 3.1 8B at 4-bit against 16-bit on a 16 GB GPU, where 16-bit didn\'t fit' },
-    courses: ['ai-foundations'],
+    courses: STAGE_COURSES[4],
   },
   {
     title: 'Serving models',
@@ -88,7 +89,7 @@ const steps: Step[] = [
     read: [{ nb: 'running-your-own-models', chapters: [5, 6] }],
     logs: [5, 6],
     proof: { big: '5x', line: 'less GPU energy per answer when 16 people ask at once instead of one (0.2 Wh against 0.04 Wh)' },
-    courses: ['ollama', 'ai-infrastructure'],
+    courses: STAGE_COURSES[5],
   },
   {
     title: 'GPUs on Kubernetes',
@@ -102,7 +103,7 @@ const steps: Step[] = [
     read: [{ nb: 'running-your-own-models', chapters: [7, 8] }, { nb: 'inside-the-machine', chapters: [8] }],
     logs: [3, 8],
     proof: { big: '1.7x', line: 'faster for 16 people with one big pod on the GPU than four small pods sharing it (481.5 against 281.7 tokens a second)' },
-    courses: ['llm-d', 'kserve', 'k8s-networking'],
+    courses: STAGE_COURSES[6],
   },
   {
     title: 'Production',
@@ -116,7 +117,7 @@ const steps: Step[] = [
     read: [{ nb: 'running-your-own-models', chapters: [9, 10, 11] }, { nb: 'shipping-ai-agents', chapters: [5, 6] }, { nb: 'inside-the-machine', chapters: [9, 10, 11, 12] }],
     logs: [6],
     proof: { big: '4x', line: 'the GPU time for the same answers in Sinhala as in English, mostly answers stuck in a loop' },
-    courses: ['grafana-prometheus', 'argocd', 'terraform-basics', 'k8s-finops-agent'],
+    courses: STAGE_COURSES[7],
   },
   // Stages 8 and 9 are the Forward Deployed Engineer track. It splits from the AI Infrastructure track after stage 5.
   {
@@ -129,7 +130,7 @@ const steps: Step[] = [
     practise: 'Build a small assistant that answers from 20 of your own documents and can call one tool. Write 25 eval questions, score it, change one thing, and score it again.',
     after: 'You can show a working demo on someone\'s own data, with a number that says how good it is.',
     read: [{ nb: 'shipping-ai-agents', chapters: [8, 9] }],
-    courses: ['openai', 'fastapi', 'rag', 'vector-db', 'ai-agents-fundamentals', 'mcp'],
+    courses: STAGE_COURSES[8],
   },
   {
     title: 'Shipping it at the customer',
@@ -141,7 +142,7 @@ const steps: Step[] = [
     practise: 'Package your assistant as a Helm chart that points at a self-hosted vLLM. Install it on a fresh cluster with no internet, add logins and tracing, and write a one-page runbook.',
     after: 'Someone else can install your app in a locked-down cluster from your chart and runbook, without calling you.',
     read: [{ nb: 'shipping-ai-agents', chapters: [7, 10, 11, 12, 13] }],
-    courses: ['helm', 'kagent', 'k8s-finops-agent', 'argocd'],
+    courses: STAGE_COURSES[9],
   },
 ];
 // Where people coming from DevOps, platform or SRE work should start (1-based).

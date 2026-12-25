@@ -1,11 +1,12 @@
 ---
 // The Learning Path as a small tree for the right side of the front page hero:
 // three shared steps down a trunk, then the road splits into two lanes, AI Infrastructure Engineer and FDE.
-// Every step links to its panel on the Learning Path page. Data from src/lib/path.ts, so it matches that page.
+// Every step links to its panel on the Learning Path page, and under it are that phase's KodeKloud courses (each opens the course).
+// Data from src/lib/path.ts and src/lib/stages.ts, so it matches that page.
 import { url } from '../lib/url';
-import { CERTS, PHASES, TRACKS } from '../lib/path';
+import { CERTS, PHASES, TRACKS, phaseCourses } from '../lib/path';
 import BrandLogo from './BrandLogo.astro';
-const view = (p: (typeof PHASES)[number]) => ({ ...p, certs: p.certs.map((k) => CERTS[k]).filter((c) => !c.optional) });
+const view = (p: (typeof PHASES)[number]) => ({ ...p, certs: p.certs.map((k) => CERTS[k]).filter((c) => !c.optional), courses: phaseCourses(p) });
 const shared = PHASES.filter((p) => p.track === 'both').map(view);
 const lanes = (['infra', 'fde'] as const).map((t) => ({ key: t, ...TRACKS[t], phases: PHASES.filter((p) => p.track === t).map(view) }));
 const devops = shared.find((s) => s.stages.includes(4))!.id;
@@ -29,6 +30,11 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
           </span>
           <span class="hr-go" aria-hidden="true">&rsaquo;</span>
         </a>
+        {s.courses.length > 0 && (
+          <p class="hr-kk"><BrandLogo name="kodekloud" mark height={14} />{s.courses.map((c) => (
+            <a href={c.link} target="_blank" rel="sponsored noopener" title={c.title} data-goatcounter-click={`courses/home-road/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.short ?? c.title}</a>
+          ))}</p>
+        )}
       </li>
     ))}
   </ol>
@@ -38,10 +44,17 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
       <div class="hr-lane" style={`--t:${l.hue}`}>
         <a class="hr-role" href={url(`learning-path/#track-${l.key}`)}><small>{l.key === 'infra' ? 'Track A' : 'Track B'}</small>{l.name}</a>
         {l.phases.map((p) => (
-          <a class="hr-mini" href={href(p.id)} style={`--h:${p.hue}`}>
-            <span class="hr-mdot">{p.n}</span>
-            <span class="hr-mtxt"><b>{p.name}</b><span class="hr-certs">{p.certs.map((c) => <span class="hr-cert"><BrandLogo name="nvidia" mark height={10} />{c.code}</span>)}</span></span>
-          </a>
+          <div class="hr-mp" style={`--h:${p.hue}`}>
+            <a class="hr-mini" href={href(p.id)}>
+              <span class="hr-mdot">{p.n}</span>
+              <span class="hr-mtxt"><b>{p.name}</b><span class="hr-certs">{p.certs.map((c) => <span class="hr-cert"><BrandLogo name="nvidia" mark height={10} />{c.code}</span>)}</span></span>
+            </a>
+            {p.courses.length > 0 && (
+              <p class="hr-kk hr-kk-m"><BrandLogo name="kodekloud" mark height={13} />{p.courses.map((c) => (
+                <a href={c.link} target="_blank" rel="sponsored noopener" title={c.title} data-goatcounter-click={`courses/home-road/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.short ?? c.title}</a>
+              ))}</p>
+            )}
+          </div>
         ))}
       </div>
     ))}
@@ -49,7 +62,7 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
 
   <p class="hr-cta">
     <a class="btn primary" href={url('learning-path/')}>Pick your road <span aria-hidden="true">&rarr;</span></a>
-    <span>Every step opens: free chapters, real GPU tests, hands-on courses and certificates.</span>
+    <span>Every step opens. Course chips open <BrandLogo name="kodekloud" height={17} /> labs.</span>
   </p>
 </aside>
 
@@ -66,8 +79,8 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
   .hr-trunk::before{content:"";position:absolute;left:19px;top:20px;bottom:-30px;width:6px;border-radius:3px;background:linear-gradient(#0e9f8e,#3b6ef5,#7c4dff)}
   .hr-step{margin:0;padding:0}
   .hr-step::before{content:none}
-  .hr-step a{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto 16px;gap:12px;align-items:center;padding:6px 8px 6px 0;border-radius:12px;transition:background .15s ease}
-  .hr-step a:hover{background:color-mix(in srgb,var(--h) 8%,transparent)}
+  .hr-step > a{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto 16px;gap:12px;align-items:center;padding:6px 8px 6px 0;border-radius:12px;transition:background .15s ease}
+  .hr-step > a:hover{background:color-mix(in srgb,var(--h) 8%,transparent)}
   .hr-dot{position:relative;z-index:1;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--h);color:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 0 0 4px var(--x-card)}
   .hr-dev .hr-dot{box-shadow:0 0 0 4px var(--x-card),0 0 0 7px var(--h)}
   .hr-txt{display:grid;gap:2px;min-width:0}
@@ -78,7 +91,7 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
   .hr-cert{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;border:1.5px solid #76b900;font-size:.7rem;font-weight:800;white-space:nowrap;background:var(--x-card)}
   .hr-lf{border-color:#0096d6}
   .hr-go{font-size:1.3rem;font-weight:800;color:var(--h);transition:transform .15s ease}
-  .hr-step a:hover .hr-go{transform:translateX(3px)}
+  .hr-step > a:hover .hr-go{transform:translateX(3px)}
 
   /* fork: the trunk turns into a bar that feeds two lanes */
   .hr-fork{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px;padding-top:16px}
@@ -90,6 +103,14 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
   .hr a.hr-role,.hr a.hr-role:hover{color:#fff}
   .hr-role:hover{filter:brightness(1.08)}
   .hr-role small{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+  /* a phase's KodeKloud courses, as small chips that open the course */
+  .hr p.hr-kk{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 6px 56px;padding:0}
+  .hr-kk :global(.brand){margin-right:2px}
+  .hr a.hr-kk-a,.hr-kk a{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700;background:color-mix(in srgb,#12d8fa 9%,var(--x-card));border:1px solid color-mix(in srgb,#12d8fa 35%,var(--x-line));color:var(--x-text);text-decoration:none;white-space:nowrap;transition:border-color .15s ease,background .15s ease}
+  .hr-kk a:hover{border-color:#1fa2ff;background:color-mix(in srgb,#12d8fa 18%,var(--x-card));color:var(--x-text);text-decoration:none}
+  .hr-kk a::after{content:" \2197";color:#1fa2ff;font-weight:800;margin-left:3px}
+  .hr p.hr-kk-m{margin:0 0 4px 42px}
+  .hr-mp{display:grid}
   .hr-mini{display:flex;gap:8px;align-items:flex-start;padding:6px;border-radius:10px;transition:background .15s ease}
   .hr-mini:hover{background:color-mix(in srgb,var(--h) 10%,transparent)}
   .hr-mdot{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--h);color:#fff;font-weight:900;font-size:.85rem}
@@ -102,7 +123,7 @@ const href = (id: string) => url(`learning-path/#phase-${id}`);
 
   @media (max-width:560px){
     .hr{padding:18px 14px 16px}
-    .hr-step a{grid-template-columns:44px minmax(0,1fr) 14px}
+    .hr-step > a{grid-template-columns:44px minmax(0,1fr) 14px}
     .hr-step .hr-certs{grid-column:2;justify-content:flex-start}
     .hr-go{grid-row:1;grid-column:3}
     .hr-fork{grid-template-columns:1fr}

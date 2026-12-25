@@ -120,6 +120,39 @@ const steps: Step[] = [
 // Where people coming from DevOps, platform or SRE work should start (1-based).
 const devopsStart = 4;
 
+// The certificate that proves each phase. Names, codes and levels are from the issuers' own pages
+// (nvidia.com/en-us/learn/certification and training.linuxfoundation.org), checked 25 Dec 2026.
+// Prices change, so the page doesn't print them: it links to the official page.
+type Cert = { by: 'NVIDIA' | 'Linux Foundation'; code: string; name: string; level: string; href: string; what: string; optional?: boolean };
+const NV = 'https://www.nvidia.com/en-us/learn/certification/';
+const LF = 'https://training.linuxfoundation.org/certification/';
+const CERTS = {
+  lfcs: { by: 'Linux Foundation', code: 'LFCS', name: 'Certified System Administrator', level: 'Hands-on exam', href: `${LF}linux-foundation-certified-sysadmin-lfcs/`, what: 'Run and fix a Linux server from the terminal.', optional: true },
+  kcna: { by: 'Linux Foundation', code: 'KCNA', name: 'Kubernetes and Cloud Native Associate', level: 'Associate', href: `${LF}kubernetes-cloud-native-associate/`, what: 'The words and ideas of Kubernetes. A warm-up for the CKA.', optional: true },
+  cka: { by: 'Linux Foundation', code: 'CKA', name: 'Certified Kubernetes Administrator', level: 'Hands-on exam', href: `${LF}certified-kubernetes-administrator-cka/`, what: 'Run and fix a real cluster against the clock.' },
+  aiio: { by: 'NVIDIA', code: 'NCA-AIIO', name: 'AI Infrastructure and Operations', level: 'Associate', href: `${NV}ai-infrastructure-operations-associate/`, what: 'Your first NVIDIA cert: AI basics, GPU infrastructure and how it is run.' },
+  genl: { by: 'NVIDIA', code: 'NCA-GENL', name: 'Generative AI LLMs', level: 'Associate', href: `${NV}generative-ai-llm-associate/`, what: 'If you lean towards the apps built on the models.', optional: true },
+  aii: { by: 'NVIDIA', code: 'NCP-AII', name: 'AI Infrastructure', level: 'Professional', href: `${NV}ai-infrastructure-professional/`, what: 'Bring up GPU servers, install the cluster and prove it works.' },
+  aio: { by: 'NVIDIA', code: 'NCP-AIO', name: 'AI Operations', level: 'Professional', href: `${NV}ai-operations-professional/`, what: 'Monitor, troubleshoot and tune AI infrastructure once it runs.' },
+  ain: { by: 'NVIDIA', code: 'NCP-AIN', name: 'AI Networking', level: 'Professional', href: `${NV}ai-networking-professional/`, what: 'The fast network between GPU servers, for models too big for one.' },
+  aai: { by: 'NVIDIA', code: 'NCP-AAI', name: 'Agentic AI', level: 'Professional', href: `${NV}agentic-ai-professional/`, what: 'Build and govern systems of agents that call the models.' },
+  genlp: { by: 'NVIDIA', code: 'NCP-GENL', name: 'Generative AI LLMs', level: 'Professional', href: `${NV}generative-ai-llm-professional/`, what: 'Design, train and tune the models themselves.' },
+} satisfies Record<string, Cert>;
+type CertKey = keyof typeof CERTS;
+
+// The stages grouped into phases. Each phase ends with a cert that proves it.
+// The last phase has no stages: it is where the path branches into a specialty.
+type Phase = { name: string; line: string; hue: string; stages: number[]; certs: CertKey[]; branch?: string[] };
+const phases: Phase[] = [
+  { name: 'The ground', line: 'The server and the box the app ships in.', hue: '#0e9f8e', stages: [1, 2], certs: ['lfcs'] },
+  { name: 'Kubernetes', line: 'Where the models will run, next to everything else.', hue: '#3b6ef5', stages: [3], certs: ['kcna', 'cka'] },
+  { name: 'AI on one GPU', line: 'The new part: how a model runs and how you serve it.', hue: '#7c4dff', stages: [4, 5], certs: ['aiio', 'genl'] },
+  { name: 'AI at scale', line: 'Many GPUs, real users, every day.', hue: '#e8701c', stages: [6, 7], certs: ['aii', 'aio'] },
+  { name: 'Specialise', line: 'Pick the branch your job needs most.', hue: '#d6336c', stages: [], certs: ['ain', 'aai', 'genlp'], branch: ['Networking', 'Agents', 'The models'] },
+];
+const phaseOf = (stage: number) => phases.findIndex((p) => p.stages.includes(stage)) + 1;
+const devopsPhase = phaseOf(devopsStart);
+
 const cache: Record<string, Awaited<ReturnType<typeof allChapters>>> = {};
 for (const s of steps) for (const r of s.read) cache[r.nb] ??= await allChapters(r.nb);
 // One line on what each course gives, from the Learning Path list in src/lib/courses.ts, without its "Stage N." start.
@@ -136,50 +169,109 @@ const view = steps.map((s) => ({
   chapters: s.read.reduce((a, r) => a + cache[r.nb].filter((c) => r.all || r.chapters!.includes(c.data.number)).length, 0),
 }));
 const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.length, 0), 0);
+const pview = phases.map((p, i) => ({
+  ...p, n: i + 1,
+  steps: p.stages.map((n) => ({ n, ...view[n - 1] })),
+  certs: p.certs.map((k) => ({ key: k, ...CERTS[k] })),
+}));
+const trunk = pview.filter((p) => p.stages.length);
+const fork = pview.find((p) => !p.stages.length)!;
 ---
-<Base title="AI Infrastructure Learning Path: from DevOps to AI infrastructure engineer" page="hub" where="AI Infrastructure Learning Path" description="Become an AI infrastructure engineer in 7 stages: Linux, containers, Kubernetes, how a model runs on a GPU, serving models, GPUs on Kubernetes, and production. Where DevOps people should start, free chapters, real GPU tests and a course for each stage.">
+<Base title="AI Infrastructure Learning Path: from DevOps to AI infrastructure engineer, with NVIDIA certifications" page="hub" where="AI Infrastructure Learning Path" description="Become an AI infrastructure engineer in 5 phases: the ground, Kubernetes, AI on one GPU, AI at scale, and a specialty. Each phase ends with a certification, from LFCS and CKA to NVIDIA's NCA-AIIO, NCP-AII and NCP-AIO. Free chapters, real GPU tests and a course for each stage.">
   <div slot="top" class="band nbp-band">
     <div class="wrap nbp-head">
       <h1>AI Infrastructure Learning Path</h1>
-      <p>An AI infrastructure engineer runs the models: on GPUs, behind an API, fast, reliable and affordable. Here's how to become one in {steps.length} stages, in the order I'd learn it. Each stage has free chapters to read, and a course if you want to go further.</p>
+      <p>An AI infrastructure engineer runs the models: on GPUs, behind an API, fast, reliable and affordable. Here's how to become one in {trunk.length} phases and a specialty, in the order I'd learn it. Each phase has stages to learn, free chapters to read, and a certificate at the end that proves it, NVIDIA's for the AI part.</p>
     </div>
   </div>
 
   <section class="aie" id="steps">
-    <p class="aie-lead st-intro">Stages 1 to 3 are the ground most DevOps people already have. Stages 4 to 7 are the new part: GPUs, models, serving and production.</p>
+    <p class="aie-lead st-intro">Read the tree top to bottom. On the left, what you learn in each phase. On the right, the certificate that proves it. Dashed ones are optional. Click anything to jump to it or open the exam page.</p>
 
-    <nav class="rm" aria-label="The path at a glance">
-      <div class="rm-zone rm-z1"><span>The ground</span><small>Skip what you know</small></div>
-      <div class="rm-zone rm-z2"><span>The AI part</span><small>From DevOps? Start at {devopsStart}</small></div>
-      <ol class="rm-line">
-        {view.map((s, i) => (
-          <li class:list={['rm-stop', { 'rm-start': i + 1 === devopsStart }]} style={`--h:${s.hue}`}>
-            <a href={`#step-${i + 1}`}>
-              <span class="rm-dot">{i + 1}</span>
-              <span class="rm-name">{s.short}</span>
-              {i + 1 === devopsStart && <span class="rm-flag">DevOps starts here</span>}
-            </a>
-          </li>
-        ))}
-      </ol>
+    <nav class="tr" aria-label="The path as a tree: phases, stages and certificates">
+      {trunk.map((p) => (
+        <div class:list={['tr-row', { 'tr-start': p.n === devopsPhase }]} style={`--h:${p.hue}`}>
+          <div class="tr-learn">
+            <p class="tr-side">Learn</p>
+            <ul>
+              {p.steps.map((s) => (
+                <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span>{s.short}</span></a></li>
+              ))}
+            </ul>
+          </div>
+          <a class="tr-node" href={`#phase-${p.n}`}>
+            <span class="tr-dot">{p.n}</span>
+            <span class="tr-pname">{p.name}</span>
+            {p.n === devopsPhase && <span class="tr-flag">From DevOps? Start here</span>}
+          </a>
+          <div class="tr-prove">
+            <p class="tr-side">Prove it</p>
+            <ul>
+              {p.certs.map((c) => (
+                <li><a class:list={['tr-cert', { 'tr-opt': c.optional, 'tr-nv': c.by === 'NVIDIA' }]} href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/learning-path/${c.key}`}>
+                  <span class="tr-by">{c.by}</span><b>{c.code}</b><span class="tr-cn">{c.name}</span><span class="tr-lv">{c.level}{c.optional ? ' · optional' : ''}</span>
+                </a></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ))}
+      <div class="tr-fork" style={`--h:${fork.hue}`}>
+        <a class="tr-node" href={`#phase-${fork.n}`}>
+          <span class="tr-dot">{fork.n}</span>
+          <span class="tr-pname">{fork.name}</span>
+        </a>
+        <ul class="tr-leaves">
+          {fork.certs.map((c, j) => (
+            <li>
+              <p class="tr-branch">{fork.branch![j]}</p>
+              <a class="tr-cert tr-nv" href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/learning-path/${c.key}`}>
+                <span class="tr-by">{c.by}</span><b>{c.code}</b><span class="tr-cn">{c.name}</span><span class="tr-lv">{c.level}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
+    <p class="tr-note">NVIDIA's exams are pass/fail, taken online, and the certificate lasts two years. The associate exams are short and need no experience; the professional ones expect you've run GPU servers for real, which is what phases 3 and 4 are for. Prices change, so check each exam's page.</p>
   </section>
 
-  <ol class="st-list">
-    {view.map((s, i) => (
-      <>
-        {i + 1 === devopsStart && (
-          <li class="st-devops">
-            <b>Coming from DevOps, platform or SRE?</b> You already have stages 1 to 3. Start here. This is the new part: GPUs, models and serving.
-          </li>
+  {pview.map((p) => (
+    <section class="ph" id={`phase-${p.n}`} style={`--h:${p.hue}`}>
+      <header class="ph-head">
+        <div class="ph-title">
+          <span class="ph-n">{p.n}</span>
+          <div>
+            <p class="ph-kicker">Phase {p.n} of {pview.length}{p.stages.length ? ` · stage${p.stages.length > 1 ? 's' : ''} ${p.stages.join(' and ')}` : ' · after the path'}</p>
+            <h2>{p.name}</h2>
+            <p class="ph-line">{p.line}</p>
+          </div>
+        </div>
+        {p.n === devopsPhase && (
+          <p class="st-devops"><b>Coming from DevOps, platform or SRE?</b> You already have phases 1 and 2. Start here. This is the new part: GPUs, models and serving.</p>
         )}
+        <div class="ph-certs">
+          <p class="st-sub">{p.stages.length ? 'Finish the phase with' : 'Pick one branch'}</p>
+          <ul>
+            {p.certs.map((c, j) => (
+              <li><a class:list={['tr-cert', { 'tr-opt': c.optional, 'tr-nv': c.by === 'NVIDIA' }]} href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/learning-path/${c.key}`}>
+                <span class="tr-by">{p.branch ? `${p.branch[j]} · ` : ''}{c.by}</span><b>{c.code}</b><span class="tr-cn">{c.name}</span><span class="tr-lv">{c.level}{c.optional ? ' · optional' : ''}</span><span class="tr-what">{c.what}</span>
+              </a></li>
+            ))}
+          </ul>
+        </div>
+      </header>
+
+  {p.steps.length > 0 && <ol class="st-list">
+    {p.steps.map((s) => { const i = s.n - 1; return (
+      <>
         <li class="st" id={`step-${i + 1}`} style={`--h:${s.hue}`}>
           <div class="st-rail" aria-hidden="true"><span class="st-n">{i + 1}</span></div>
           <article class="st-card">
             <header class="st-head">
               <div class="st-sketch"><StageSketch n={i + 1} /></div>
-              <p class="st-kicker">Stage {i + 1} of {steps.length}{i + 1 < devopsStart ? ' · the ground' : ' · the AI part'}</p>
-              <h2>{s.title}</h2>
+              <p class="st-kicker">Stage {i + 1} of {steps.length} · phase {p.n}</p>
+              <h3>{s.title}</h3>
               <p class="st-what">{s.what}</p>
               <p class="st-why"><b>Why you need it:</b> {s.why}</p>
             </header>
@@ -246,8 +338,10 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
           </article>
         </li>
       </>
-    ))}
-  </ol>
+    ); })}
+  </ol>}
+    </section>
+  ))}
 
   <section class="aie st-end">
     <h2 class="aie-h">How to go through it</h2>
@@ -255,7 +349,8 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
       <li><b>Learn</b> The idea, from the free chapters or a course.</li>
       <li><b>Run</b> It yourself. Rent a GPU by the hour, don't buy one.</li>
       <li><b>Measure</b> One number: speed, memory, energy or cost.</li>
-      <li><b>Write it down</b> What broke included. Four real write-ups beat any certificate.</li>
+      <li><b>Write it down</b> What broke included.</li>
+      <li><b>Certify</b> Take the phase's exam once you've done the work. The certificate gets you the interview. The write-ups get you the job.</li>
     </ol>
     <CoursesBox slug="learning-path" />
   </section>
@@ -268,29 +363,70 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
   .st-intro{margin-top:32px !important}
   .aie-lead{margin:0 0 14px;font-size:1.05rem;line-height:1.6;max-width:760px;color:var(--x-muted)}
 
-  /* The path at a glance: a line of 7 stops in two zones */
-  .rm{position:relative;margin:28px 0 8px;padding:20px 24px 26px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);display:grid;grid-template-columns:3fr 4fr;column-gap:14px;box-shadow:0 18px 40px -30px rgba(15,30,60,.35)}
-  .rm-zone{display:flex;align-items:baseline;gap:10px;padding:0 4px 12px;border-bottom:2px solid var(--x-line2)}
-  .rm-z2{border-bottom-color:var(--x-accent)}
-  .rm-zone span{font-size:.75rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
-  .rm-z2 span{color:var(--x-accent)}
-  .rm-zone small{font-size:.8rem;color:var(--x-muted)}
-  .rm-line{grid-column:1 / -1;list-style:none;margin:0;padding:22px 0 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative}
-  .rm-line::before{content:"";position:absolute;left:calc(100% / 14);right:calc(100% / 14);top:44px;height:6px;border-radius:3px;
-    background:linear-gradient(90deg,#0e9f8e,#1c8fd6,#3b6ef5,#7c4dff,#b04ad9,#e8701c,#d6336c)}
-  .rm-stop{margin:0;padding:0;position:relative}
-  .rm-stop::before{content:none}
-  .rm-stop a{display:grid;justify-items:center;gap:8px;text-align:center;text-decoration:none;color:var(--x-text);padding:0 4px}
-  .rm a,.rm a:hover{color:var(--x-text);text-decoration:none}
-  .rm-dot{position:relative;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--h);color:#fff;font-weight:900;font-size:1.2rem;
-    box-shadow:0 0 0 5px var(--x-card),0 10px 20px -8px var(--h);transition:transform .15s ease}
-  .rm-stop a:hover .rm-dot{transform:translateY(-4px) scale(1.06)}
-  .rm-name{font-size:.88rem;font-weight:700;line-height:1.25}
-  .rm-start .rm-dot{box-shadow:0 0 0 5px var(--x-card),0 0 0 8px var(--h),0 12px 24px -8px var(--h)}
-  .rm-flag{font-size:.7rem;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--x-accent);color:var(--x-on-accent);white-space:nowrap}
+  /* The tree: a trunk of phase nodes, what you learn branching left, the cert that proves it branching right */
+  .tr{position:relative;margin:28px 0 8px;padding:28px 24px 30px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);box-shadow:0 18px 40px -30px rgba(15,30,60,.35);display:grid;gap:26px}
+  .tr ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .tr li{margin:0;padding:0}
+  .tr li::before{content:none}
+  .tr a,.tr a:hover{text-decoration:none;color:var(--x-text)}
+  /* Every node sits at the top of its row, its dot's centre 31px down. The trunk is one segment per row, from this dot to the next. */
+  .tr-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr);align-items:start}
+  .tr-row::before{content:"";position:absolute;left:calc(50% - 110px);right:calc(50% - 110px);top:31px;height:3px;margin-top:-1.5px;background:color-mix(in srgb,var(--h) 55%,transparent)}
+  .tr-row::after{content:"";position:absolute;left:50%;top:31px;bottom:-57px;width:6px;margin-left:-3px;background:var(--h)}
+  .tr-learn,.tr-prove{position:relative;z-index:1;padding:12px 14px 14px;border-radius:14px;background:var(--x-card);border:1.5px solid color-mix(in srgb,var(--h) 45%,var(--x-line))}
+  .tr-learn{justify-self:end;width:min(100%,300px)}
+  .tr-prove{justify-self:start;width:min(100%,330px)}
+  .tr-side{margin:0 0 8px;font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--x-muted)}
+  .tr-learn a{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:10px;background:var(--x-soft);font-weight:700;font-size:.92rem;transition:background .15s ease}
+  .tr-learn a:hover{background:color-mix(in srgb,var(--h) 14%,var(--x-soft))}
+  .tr-sn{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--h);color:#fff;font-size:.8rem;font-weight:900}
+  .tr-node{position:relative;z-index:1;display:grid;justify-items:center;gap:6px;text-align:center}
+  .tr-dot{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:var(--h);color:#fff;font-weight:900;font-size:1.5rem;box-shadow:0 0 0 6px var(--x-card),0 12px 24px -10px var(--h);transition:transform .15s ease}
+  .tr-node:hover .tr-dot{transform:scale(1.07)}
+  .tr-pname{padding:2px 8px;border-radius:6px;background:var(--x-card);font-weight:800;font-size:.95rem;line-height:1.2}
+  .tr-start .tr-dot{box-shadow:0 0 0 6px var(--x-card),0 0 0 9px var(--h),0 12px 24px -10px var(--h)}
+  .tr-flag{max-width:100%;font-size:.7rem;font-weight:800;line-height:1.3;padding:3px 9px;border-radius:999px;background:var(--x-accent);color:var(--x-on-accent)}
+  /* A cert: issuer, code, name, level. NVIDIA ones get NVIDIA's green edge; optional ones are dashed. */
+  .tr-cert{--c:var(--h);display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:baseline;padding:8px 12px;border-radius:10px;background:var(--x-soft);border:1.5px solid transparent;border-left:4px solid var(--c);transition:border-color .15s ease}
+  .tr-cert:hover{border-color:var(--c)}
+  .tr-nv{--c:#76b900}
+  .tr-opt{border-style:dashed;border-left-style:solid;background:transparent;border-color:var(--x-line2);border-left-color:var(--c)}
+  .tr-by{grid-column:1 / -1;font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--x-muted)}
+  .tr-nv .tr-by{color:color-mix(in srgb,#76b900 80%,var(--x-text))}
+  .tr-cert b{font-size:.98rem;font-weight:900;letter-spacing:-.01em}
+  .tr-cn{font-size:.86rem;font-weight:600;line-height:1.3}
+  .tr-lv{grid-column:1 / -1;font-size:.76rem;color:var(--x-muted)}
+  .tr-what{grid-column:1 / -1;margin-top:4px;font-size:.86rem;line-height:1.4}
+  /* The fork at the bottom: the trunk splits into the specialties */
+  .tr-fork{position:relative;display:grid;justify-items:center;gap:0}
+  .tr-fork .tr-node::after{content:"";position:absolute;left:50%;top:31px;bottom:-4px;width:3px;margin-left:-1.5px;z-index:-1;background:color-mix(in srgb,var(--h) 55%,transparent)}
+  .tr-leaves{position:relative;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px !important;padding-top:34px !important;margin-top:4px !important}
+  .tr-leaves::before{content:"";position:absolute;top:0;left:calc(100% / 6);right:calc(100% / 6);height:18px;border:3px solid color-mix(in srgb,var(--h) 55%,transparent);border-bottom:0;border-radius:14px 14px 0 0}
+  .tr-leaves::after{content:"";position:absolute;top:-4px;left:50%;width:3px;height:4px;margin-left:-1.5px;background:color-mix(in srgb,var(--h) 55%,transparent)}
+  .tr-leaves li{position:relative;display:grid;gap:6px;justify-items:center}
+  .tr-leaves li::after{content:"";position:absolute;top:-16px;left:50%;width:3px;height:16px;margin-left:-1.5px;background:color-mix(in srgb,var(--h) 55%,transparent)}
+  .tr-leaves .tr-cert{width:min(100%,280px)}
+  .tr-branch{margin:0;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h)}
+  .tr-note{margin:12px 0 0;font-size:.9rem;line-height:1.55;color:var(--x-muted);max-width:820px}
+
+  /* A phase: its header with the cert attached, then its stages */
+  .ph{margin:56px 0 0;scroll-margin-top:80px}
+  .ph-head{margin:0 0 26px;padding:22px 24px;border-radius:18px;background:color-mix(in srgb,var(--h) 7%,var(--x-card));border:1px solid color-mix(in srgb,var(--h) 28%,var(--x-line))}
+  .ph-title{display:flex;gap:16px;align-items:center}
+  .ph-n{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:16px;background:var(--h);color:#fff;font-weight:900;font-size:1.6rem}
+  .ph-kicker{margin:0;font-size:.74rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--h)}
+  .ph-head h2{margin:2px 0 0;font-size:clamp(1.6rem,2.6vw,2.1rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .ph-line{margin:4px 0 0;color:var(--x-muted)}
+  .ph-head .st-devops{margin:18px 0 0}
+  .ph-certs{margin-top:18px}
+  .ph-certs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .ph-certs li{margin:0;padding:0}
+  .ph-certs li::before{content:none}
+  .ph-certs .tr-cert{height:100%;background:var(--x-card);color:var(--x-text);text-decoration:none}
+  .ph-certs .tr-opt{background:transparent}
 
   /* The stages */
-  .st-list{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:0}
+  .st-list{list-style:none;margin:0;padding:0;display:grid;gap:0}
   .st{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:20px;margin:0;padding:0 0 34px;scroll-margin-top:80px}
   .st::before{content:none}
   .st-rail{position:relative;display:flex;justify-content:center}
@@ -301,7 +437,7 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
   .st-head{padding:22px 26px 0;display:flow-root}
   .st-sketch{float:right;width:min(340px,36%);margin:0 0 8px 28px;padding:14px;border-radius:14px;background:var(--x-soft);border:1px solid var(--x-line)}
   .st-kicker{margin:0;font-size:.74rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--h)}
-  .st-head h2{margin:4px 0 0;font-size:1.55rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .st-head h3{margin:4px 0 0;font-size:1.55rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
   .st-what{margin:10px 0 0;font-size:1.05rem;line-height:1.6;max-width:820px}
   .st-why{margin:8px 0 0;line-height:1.55;color:var(--x-muted);max-width:820px}
   .st-why b{color:var(--x-text)}
@@ -345,20 +481,33 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
   .st-cw{padding:0 2px;font-size:.84rem;line-height:1.45;color:var(--x-muted)}
   .st-cgo{margin-top:auto;padding:4px 2px 0;font-size:.84rem;font-weight:700;color:var(--h)}
   .st-course-list a:hover .st-cgo{text-decoration:underline}
-  .st-devops{list-style:none;margin:6px 0 34px 84px;padding:16px 20px;border-radius:14px;background:var(--x-accent);color:var(--x-on-accent);font-size:1.02rem;line-height:1.5;box-shadow:0 14px 30px -18px var(--x-accent)}
+  .st-devops{margin:6px 0 34px 84px;padding:16px 20px;border-radius:14px;background:var(--x-accent);color:var(--x-on-accent);font-size:1.02rem;line-height:1.5;box-shadow:0 14px 30px -18px var(--x-accent)}
   .st-devops::before{content:none}
   .st-end{margin-top:24px}
-  .st-how{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:h}
+  .st-how{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;counter-reset:h}
   .st-how li{counter-increment:h;margin:0;padding:16px;border-radius:14px;background:var(--x-card);border:1px solid var(--x-line);line-height:1.5}
   .st-how li::before{content:counter(h);display:grid;place-items:center;width:28px;height:28px;margin-bottom:8px;border-radius:50%;background:var(--x-accent);color:var(--x-on-accent);font-weight:900;font-size:.9rem;position:static}
   .st-how b{display:block;font-size:1.05rem}
 
   @media (max-width:860px){
-    .rm{grid-template-columns:1fr;padding:18px}
-    .rm-zone{display:none}
-    .rm-line{grid-template-columns:1fr;gap:10px;padding:0}
-    .rm-line::before{left:24px;right:auto;top:25px;bottom:25px;width:6px;height:auto;background:linear-gradient(180deg,#0e9f8e,#1c8fd6,#3b6ef5,#7c4dff,#b04ad9,#e8701c,#d6336c)}
-    .rm-stop a{grid-template-columns:50px auto auto;justify-content:start;justify-items:start;align-items:center;text-align:left;gap:12px;padding:0}
+    .tr{padding:20px 14px 22px;gap:18px}
+    .tr-row::after{left:24px;top:24px;bottom:-42px}
+    .tr-fork .tr-node::after{content:none}
+    .tr-row{grid-template-columns:52px minmax(0,1fr);grid-template-areas:"node node" ". learn" ". prove";row-gap:10px;align-items:start}
+    .tr-row::before{content:none}
+    .tr-node{grid-template-columns:52px auto auto;justify-items:start;align-items:center;justify-content:start;text-align:left;gap:12px}
+    .tr-dot{width:48px;height:48px;font-size:1.2rem}
+    .tr-row .tr-node{grid-area:node}
+    .tr-learn{grid-area:learn;justify-self:stretch;width:auto}
+    .tr-prove{grid-area:prove;justify-self:stretch;width:auto}
+    .tr-fork{justify-items:start}
+    .tr-fork .tr-node{grid-template-columns:52px auto}
+    .tr-leaves{grid-template-columns:1fr;padding:12px 0 0 52px !important;gap:10px !important}
+    .tr-leaves::before,.tr-leaves::after,.tr-leaves li::after{content:none}
+    .tr-leaves li{justify-items:start}
+    .tr-leaves .tr-cert{width:100%}
+    .ph-head{padding:18px}
+    .ph-n{width:48px;height:48px;font-size:1.3rem}
     .st{grid-template-columns:40px minmax(0,1fr);gap:12px}
     .st-n{width:40px;height:40px;font-size:1.1rem}
     .st-rail::after{top:40px}
@@ -372,5 +521,5 @@ const total = view.reduce((a, s) => a + s.read.reduce((b, r) => b + r.list.lengt
     .st-devops{margin-left:0}
     .st-how{grid-template-columns:1fr 1fr}
   }
-  @media (prefers-reduced-motion:reduce){.rm-dot{transition:none}.rm-stop a:hover .rm-dot{transform:none}}
+  @media (prefers-reduced-motion:reduce){.tr-dot{transition:none}.tr-node:hover .tr-dot{transform:none}}
 </style>

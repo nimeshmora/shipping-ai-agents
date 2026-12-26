@@ -1,4 +1,4 @@
-/* The Engine Room (GPU Corner, /engine-room/) and its Bench Log pages.
+/* The Engine Room (GPU Corner, /engine-room/) and its Case File pages.
    Loaded only by those pages (src/pages/engine-room.astro and src/pages/engine-room/logs/).
    Colours come from the site's own tokens (--x-*), so the page follows the light / dark switch
    like every other page. Only the GPU drawing and the terminal blocks have fixed colours. */
@@ -41,7 +41,7 @@
   & .er-status{order:3;margin:0;font-size:.85rem;color:var(--x-muted);white-space:nowrap}
   & .er-lead{margin:0 0 20px;color:var(--x-muted)}
 
-  /* ---- 01 Bench Logs, shown as a series ---- */
+  /* ---- 01 Case Files, shown as a series ---- */
   & .series{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
   & .series-main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:26px 28px;border:1px solid var(--x-line);border-radius:14px;background:var(--x-card);color:var(--x-text);text-decoration:none;transition:border-color .15s ease,box-shadow .15s ease}
   & .series-main:hover{border-color:var(--x-line2);box-shadow:0 10px 30px rgba(0,0,0,.12);color:var(--x-text);background:var(--x-card)}
@@ -140,7 +140,7 @@
   & .er-term .ln,& .er-term .ln-plain{display:block}
   & .er-term .ln::before{content:"$ ";color:#8b949e;user-select:none}
 
-  /* ---- a Bench Log page ---- */
+  /* ---- a Case File page ---- */
   & .bl-hero .hero-title{font-size:clamp(2rem,4.4vw,3.2rem)}
   & .bl-hero .eyebrow a{color:inherit;text-decoration:none}
   & .bl-hero .eyebrow a:hover{text-decoration:underline}
@@ -261,7 +261,7 @@
   & .er-kb-strip{margin-top:56px}
 }
 
-/* Interactive pictures inside the Bench Logs (src/components/viz/). Numbers come from each run. */
+/* Interactive pictures inside the Case Files (src/components/viz/). Numbers come from each run. */
 .viz{--vz-gpu:#2f5be0;--vz-model:#8b7cf6;--vz-kv:#f2be2c;--vz-other:#b9bec8;--vz-cpu:#e08a3c;--vz-empty:var(--x-soft);
   margin:22px 0 26px;padding:18px 18px 14px;border:1px solid var(--x-line);border-radius:14px;background:var(--x-card);display:grid;gap:16px;min-width:0}
 .viz-title{margin:0;font-weight:700;font-size:1rem}

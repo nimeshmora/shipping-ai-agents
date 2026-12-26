@@ -1,5 +1,5 @@
 ---
-// The AI Infrastructure Learning Path: every chapter and Bench Log on the site, in the order to learn them.
+// The AI Infrastructure Learning Path: every chapter and Case File on the site, in the order to learn them.
 // Each chapter is in exactly one step. When a notebook gets a new chapter, add its number to the right step.
 // Chapter titles come from the chapters themselves, so they stay right when a title changes.
 import Base from '../layouts/Base.astro';
@@ -16,7 +16,7 @@ import { STAGE_COURSES } from '../lib/stages';
 
 type Read = { nb: string; chapters?: number[]; all?: boolean; note?: string };
 // One stage of the path. `words` are the terms you'll hear, each with a one-line meaning.
-// `proof` is one headline number from a Bench Log in `logs`, copied from that log's page.
+// `proof` is one headline number from a Case File in `logs`, copied from that log's page.
 // `courses` are keys from src/lib/courses.ts; a course without a link is skipped.
 type Step = {
   title: string; short: string; hue: string; what: string; why: string;
@@ -234,11 +234,11 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
 
     <nav class="tr" aria-label="The path as a tree: shared phases, then two tracks">
       <p class="tr-hint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.3 15a1.6 1.6 0 0 1 2.4-2.1L9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Click any phase or stage to open it</p>
-      <p class="tr-both">Both roles</p>
+      <p class="tr-both">Both roles, the same five steps in every phase</p>
       {shared.map((p) => (
         <div class:list={['tr-row', { 'tr-start': p.id === devopsPhase }]} style={`--h:${p.hue}`}>
           <div class="tr-learn">
-            <p class="tr-side">Learn</p>
+            <p class="tr-side"><i>1</i>Learn <small>free chapters</small></p>
             <ul>
               {p.steps.map((s) => (
                 <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true"><b>&rsaquo;</b></span></a></li>
@@ -246,7 +246,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
             </ul>
             {p.courses.length > 0 && (
               <div class="tr-kk">
-                <p class="tr-kk-h"><span>KodeKloud courses</span></p>
+                <p class="tr-kk-h"><i>2</i><span>Run it yourself <small>KodeKloud courses</small></span></p>
                 <ul>
                   {p.courses.map((c) => (
                     <li><a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/tree/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title}<span aria-hidden="true">&#8599;</span></a></li>
@@ -254,15 +254,18 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                 </ul>
               </div>
             )}
+            {/* On phones the steps go down the page, so 3 and 4 come after 1 and 2 */}
+            {p.n === 1 && <p class="tr-do tr-do-phone"><span><i>3</i>Measure <small>one number</small></span><span><i>4</i>Write it down <small>what broke too</small></span></p>}
           </div>
           <a class="tr-node" href={`#phase-${p.id}`}>
             <span class="tr-dot">{p.n}</span>
             <span class="tr-pname">{p.name}</span>
             <span class="tr-openp">Open phase <b aria-hidden="true">&rsaquo;</b></span>
+            {p.n === 1 && <span class="tr-do"><span><i>3</i>Measure <small>one number</small></span><span><i>4</i>Write it down <small>what broke too</small></span></span>}
             {p.id === devopsPhase && <span class="tr-flag">From DevOps? Start here</span>}
           </a>
           <div class="tr-prove">
-            <p class="tr-side">Prove it</p>
+            <p class="tr-side"><i>5</i>Certify <small>after you've done the work</small></p>
             <ul>
               {p.certs.map((c) => (
                 <li><CertCard {...c} what={undefined} prep={null} track={c.key} /></li>
@@ -284,7 +287,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                   <div class="tr-lcard">
                     {p.steps.length > 0 && (
                       <>
-                        <p class="tr-side">Learn</p>
+                        <p class="tr-side"><i>1</i>Learn <small>free chapters</small></p>
                         <ul class="tr-lsteps">
                           {p.steps.map((s) => (
                             <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true"><b>&rsaquo;</b></span></a></li>
@@ -294,7 +297,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                     )}
                     {p.courses.length > 0 && (
                       <div class="tr-kk">
-                        <p class="tr-kk-h"><span>KodeKloud courses</span></p>
+                        <p class="tr-kk-h"><i>2</i><span>Run it yourself <small>KodeKloud courses</small></span></p>
                         <ul>
                           {p.courses.map((c) => (
                             <li><a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/tree/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title}<span aria-hidden="true">&#8599;</span></a></li>
@@ -302,7 +305,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                         </ul>
                       </div>
                     )}
-                    <p class="tr-side tr-side-p">{p.branches.length ? (p.stages.length ? 'Prove it: pick your route' : 'Pick a branch') : 'Prove it'}</p>
+                    <p class="tr-side tr-side-p"><i>5</i>Certify{p.branches.length > 0 && <> <small>{p.stages.length ? 'pick your route' : 'pick a branch'}</small></>}</p>
                     {p.branches.length ? (
                       <div class="tr-branches">
                         {p.branches.map((b) => (
@@ -399,7 +402,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                     <p class="st-big">{s.proof.big}</p>
                     <p class="st-big-line">{s.proof.line}</p>
                     <ul>
-                      {s.bench.map((l) => <li><a href={url(`engine-room/logs/${l.slug}/`)}><b>Bench Log #{l.number}</b> {l.title}</a></li>)}
+                      {s.bench.map((l) => <li><a href={url(`engine-room/logs/${l.slug}/`)}><b>Case File #{l.number}</b> {l.title}</a></li>)}
                     </ul>
                   </div>
                 )}
@@ -445,16 +448,6 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
     </dialog>
   ))}
 
-  <section class="aie st-end">
-    <h2 class="aie-h">How to go through it</h2>
-    <ol class="st-how">
-      <li><b>Learn</b> The idea, from the free chapters or a course.</li>
-      <li><b>Run</b> It yourself. Rent a GPU by the hour, don't buy one.</li>
-      <li><b>Measure</b> One number: speed, memory, energy or cost.</li>
-      <li><b>Write it down</b> What broke included.</li>
-      <li><b>Certify</b> Take the phase's exam once you've done the work. The certificate gets you the interview. The write-ups get you the job.</li>
-    </ol>
-  </section>
   <script is:inline>
   // Phase panels: a link to #phase-<id> or #step-<n> opens that phase's panel (and scrolls to the stage).
   // Works for links on this page, links from other pages (the front page road) and the back button's hash.
@@ -687,11 +680,6 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .st-course-list a:hover .st-cgo{text-decoration:underline}
   .st-devops{margin:6px 0 34px 84px;padding:16px 20px;border-radius:14px;background:var(--x-accent);color:var(--x-on-accent);font-size:1.02rem;line-height:1.5;box-shadow:0 14px 30px -18px var(--x-accent)}
   .st-devops::before{content:none}
-  .st-end{margin-top:24px}
-  .st-how{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;counter-reset:h}
-  .st-how li{counter-increment:h;margin:0;padding:16px;border-radius:14px;background:var(--x-card);border:1px solid var(--x-line);line-height:1.5}
-  .st-how li::before{content:counter(h);display:grid;place-items:center;width:28px;height:28px;margin-bottom:8px;border-radius:50%;background:var(--x-accent);color:var(--x-on-accent);font-weight:900;font-size:.9rem;position:static}
-  .st-how b{display:block;font-size:1.05rem}
 
   @media (max-width:860px){
     .tr{padding:20px 14px 22px;gap:18px}
@@ -731,7 +719,6 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
     .st-courses{padding:14px 18px 18px}
     .st-course-list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
     .st-devops{margin-left:0}
-    .st-how{grid-template-columns:1fr 1fr}
   }
   @media (prefers-reduced-motion:reduce){.pd[open]{animation:none}.tr-dot{transition:none}.tr-node:hover .tr-dot{transform:none}}
 </style>

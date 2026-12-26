@@ -1,6 +1,6 @@
 # llm-d by hand
 
-The scripts behind [Bench Log #10: Why llm-d exists](https://nimeshmora.github.io/shipping-ai-agents/engine-room/logs/why-llm-d/).
+The scripts behind [Case File #10: Why llm-d exists](https://nimeshmora.github.io/shipping-ai-agents/engine-room/logs/why-llm-d/).
 
 Two copies of the same model run on one GPU. Twenty long, made-up company handbooks act as the prompts. `ask.py` sends the same questions to the two copies in two ways and times how long each one takes to give its first word:
 

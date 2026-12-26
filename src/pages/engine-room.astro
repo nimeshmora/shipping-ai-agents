@@ -8,6 +8,7 @@ import '../styles/engine-room.css';
 import { url } from '../lib/url';
 import { KODEBOX, REPO } from '../lib/site';
 import { benchLogs } from '../lib/benchlogs';
+import CaseCover from '../components/CaseCover.astro';
 import LabMap from '../components/LabMap.astro';
 
 const [top, ...rest] = benchLogs;
@@ -17,38 +18,30 @@ const [top, ...rest] = benchLogs;
     <div class="wrap">
       <section class="ph-blue has-card er-hero">
         <h1>AI Infra Lab</h1>
-        <p>Real tests on a real GPU. Each one answers one question, with every command, the real output and what it cost to run.</p>
+        <p>GPU Case Files: one question, one real GPU, and every command and result as evidence.</p>
       {top && (
         <a class="lx-top ph-card" href={url(`engine-room/logs/${top.slug}/`)}>
           <span class="lx-top-body">
-            <span class="lx-meta"><b>Latest</b> Bench Log #{top.number} &middot; {top.date}</span>
+            <span class="lx-meta"><b>Latest</b> Case File #{top.number} &middot; {top.date}</span>
             <span class="lx-top-q">{top.title}</span>
             <span class="lx-top-a">{top.answer}</span>
           </span>
-          <span class="lx-top-side">
-            <span class="lx-bars">
-              {top.stats.map((st) => (
-                <span class={`lx-bar ${st.tone}`}><span>{st.label}</span><i><b style={`width:${Math.max(st.pct, 2)}%`}></b></i><strong>{st.value}</strong></span>
-              ))}
-            </span>
-            <span class="lx-note">{top.statsNote}</span>
-          </span>
-          <span class="lx-top-shot"><img src={url(top.key.src)} alt={top.key.alt} loading="eager" decoding="async" /></span>
-          <span class="lx-foot lx-top-foot"><span>{top.cost.minutes} min on the GPU server, {top.cost.credits} credits</span><span class="lx-go">Read the test &rarr;</span></span>
+          <CaseCover n={top.number} class="lx-top-cover" />
+          <span class="lx-foot lx-top-foot"><span>{top.cost.minutes} min on the GPU server, {top.cost.credits} credits</span><span class="lx-go">Open the case &rarr;</span></span>
         </a>
       )}
       </section>
     </div>
   </div>
 
-  <h2 class="lx-h">Earlier tests</h2>
+  <h2 class="lx-h">Earlier case files</h2>
   <ul class="lx-grid">
     {rest.map((l) => (
       <li>
         <a class="lx-card" href={url(`engine-room/logs/${l.slug}/`)}>
-          <span class="lx-shot"><img src={url(l.key.src)} alt={l.key.alt} loading="lazy" decoding="async" /></span>
+          <CaseCover n={l.number} />
           <span class="lx-card-body">
-            <span class="lx-meta">Bench Log #{l.number} &middot; {l.date}</span>
+            <span class="lx-meta">Case File #{l.number} &middot; {l.date}</span>
             <span class="lx-q">{l.title}</span>
             <span class="lx-a">{l.answer}</span>
             <span class="lx-foot"><span>{l.cost.minutes} min, {l.cost.credits} credits</span><span class="lx-go">Read &rarr;</span></span>
@@ -92,7 +85,7 @@ const [top, ...rest] = benchLogs;
 
   <script is:inline>
   // Will it fit? Weights = parameters x bytes per weight (q4_K_M is about 4.9 bits, q8_0 about 8.5),
-  // plus about 0.5 GB for the KV cache at a 4K context. Checked against a real T4 in Bench Log #1.
+  // plus about 0.5 GB for the KV cache at a 4K context. Checked against a real T4 in Case File #1.
   (function () {
     var b = document.getElementById('fit-b'), p = document.getElementById('fit-p'), g = document.getElementById('fit-g'), out = document.getElementById('fit-out'), bar = document.getElementById('fit-bar'), read = document.getElementById('fit-read');
     if (!b) return;

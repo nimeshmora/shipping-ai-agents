@@ -1,6 +1,7 @@
 ---
-// Bench Log #2. Every number on this page comes from the run on 26 Nov 2026.
+// Case File #2. Every number on this page comes from the run on 26 Nov 2026.
 // The raw GIFs and screenshots are in social/bench-log-02/ (not published).
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -42,12 +43,12 @@ for i, p in enumerate(prompts, 1):
     ev = r['eval_count'] / (r['eval_duration'] / 1e9)
     print(f'run {i}: prompt {r["prompt_eval_count"]} tokens at {pe:.0f} tok/s, wrote {r["eval_count"]} tokens at {ev:.1f} tok/s')`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/02/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I ran Llama 3.1 8B (4-bit) on a 16 GB NVIDIA T4 with context lengths from 4K to 128K, with a 16-bit and an 8-bit KV cache, and measured memory and speed.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/02/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I ran Llama 3.1 8B (4-bit) on a 16 GB NVIDIA T4 with context lengths from 4K to 128K, with a 16-bit and an 8-bit KV cache, and measured memory and speed.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">I gave the same model more and more context on one 16 GB GPU, and measured the memory and the speed each time.</p>
           <ul class="bl-kit">
@@ -57,6 +58,7 @@ for i, p in enumerate(prompts, 1):
             <li>Ollama 0.40.6</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -65,13 +67,13 @@ for i, p in enumerate(prompts, 1):
     <article class="bl-main">
 
       <h2>Why I did this</h2>
-      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Bench Log #1</a> the 4-bit model fit easily: 5.3 GB on a 15 GiB card. But I only gave it 4,096 tokens of context. Llama 3.1 can take up to 131,072. If you turn that number up, the model can get much slower, and it is not obvious why. I wanted to see where it stops fitting, and what it costs before that.</p>
+      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Case File #1</a> the 4-bit model fit easily: 5.3 GB on a 15 GiB card. But I only gave it 4,096 tokens of context. Llama 3.1 can take up to 131,072. If you turn that number up, the model can get much slower, and it is not obvious why. I wanted to see where it stops fitting, and what it costs before that.</p>
 
       <h2>The KV cache, in one paragraph</h2>
       <p>When a model reads your chat, it keeps a key and a value for every token, in every layer, so it does not have to work them out again for each new word. That store is the KV cache. Ollama sets aside room for the whole context when it loads the model, before you type anything. For Llama 3.1 8B the sum is 32 layers × 8 key/value heads × 128 numbers × 2 (key and value) × 2 bytes = <b>128 KiB per token</b>. So 4K of context needs 512 MiB, and 128K needs 16 GiB. That is more than the whole card.</p>
 
       <h2>The machine</h2>
-      <p>The same KodeBox as Bench Log #1: an NVIDIA Tesla T4 (15,360 MiB), 4 vCPU, 15 GiB RAM, Ollama 0.40.6, and the models I downloaded last time. I tried to make a new one, but my plan allows two GPU servers and I already had two (stopped), so I started this one again. It took about 3 minutes to come back.</p>
+      <p>The same KodeBox as Case File #1: an NVIDIA Tesla T4 (15,360 MiB), 4 vCPU, 15 GiB RAM, Ollama 0.40.6, and the models I downloaded last time. I tried to make a new one, but my plan allows two GPU servers and I already had two (stopped), so I started this one again. It took about 3 minutes to come back.</p>
       <figure class="bl-shot">
         <img src={f('01-start-the-gpu-kodebox.webp')} width="1200" height="593" loading="lazy" alt="Starting the stopped will-it-fit KodeBox from the KodeKloud dashboard, from Stopped to Running" />
         <figcaption>Starting the KodeBox again.</figcaption>
@@ -186,7 +188,7 @@ for i, p in enumerate(prompts, 1):
       <div class="er-term"><pre><code><span class="ln">ollama pull llama3.1:8b-instruct-q4_K_M</span><span class="ln">python3 bench2.py 4096</span><span class="ln">python3 bench2.py 131072</span><span class="ln">python3 -u bench2.py 32768 fill</span></code></pre></div>
       <p>To try the 8-bit cache:</p>
       <div class="er-term"><pre><code><span class="ln">sudo mkdir -p /etc/systemd/system/ollama.service.d</span><span class="ln">printf '[Service]\nEnvironment=OLLAMA_KV_CACHE_TYPE=q8_0\n' | sudo tee /etc/systemd/system/ollama.service.d/kv-cache.conf</span><span class="ln">sudo systemctl daemon-reload && sudo systemctl restart ollama</span></code></pre></div>
-      <p>Ran it on a different GPU? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #2] My numbers')}`}>Send me your numbers</a>. I'd like to see them.</p>
+      <p>Ran it on a different GPU? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #2] My numbers')}`}>Send me your numbers</a>. I'd like to see them.</p>
 
       <RunItBox number={2} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 15 GiB RAM and Ollama already installed', minutes: 44, stop: 7, credits: 18 },
@@ -195,7 +197,7 @@ for i, p in enumerate(prompts, 1):
       <BenchLogSeries slug="long-context" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #2 at a glance">
+    <aside class="bl-side" aria-label="Case File #2 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">

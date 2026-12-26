@@ -1,7 +1,8 @@
 ---
-// Bench Log #5. Every measured number on this page comes from the run on 2 Dec 2026 (03:16 to 04:00 UTC).
+// Case File #5. Every measured number on this page comes from the run on 2 Dec 2026 (03:16 to 04:00 UTC).
 // Raw notes: social/bench-log-05/RUN-NOTES.md (not published). The script is in tools/gpu-energy/.
 // Numbers that are not measured (the whole-server guess, the company figures, the everyday comparisons) are labelled as such.
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -31,12 +32,12 @@ Power now    : 8.941 W
 Energy count : 1885348 mJ since the driver loaded
 CPU energy   : not readable on this machine`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/05/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I measured how much electricity a GPU uses for one AI answer, with the GPU's own energy meter: 48 questions, one person at a time and 16 at once, three times each. Here are the numbers, and everything they leave out.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/05/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I measured how much electricity a GPU uses for one AI answer, with the GPU's own energy meter: 48 questions, one person at a time and 16 at once, three times each. Here are the numbers, and everything they leave out.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">I asked an AI model on my own GPU 48 questions and read the GPU's energy meter before and after. Then I did it again with 16 people asking at once.</p>
           <ul class="bl-kit">
@@ -46,6 +47,7 @@ CPU energy   : not readable on this machine`;
             <li>Ollama</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -61,7 +63,7 @@ CPU energy   : not readable on this machine`;
 
       <h2>Why I did this</h2>
       <p>People talk a lot about how much power AI uses. I wanted to see it for myself: one number I measured on a GPU I can see, with every step written down, so anyone can run the same test.</p>
-      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Bench Log #1</a> I ran Llama 3.1 8B on this same kind of GPU. So this time I used the same model and asked a different question: not how fast, but how much energy.</p>
+      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Case File #1</a> I ran Llama 3.1 8B on this same kind of GPU. So this time I used the same model and asked a different question: not how fast, but how much energy.</p>
 
       <h2>How you measure a GPU's energy</h2>
       <p>Most people look at <code>nvidia-smi</code>, which shows the power draw in watts right now. You can read that many times a second and add it up. That works, but if you read too slowly you miss short spikes.</p>
@@ -75,7 +77,7 @@ CPU energy   : not readable on this machine`;
       </ul>
 
       <h2>The setup</h2>
-      <p>I started my "AI on GPU" <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-5">KodeBox</a> from Bench Log #1 again. It has an NVIDIA Tesla T4 with 15 GiB of memory, 4 vCPUs, 15 GiB of RAM, and Ollama 0.40.6 already set up.</p>
+      <p>I started my "AI on GPU" <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-5">KodeBox</a> from Case File #1 again. It has an NVIDIA Tesla T4 with 15 GiB of memory, 4 vCPUs, 15 GiB of RAM, and Ollama 0.40.6 already set up.</p>
       <figure class="bl-shot"><img src={f('01-start-the-gpu-server.webp')} width="1400" height="857" loading="lazy" alt="KodeBox dashboard: starting the stopped will-it-fit AI on GPU server, from Starting to Running, then opening its terminal" /><figcaption>Starting the GPU server again. It took about 3 minutes.</figcaption></figure>
       <p>First I checked the GPU, downloaded my script, and asked it if this GPU has the energy counter:</p>
       <div class="er-term"><pre><code><span class="ln">B=https://raw.githubusercontent.com/nimeshmora/shipping-ai-agents/main/tools/gpu-energy</span><span class="ln">mkdir -p ~/energy &amp;&amp; cd ~/energy</span><span class="ln">curl -sSfO $B/energy.py -O $B/questions.txt</span><span class="ln">python3 energy.py info</span>{info.split('\n').map((l) => <span class="ln-plain">{l}</span>)}</code></pre></div>
@@ -189,7 +191,7 @@ CPU energy   : not readable on this machine`;
       <h2>Try it yourself</h2>
       <p>The script and the 48 questions are in <a href={TOOL}>tools/gpu-energy</a>. It works on any NVIDIA GPU from Volta (2017) onwards with Ollama. If your GPU has no energy counter, <code>info</code> will tell you.</p>
       <div class="er-term"><pre><code><span class="ln">git clone https://github.com/nimeshmora/shipping-ai-agents.git</span><span class="ln">cd shipping-ai-agents/tools/gpu-energy</span><span class="ln">python3 energy.py info</span><span class="ln">python3 energy.py idle 300</span><span class="ln">python3 energy.py run 1</span></code></pre></div>
-      <p>If you run it on another GPU, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #5] My GPU energy numbers')}`}>Send them here</a>.</p>
+      <p>If you run it on another GPU, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #5] My GPU energy numbers')}`}>Send them here</a>.</p>
 
       <RunItBox number={5} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 15 GiB RAM and Ollama already installed', minutes: 58, stop: 7, credits: 21 },
@@ -198,7 +200,7 @@ CPU energy   : not readable on this machine`;
       <BenchLogSeries slug="energy-per-answer" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #5 at a glance">
+    <aside class="bl-side" aria-label="Case File #5 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">

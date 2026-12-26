@@ -136,25 +136,6 @@ html:root body.hub-page:has(.fp){
   & .shelf .shelf-head{align-items:baseline;margin:0 22px 28px}
   & .shelf-all-link{font-size:1rem;color:var(--x-link)}
   & .nb,& .nb:hover{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;padding:0;border:0;border-radius:0;background:none}
-  /* a book like in an online shop: turned a little, with the pages on the right. It turns to the front on hover */
-  & .bk{position:relative;display:flex;align-items:flex-end;padding:30px 22px 12px;color:var(--ct);text-decoration:none;perspective:1100px;perspective-origin:50% 100%}
-  & .bk::after{content:"";position:absolute;left:-8px;right:-8px;bottom:0;height:12px;background:color-mix(in srgb,var(--p-blue) 30%,var(--x-card));box-shadow:0 10px 14px -8px #0f1c4540}
-  & .bk-book{position:relative;width:calc(100% - 26px);max-width:290px;aspect-ratio:.65;transform-origin:0 100%;transform-style:preserve-3d;transform:rotateY(-24deg);transition:transform .35s ease}
-  & .bk:hover .bk-book,& .bk:focus-visible .bk-book{transform:rotateY(-6deg)}
-  & .bk-cover,& .bk-back{position:absolute;inset:0;box-sizing:border-box;border-radius:2px 4px 4px 2px;background:var(--c)}
-  & .bk-back{transform:translateZ(calc(-1*var(--w)));box-shadow:8px 0 22px #0f1c4559}
-  & .bk-pages{position:absolute;top:4px;bottom:3px;right:3px;width:var(--w);transform-origin:100% 50%;transform:rotateY(-90deg);background:linear-gradient(90deg,#0f1c4530,transparent 22% 80%,#0f1c4524),repeating-linear-gradient(90deg,#fffefa 0 2px,#d3d6de 2px 3px)}
-  & .bk-cover{display:flex;flex-direction:column;overflow:hidden}
-  /* the fold beside the spine, and a little light on the paper */
-  & .bk-cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#00000038 0 1px,#ffffff30 3px,transparent 7px,#00000030 10px,#ffffff24 13px,transparent 22px),linear-gradient(115deg,#ffffff1f,transparent 45%)}
-  & .bk-title{padding:18px 14px 14px 24px}
-  & .bk-title h3{margin:0;font-size:1.32rem;font-weight:700!important;line-height:1.14;letter-spacing:-.025em;color:var(--ct)}
-  & .bk .bk-title p{margin:8px 0 0;font-size:.78rem;font-weight:500;line-height:1.38;color:var(--ct)}
-  & .bk-pic{position:relative;flex:1;min-height:0;background:#fff}
-  & .bk-pic .fig{margin:0}
-  & .bk-pic svg{position:absolute;left:16px;top:6px;width:calc(100% - 22px);height:calc(100% - 12px);max-width:none;max-height:none;filter:none!important}
-  & .bk p.bk-by{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:9px 12px 9px 24px;font-size:.82rem;font-weight:600;line-height:1.25;color:var(--ct)}
-  & .bk-by img{flex:none;width:24px;height:24px}
   & .nb p.bk-go{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin:18px 22px 22px;font-size:.92rem;color:var(--x-muted)}
   & .bk-go a{font-weight:600;color:var(--x-link);text-decoration:none}
   & .bk-go a:hover{text-decoration:underline}
@@ -351,6 +332,84 @@ html:root body:not(.hub-page){
 @media (min-width:561px) and (max-width:1000px){html:root body.hub-page .bk{padding-top:62px}}
 @media (min-width:901px) and (max-width:1200px){html:root body.hub-page:has(.fp){& .bk-title{padding:14px 10px 10px 20px}& .bk-title h3{font-size:1.1rem}& .bk .bk-title p{margin-top:6px;font-size:.72rem}& .bk p.bk-by{padding:8px 8px 8px 20px;font-size:.72rem}& .bk-by img{width:18px;height:18px}}}
 @media (prefers-reduced-motion:reduce){html:root body.hub-page .bk-book{transition:none}}
+html:root body.hub-page{
+  /* a book like in an online shop: turned a little, with the pages on the right. It turns to the front on hover */
+  & .bk{position:relative;display:flex;align-items:flex-end;padding:30px 22px 12px;color:var(--ct);text-decoration:none;perspective:1100px;perspective-origin:50% 100%}
+  & .bk::after{content:"";position:absolute;left:-8px;right:-8px;bottom:0;height:12px;background:color-mix(in srgb,var(--p-blue) 30%,var(--x-card));box-shadow:0 10px 14px -8px #0f1c4540}
+  & .bk-book{position:relative;width:calc(100% - 26px);max-width:290px;aspect-ratio:.65;transform-origin:0 100%;transform-style:preserve-3d;transform:rotateY(-24deg);transition:transform .35s ease}
+  & .bk:hover .bk-book,& .bk:focus-visible .bk-book{transform:rotateY(-6deg)}
+  & .bk-cover,& .bk-back{position:absolute;inset:0;box-sizing:border-box;border-radius:2px 4px 4px 2px;background:var(--c)}
+  & .bk-back{transform:translateZ(calc(-1*var(--w)));box-shadow:8px 0 22px #0f1c4559}
+  & .bk-pages{position:absolute;top:4px;bottom:3px;right:3px;width:var(--w);transform-origin:100% 50%;transform:rotateY(-90deg);background:linear-gradient(90deg,#0f1c4530,transparent 22% 80%,#0f1c4524),repeating-linear-gradient(90deg,#fffefa 0 2px,#d3d6de 2px 3px)}
+  & .bk-cover{display:flex;flex-direction:column;overflow:hidden}
+  /* the fold beside the spine, and a little light on the paper */
+  & .bk-cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#00000038 0 1px,#ffffff30 3px,transparent 7px,#00000030 10px,#ffffff24 13px,transparent 22px),linear-gradient(115deg,#ffffff1f,transparent 45%)}
+  & .bk-title{padding:18px 14px 14px 24px}
+  & .bk-title :is(h2,h3){margin:0;font-size:1.32rem;font-weight:700!important;line-height:1.14;letter-spacing:-.025em;color:var(--ct)}
+  & .bk .bk-title p{margin:8px 0 0;font-size:.78rem;font-weight:500;line-height:1.38;color:var(--ct)}
+  & .bk-pic{position:relative;flex:1;min-height:0;background:#fff}
+  & .bk-pic .fig{margin:0}
+  & .bk-pic svg{position:absolute;left:16px;top:6px;width:calc(100% - 22px);height:calc(100% - 12px);max-width:none;max-height:none;filter:none!important}
+  & .bk p.bk-by{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:9px 12px 9px 24px;font-size:.82rem;font-weight:600;line-height:1.25;color:var(--ct)}
+  & .bk-by img{flex:none;width:24px;height:24px}
+}
+/* The Notebooks page: each book with three of its pages open beside it */
+html:root body.hub-page{
+  & .nbl{display:grid;gap:22px;list-style:none;margin:0;padding:0}
+  & .nbl>li{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:center;margin:0;padding:26px 26px 26px 14px;border-radius:26px;background:color-mix(in srgb,var(--p-blue) 14%,var(--x-card))}
+  & .nbl li::before{content:none}
+  & .nbl .bk{padding:26px 12px 12px 22px}
+  & .nbl .bk::after{left:6px;right:-2px}
+  & .nbl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin:0 0 18px}
+  & .nbl-top p{margin:0;font-size:.95rem;font-weight:500;color:var(--x-muted)}
+  & .nbl-pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:0}
+  & .nbl-pages li{margin:0;padding:0}
+  /* a sheet of the notebook, with more sheets under it */
+  & .nbl-pages a{position:relative;display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:18px 16px 18px;border-radius:4px;background:#fff;color:#14161f;text-decoration:none;box-shadow:4px 4px 0 -1px #fff,4px 4px 0 0 #cbd5ea,8px 8px 0 -1px #fff,8px 8px 0 0 #cbd5ea,0 14px 26px -14px #0f1c4559;transition:transform .2s ease}
+  & .nbl-pages a:hover{transform:translateY(-5px)}
+  & .pg-n{font-size:.8rem;font-weight:500;color:#5a6275}
+  & .nbl-pages b{margin-top:4px;font-size:1.02rem;font-weight:600;line-height:1.28;letter-spacing:-.012em}
+  & .nbl-pages a:hover b{color:var(--p-blue)}
+  & .pg-pic{position:relative;display:block;aspect-ratio:16/10;margin:12px 0}
+  & .pg-pic .fig{margin:0}
+  & .pg-pic :is(svg,img){position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;filter:none!important}
+  & .pg-pic img{object-fit:cover;object-position:0 0;border-radius:6px}
+  & .pg-line{margin-top:auto;font-size:.84rem;line-height:1.6}
+  & .pg-line mark{padding:1px 2px;background:linear-gradient(transparent 12%,#ffe08a 12% 88%,transparent 88%);color:#14161f;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+}
+@media (max-width:999px){html:root body.hub-page{& .nbl>li{grid-template-columns:minmax(0,1fr);padding:20px}& .nbl .bk{width:250px;box-sizing:border-box;margin:0 auto}}}
+@media (max-width:700px){html:root body.hub-page{
+  & .nbl>li{padding:18px 14px 22px}
+  & .nbl-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:2px 14px 18px}
+  & .nbl-pages li{flex:0 0 78%;scroll-snap-align:center}
+}}
+@media (prefers-reduced-motion:reduce){html:root body.hub-page .nbl-pages a{transition:none}}
+
+/* The five steps, as numbered labels on the roadmap */
+html:root body.hub-page .tr{
+  & :is(.tr-side,.tr-kk-h,.tr-do) i{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-right:7px;border-radius:50%;background:var(--p-gold);color:var(--p-ink);font-size:.74rem;font-style:normal;font-weight:600;vertical-align:1px}
+  & .tr-kk-h{gap:0;white-space:normal}
+  & :is(.tr-side,.tr-kk-h){color:var(--x-text)}
+  & :is(.tr-side,.tr-kk-h,.tr-do) small{margin-left:4px;font-size:.78rem;font-weight:500;color:var(--x-muted)}
+  & .tr-do{display:grid;gap:8px;margin-top:6px}
+  & .tr-do>span{padding:5px 11px 5px 6px;border:1px solid var(--x-line2);border-radius:10px;background:var(--x-card);font-size:.84rem;font-weight:600;line-height:1.3;color:var(--x-text);text-align:left}
+  & .tr-do small{display:block;margin-left:27px}
+}
+html:root body.hub-page .tr .tr-do-phone{display:none}
+@media (max-width:860px){html:root body.hub-page .tr{& .tr-node .tr-do{display:none}& .tr-do-phone{display:flex;flex-wrap:wrap;margin:14px 0 0}}}
+@media (max-width:999px){html:root body.hub-page .ph-logo{display:none}}
+
+/* The drawn covers of the GPU Case Files (src/components/CaseCover.astro) */
+html:root body.hub-page{
+  & .case-cover{display:block;width:100%;height:auto;aspect-ratio:16/9;font-family:var(--x-font)}
+  & .lx-top .case-cover{align-self:center;border-radius:14px}
+  & .bl-hero .case-cover{box-sizing:border-box;border:6px solid #fff;border-radius:20px}
+  & .fp-shot{padding:0;background:#0f1c45}
+  & .fp-shot .case-cover{height:100%;aspect-ratio:auto;min-height:0}
+}
+@media (min-width:1000px){html:root body.hub-page .hero-band .hero.er-hero.bl-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding:44px}}
+@media (max-width:999px){html:root body.hub-page .bl-hero .case-cover{margin-top:26px}}
+
 /* small fixes that have to win over older rules */
 html:root body.hub-page:has(.fp) :is(.fp-lab,.join)::before{background:#2c60e8}
 html:root body.hub-page:has(.fp) .subscribe::before{background:#ffd363}

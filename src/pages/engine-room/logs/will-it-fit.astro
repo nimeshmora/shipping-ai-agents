@@ -1,6 +1,7 @@
 ---
-// Bench Log #1. Every number on this page comes from the run on 26 Nov 2026.
+// Case File #1. Every number on this page comes from the run on 26 Nov 2026.
 // The raw notes, GIFs and screenshots are in social/gpu-will-it-fit/ (not published).
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -29,12 +30,12 @@ done
 ollama ps
 nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/01/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I ran Llama 3.1 8B in 4-bit, 8-bit and 16-bit on a 16 GB NVIDIA T4 and measured memory and speed. The 16-bit version did not fit.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/01/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I ran Llama 3.1 8B in 4-bit, 8-bit and 16-bit on a 16 GB NVIDIA T4 and measured memory and speed. The 16-bit version did not fit.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">I ran one model in three sizes on one 16 GB GPU and measured what happened.</p>
           <ul class="bl-kit">
@@ -44,6 +45,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
             <li>Ollama 0.40.6</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -196,7 +198,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
       <h2>Try it yourself</h2>
       <p>On any Linux machine with an NVIDIA GPU, Ollama, <code>curl</code> and <code>jq</code>:</p>
       <div class="er-term"><pre><code><span class="ln">ollama pull llama3.1:8b-instruct-q4_K_M</span><span class="ln">chmod +x bench.sh</span><span class="ln">./bench.sh q4_K_M</span><span class="ln">./bench.sh q4_K_M 0</span></code></pre></div>
-      <p>Ran it on a different GPU? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #1] My numbers')}`}>Send me your numbers</a>. I'd like to see them.</p>
+      <p>Ran it on a different GPU? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #1] My numbers')}`}>Send me your numbers</a>. I'd like to see them.</p>
 
       <RunItBox number={1} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, with the NVIDIA driver, Docker and Ollama already installed', minutes: 25, credits: 11 },
@@ -205,7 +207,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
       <BenchLogSeries slug="will-it-fit" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #1 at a glance">
+    <aside class="bl-side" aria-label="Case File #1 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">

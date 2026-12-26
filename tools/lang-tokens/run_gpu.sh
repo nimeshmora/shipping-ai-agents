@@ -1,6 +1,6 @@
 #!/bin/bash
 # The GPU part: Llama 3.1 8B answers the 48 questions in all 7 languages, 16 at a time,
-# three rounds in a different order each time. GPU energy comes from energy.py (Bench Log #5).
+# three rounds in a different order each time. GPU energy comes from energy.py (Case File #5).
 # Takes about 1 hour 45 minutes on an NVIDIA T4. Run it inside tmux so it survives a closed terminal.
 set -e
 cd "$(dirname "$0")/../gpu-energy"

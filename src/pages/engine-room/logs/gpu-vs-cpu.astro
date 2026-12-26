@@ -1,7 +1,8 @@
 ---
-// Bench Log #7. Every number on this page comes from the run on 6 Dec 2026 (20:39 to 21:05 IST, KodeBox log).
+// Case File #7. Every number on this page comes from the run on 6 Dec 2026 (20:39 to 21:05 IST, KodeBox log).
 // Raw notes: social/bench-log-07/RUN-NOTES.md (not published). The program is tools/gpu-vs-cpu/bench.cu.
 // Results shown are run 2. Run 1 is in the notes and is mentioned where it differs.
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -33,12 +34,12 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
   many chains  1M x 2k     GPU, with copy back        5.3925 ms
   check: 0 of 1048576 chains differ between CPU and GPU`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/07/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="Four small tests on a Tesla T4 and a 4-core CPU, same code and same answers on both. The GPU won two of them by 108x and 289x. The CPU won the other two. Every number, every command, 8 credits.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/07/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="Four small tests on a Tesla T4 and a 4-core CPU, same code and same answers on both. The GPU won two of them by 108x and 289x. The CPU won the other two. Every number, every command, 8 credits.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">I wrote one small program with four tests and ran each test on the CPU and on the GPU of the same server. The GPU won two of them by a lot. The CPU won the other two.</p>
           <ul class="bl-kit">
@@ -48,6 +49,7 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
             <li>CUDA 12.6</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -62,11 +64,11 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
         <figcaption>The real output from the server. Top: the GPU wins. Bottom: the CPU wins.</figcaption></figure>
 
       <h2>Why I did this</h2>
-      <p>The last six Bench Logs all ran AI models on this T4. A GPU is great at that. But I keep seeing people move every slow job to a GPU and expect it to get faster, and it doesn't always work that way.</p>
+      <p>The last six Case Files all ran AI models on this T4. A GPU is great at that. But I keep seeing people move every slow job to a GPU and expect it to get faster, and it doesn't always work that way.</p>
       <p>So this time there's no model. Just plain maths, written once, run on both. I picked four jobs, some where I expected the GPU to win and some where I expected the CPU to win, and measured all of them. One of my guesses was wrong.</p>
 
       <h2>The setup</h2>
-      <p>I started my "AI on GPU" <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-7">KodeBox</a> server from <a href={url('engine-room/logs/same-question-seven-languages/')}>Bench Log #6</a> again. It was stopped, so its files were still there. It said Running in under a minute.</p>
+      <p>I started my "AI on GPU" <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-7">KodeBox</a> server from <a href={url('engine-room/logs/same-question-seven-languages/')}>Case File #6</a> again. It was stopped, so its files were still there. It said Running in under a minute.</p>
       <figure class="bl-shot"><img src={f('01-start-the-gpu-server.webp')} width="1280" height="617" loading="lazy" alt="KodeBox dashboard: starting the stopped lang-tokens-gpu AI on GPU server, from Stopped to Starting to Running" /><figcaption>Starting the GPU server.</figcaption></figure>
       <p>First I checked what the machine has:</p>
       <div class="er-term"><pre><code><span class="ln">nvidia-smi --query-gpu=name,memory.total,driver_version,clocks.max.sm --format=csv</span><span class="ln">nproc</span><span class="ln">lscpu | grep 'Model name'</span><span class="ln">free -g</span><span class="ln">which nvcc || echo 'no nvcc'</span></code></pre></div>
@@ -161,7 +163,7 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
         <li>Can the data stay on the GPU between steps? Then you only pay for the copy once.</li>
         <li>Is the job big enough to be worth the start-up time?</li>
       </ul>
-      <p>AI models are a yes to all of these. The model's weights stay on the GPU, and every token is a huge pile of multiplications that can run at the same time. That's why every earlier Bench Log used the GPU.</p>
+      <p>AI models are a yes to all of these. The model's weights stay on the GPU, and every token is a huge pile of multiplications that can run at the same time. That's why every earlier Case File used the GPU.</p>
 
       <h2>Stopping the server</h2>
       <p>Stop keeps the files. The server log shows the stop took 6 minutes. The credits stopped counting as soon as I clicked it.</p>
@@ -182,7 +184,7 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
       <p>The program is in <a href={TOOL}>tools/gpu-vs-cpu</a>. On any server with an NVIDIA GPU and Docker:</p>
       <div class="er-term"><pre><code><span class="ln">mkdir -p ~/gpu-vs-cpu &amp;&amp; cd ~/gpu-vs-cpu</span><span class="ln">curl -sSfO {RAW}/bench.cu</span><span class="ln">docker run --rm --gpus all -v $PWD:/w -w /w nvidia/cuda:12.6.3-devel-ubuntu24.04 \</span><span class="ln-plain">  nvcc -O3 -arch=sm_75 --fmad=false -Xcompiler -ffp-contract=off -o bench bench.cu</span><span class="ln">stdbuf -oL ./bench 3 | tee output.txt</span></code></pre></div>
       <p>Change <code>sm_75</code> if your GPU isn't a T4. The <a href={TOOL}>README</a> has a few others. With no GPU, it also builds as plain C++ and runs only the CPU side of each test.</p>
-      <p>If you run it on another GPU or CPU, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #7] My GPU vs CPU numbers')}`}>Send them here</a>.</p>
+      <p>If you run it on another GPU or CPU, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #7] My GPU vs CPU numbers')}`}>Send them here</a>.</p>
 
       <RunItBox number={7} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM and Docker with GPU support', minutes: 26, stop: 6, credits: 8 },
@@ -191,7 +193,7 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
       <BenchLogSeries slug="gpu-vs-cpu" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #7 at a glance">
+    <aside class="bl-side" aria-label="Case File #7 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">

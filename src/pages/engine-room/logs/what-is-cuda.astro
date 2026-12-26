@@ -1,7 +1,8 @@
 ---
-// Bench Log #9. Every number on this page comes from the run on 12 Dec 2026 (15:06 to 15:25 IST, KodeBox log).
+// Case File #9. Every number on this page comes from the run on 12 Dec 2026 (15:06 to 15:25 IST, KodeBox log).
 // Raw notes: social/what-is-cuda/RUN-NOTES.md (not published). The code is tools/gpu-paints-a-photo/.
 // The replay animations are drawn from the notes.csv files the GPU wrote in run 1 and run 2.
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -38,12 +39,12 @@ const split = `__global__ void split_in_warp(float* out) {
   out[i] = (i % 2) ? path_a(i) : path_b(i);   // odd threads one way, even threads the other
 }`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/09/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I wanted a way to show what CUDA really is, so I gave a Tesla T4 a photo to paint with 3.7 million threads and made it write down which part of the chip did each piece. Then the same job on one CPU core and on one GPU thread, two GPU rules, a matrix multiply, and a real AI model with CUDA off and on.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/09/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I wanted a way to show what CUDA really is, so I gave a Tesla T4 a photo to paint with 3.7 million threads and made it write down which part of the chip did each piece. Then the same job on one CPU core and on one GPU thread, two GPU rules, a matrix multiply, and a real AI model with CUDA off and on.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">People say "AI runs on CUDA" all the time. I wanted to see it with my own eyes, so I wrote a small CUDA program that paints a photo with 3.7 million threads, and made the GPU write down which part of the chip painted each piece, and when.</p>
           <ul class="bl-kit">
@@ -53,6 +54,7 @@ const split = `__global__ void split_in_warp(float* out) {
             <li>cuBLAS, Ollama</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -140,7 +142,7 @@ const split = `__global__ void split_in_warp(float* out) {
       <p>Then I checked that all three painted the same picture:</p>
       <figure class="bl-shot"><img src={f('10-same-picture-three-ways.webp')} width="1400" height="867" loading="lazy" alt="Terminal: md5sum of painted-cpu.png, painted-one.png and painted.png gives the same hash ab5187be8edca3ba37aaa2b640ebcee4 for all three, then a second GPU run taking 5.0 ms" /></figure>
       <p>Same md5 for all three files. The GPU didn't take a shortcut. It does the same work, it just does 3.7 million pieces of it at once. Against one CPU core that's <b>144 times faster</b> for the painting, or 50 times if you count the copies there and back.</p>
-      <p>I didn't try all 4 CPU cores here. In <a href={url('engine-room/logs/gpu-vs-cpu/')}>Bench Log #7</a> I did, on the same kind of server, and 4 cores were about 3.6 times faster than one. The GPU would still win this by a lot.</p>
+      <p>I didn't try all 4 CPU cores here. In <a href={url('engine-room/logs/gpu-vs-cpu/')}>Case File #7</a> I did, on the same kind of server, and 4 cores were about 3.6 times faster than one. The GPU would still win this by a lot.</p>
 
       <h2>Two rules CUDA makes you learn</h2>
       <p>Thousands of threads don't come free. There are rules, and if you break them, your code still gives the right answer, only slower. I measured the two that come up first.</p>
@@ -213,7 +215,7 @@ const split = `__global__ void split_in_warp(float* out) {
       <h2>Try it yourself</h2>
       <p>The code is in <a href={TOOL}>tools/gpu-paints-a-photo</a>: the painter, the two rules, the matrix multiply, <code>ask.sh</code>, and a <code>replay.html</code> page that plays your own <code>notes.csv</code> back in the browser. The <a href={`${TOOL}#readme`}>README</a> has the commands. On an "AI on GPU" KodeBox, it's the alias and these:</p>
       <div class="er-term"><pre><code><span class="ln">cuda nvcc -O3 -arch=sm_75 -o paint paint.cu</span><span class="ln">cuda ./paint earthrise.jpg</span><span class="ln">cuda ./paint earthrise.jpg cpu</span></code></pre></div>
-      <p>Try your own photo. A bigger one gives the SMs more tiles each. If you have a different GPU, I'd like to see your notes and your times. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #9] My GPU painting a photo')}`}>Send them here</a>.</p>
+      <p>Try your own photo. A bigger one gives the SMs more tiles each. If you have a different GPU, I'd like to see your notes and your times. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #9] My GPU painting a photo')}`}>Send them here</a>.</p>
 
       <RunItBox number={9} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, Docker with GPU support and Ollama', minutes: 19, stop: 6, credits: 5 },
@@ -222,7 +224,7 @@ const split = `__global__ void split_in_warp(float* out) {
       <BenchLogSeries slug="what-is-cuda" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #9 at a glance">
+    <aside class="bl-side" aria-label="Case File #9 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">Blur one 1920 x 1920 photo</p>
         <ul class="bl-meter">

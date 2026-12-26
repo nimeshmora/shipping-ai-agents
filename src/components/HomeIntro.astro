@@ -10,16 +10,14 @@ import { benchLogs } from '../lib/benchlogs';
 import { REPO } from '../lib/site';
 import HeroMap from './HeroMap.astro';
 import HomeStack from './HomeStack.astro';
+import CaseCover from './CaseCover.astro';
 import HomeCerts from './HomeCerts.astro';
 const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
-const shotFor = (r: (typeof runs)[number]) => {
-  if (r.image) return { src: r.image, alt: r.imageAlt ?? '' };
-  const l = benchLogs.find((l) => r.href === `engine-room/logs/${l.slug}/`);
-  return l ? { src: l.key.src, alt: l.key.alt } : null;
-};
+// A GPU Case File shows its drawn cover; another kind of run shows its own picture.
+const caseOf = (r: (typeof runs)[number]) => benchLogs.find((l) => r.href === `engine-room/logs/${l.slug}/`);
 const [top] = runs;
-const topShot = top && shotFor(top);
+const topCase = top && caseOf(top);
 // The four runs after the newest one, one number each.
 const board = runs.slice(1).filter((r) => r.stats?.length).slice(0, 4);
 ---
@@ -43,9 +41,9 @@ const board = runs.slice(1).filter((r) => r.stats?.length).slice(0, 4);
 
   {top && (
     <section class="fp-sec fp-lab" aria-labelledby="fp-latest-h">
-      <div class="fp-head"><h2 id="fp-latest-h">Latest experiment</h2><a href={url('engine-room/')}>Open the AI Infra Lab <span aria-hidden="true">&rarr;</span></a></div>
+      <div class="fp-head"><h2 id="fp-latest-h">{topCase ? 'Latest GPU Case File' : 'Latest experiment'}</h2><a href={url('engine-room/')}>Open the AI Infra Lab <span aria-hidden="true">&rarr;</span></a></div>
       <article class="fp-latest">
-        {topShot && <a class="fp-shot" href={url(top.href)} tabindex="-1" aria-hidden="true"><img src={url(topShot.src)} alt={topShot.alt} loading="lazy" /></a>}
+        {(topCase || top.image) && <a class="fp-shot" href={url(top.href)} tabindex="-1" aria-hidden="true">{topCase ? <CaseCover n={topCase.number} /> : <img src={url(top.image!)} alt="" loading="lazy" />}</a>}
         <div class="fp-latest-body">
           <p class="fp-when"><time datetime={top.date}>{day(top.date, true)}</time></p>
           <h3><a href={url(top.href)}>{top.title}</a></h3>

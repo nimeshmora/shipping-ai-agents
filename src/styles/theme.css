@@ -132,20 +132,31 @@ html:root body.hub-page:has(.fp){
   /* certifications: same four columns as the lab numbers and the notebooks (Linux Foundation one, NVIDIA three) */
   & .ct{padding:44px 20px 32px;border-radius:32px;background:color-mix(in srgb,var(--p-sky) 20%,var(--x-card))}
   & .ct .fp-head{margin:0 22px 28px}
-  & .ct-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-  & .ct-card{padding:26px 22px 20px;border-radius:20px;background:var(--x-card)}
-  & .ct-nv{grid-column:span 3}
-  & .ct .ct-by{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:12px;height:78px;margin:0 0 14px;font-size:.92rem;font-weight:500;color:var(--x-muted)}
-  & .ct-by .brand{color:var(--x-text)}
-  & .ct ul{list-style:none;margin:0;padding:0}
-  & .ct-nv ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px}
+  & .ct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  & .ct-card{padding:24px 24px 22px;border-radius:20px;background:var(--x-card)}
+  & .ct-ncp{grid-column:1 / -1}
+  & .ct header{display:flex;align-items:center;gap:6px 14px;min-height:32px;margin:0 0 20px}
+  & .ct header .brand{color:var(--x-text)}
+  & .ct h3{margin:0;padding-left:14px;border-left:1px solid var(--x-line2);font-size:1.12rem;font-weight:600;line-height:1.3;color:var(--x-text)}
+  & .ct header p{margin:0 0 0 auto;font-size:.88rem;color:var(--x-muted)}
+  & .ct ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
+  & .ct-ncp ul{grid-template-columns:repeat(6,minmax(0,1fr))}
   & .ct li{margin:0;padding:0}
   & .ct li::before{content:none}
-  & .ct li a{display:block;height:100%;box-sizing:border-box;padding:13px 0;border-top:1px solid var(--x-line);color:var(--x-text);text-decoration:none}
-  & .ct li b{display:block;font-size:1.08rem;font-weight:700;letter-spacing:-.015em}
+  & .ct li a{display:flex;flex-direction:column;align-items:center;height:100%;box-sizing:border-box;color:var(--x-text);text-align:center;text-decoration:none}
+  /* the badge stands on a white plate, also in dark mode: some of the official pictures have a white background */
+  & .ct li :is(img,.ct-none){box-sizing:border-box;width:100%;height:auto;aspect-ratio:1/.94;margin:0 0 12px;padding:14px;border-radius:18px;border:1px solid #d3dffa;border-bottom:6px solid var(--p-sky);background:#fff;object-fit:contain;transition:transform .2s ease,box-shadow .2s ease}
+  & .ct li a:hover :is(img,.ct-none){transform:translateY(-5px);box-shadow:0 14px 26px -10px #0b1a4d66}
+  & .ct-none{display:grid;place-content:center;justify-items:center;gap:10px;color:#141a2e}
+  & .ct .ct-none .brand{color:#141a2e}
+  & .ct-none i{padding:4px 10px;border:1.5px dashed #6f9c14;border-radius:8px;font-size:.92rem;font-style:normal;font-weight:600;white-space:nowrap}
+  & .ct li b{font-size:1.02rem;font-weight:600;letter-spacing:-.01em}
   & .ct li a:hover b{color:var(--x-link);text-decoration:underline}
-  & .ct li span{display:block;font-size:.92rem;line-height:1.4}
-  & .ct li small{display:block;margin-top:2px;font-size:.84rem;color:var(--x-muted)}
+  & .ct-name{margin:1px 0 8px;font-size:.88rem;line-height:1.35;color:var(--x-muted)}
+  & .ct-role{margin-top:auto;font-size:.8rem;font-weight:500;line-height:1.35;color:var(--x-text)}
+  & .ct-role::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--p-gold)}
+  & .ct-role.is-infra::before{background:#2563eb}
+  & .ct-role.is-fde::before{background:#0f857b}
   & .ct .ct-note{margin:20px 22px 0;font-size:.82rem;line-height:1.5;color:var(--x-muted)}
 
   /* newsletter: gold, so it stands apart from the blue panels around it */
@@ -222,7 +233,7 @@ html:root body:not(.hub-page){
   & .pagenav a{font-family:var(--x-font);font-size:.72rem;letter-spacing:0;text-transform:none}
 }
 
-@media (max-width:980px){html:root body.hub-page:has(.fp){& .fp-latest{grid-template-columns:minmax(0,1fr)}& .ct-grid{grid-template-columns:minmax(0,1fr)}& .ct-nv{grid-column:auto}}}
+@media (max-width:980px){html:root body.hub-page:has(.fp){& .fp-latest{grid-template-columns:minmax(0,1fr)}& .ct-grid{grid-template-columns:minmax(0,1fr)}& .ct-ncp ul{grid-template-columns:repeat(3,minmax(0,1fr))}}}
 @media (max-width:900px){
   html:root body:not(.hub-page) .card .cl{border-right:0;border-bottom:1px solid var(--x-line2)}
 }
@@ -269,8 +280,9 @@ html:root body:not(.hub-page){
     & .ct .fp-head,& .join-text{margin:0 14px 20px}
     & .ct .ct-note{margin:16px 14px 0}
     & .ct-grid,& .join-acts{grid-template-columns:minmax(0,1fr);gap:10px}
-    & .ct-nv{grid-column:auto}
-    & .ct-nv ul{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+    & .ct header p{display:none}
+    & .ct ul,& .ct-ncp ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+    & .ct li:last-child:nth-child(odd){grid-column:1 / -1;width:calc(50% - 6px);margin-inline:auto}
     & .ct-card,& .join-act,& .join-act:hover{padding:22px 14px}
     & .join::before{width:200px;right:-80px;top:-90px}
     & .sub-wrap .subscribe,& .subscribe{padding:32px 24px;border-radius:24px}

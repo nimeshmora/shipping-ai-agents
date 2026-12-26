@@ -85,18 +85,59 @@ html:root body.hub-page{
 /* ---- Front page, below the hero ---- */
 html:root body.hub-page:has(.fp){
   & .fp-sec,& .shelf,& .sub-wrap{margin-top:88px}
-  & .st2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-  & .st2 article{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;padding:36px 42px;border-radius:32px;background:color-mix(in srgb,var(--p-sky) 20%,var(--x-card))}
-  & .st2 article>*{position:relative}
-  & .st2 .st2-by{display:flex;align-items:center;gap:9px;min-height:28px;margin:0;font-size:1.1rem;font-weight:700}
-  & .st2 h3{margin:22px 0 0;font-size:1.65rem;font-weight:700;letter-spacing:-.03em}
-  & .st2 p{max-width:32em;margin:10px 0 24px;font-size:1.02rem;line-height:1.55;color:var(--x-muted)}
-  & .st2 .btn{margin-top:auto;border:0}
-  & .st2 .st2-gpu{background:#0f1c45;color:#fff}
-  & .st2 .st2-gpu::before{content:"";position:absolute;right:-90px;top:-110px;width:280px;aspect-ratio:1;border-radius:50%;background:#1d3a94}
-  & .st2-gpu h3,& .st2-gpu .st2-by{color:#fff}
-  & .st2 .st2-gpu>p:not(.st2-by){color:#cbd7f7}
-  & .st2-gpu .btn,& .st2-gpu .btn:hover{background:#fff;color:#1740b5}
+  /* the shipyard (src/components/HomeStack.astro) */
+  & .sy{position:relative;overflow:hidden;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;padding:34px 34px 0;border-radius:26px;background:linear-gradient(#0f1c45,#1b3587 88%);color:#fff}
+  & .sy h2{grid-column:1 / -1;margin:0 0 26px;color:#fff}
+  & .sy-side{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+  & .sy .sy-by{display:flex;align-items:center;gap:9px;min-height:28px;margin:0;font-size:1.1rem;font-weight:600;color:#fff}
+  & .sy .sy-by .brand{color:#fff!important}
+  & .sy h3{margin:14px 0 0;font-size:1.4rem;color:#fff}
+  & .sy-side>p:not(.sy-by){max-width:31em;margin:8px 0 20px;font-size:1rem;line-height:1.55;color:#cbd7f7}
+  & .sy .sy-go,& .sy .sy-go:hover{border:0;background:#fff;color:#1740b5}
+  & .sy .sy-go.gold,& .sy .sy-go.gold:hover{background:var(--p-gold);color:var(--p-ink)}
+  & .sy svg{filter:none!important}
+  & .sy-yard{position:relative;width:100%;margin-top:auto;padding-top:26px}
+  & .sy-crane{display:block;width:100%;height:auto;overflow:visible;margin-bottom:-2px}
+  & .sy-crane .steel{fill:none;stroke:#8fa6e6;stroke-width:4}
+  & .sy-crane .beam{fill:var(--p-gold)}
+  & .sy-crane .cart{fill:#fff}
+  & .sy-crane .rope{fill:none;stroke:#cbd7f7;stroke-width:2}
+  & .sy-crane rect{fill:#fff}
+  & .sy .sy-crane .brand{color:#141a2e!important}
+  & .sy-trolley{transform:translateX(270px);animation:sy-roll 14s ease-in-out infinite}
+  & .sy-hook{animation:sy-lift 7s ease-in-out infinite}
+  & .sy-yard ul{display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:4px;list-style:none;margin:0;padding:0 0 4px}
+  & .sy-yard li{flex:0 0 calc(25% - 3px);min-width:0;margin:0;padding:0}
+  & .sy-yard li::before{content:none}
+  & .sy-yard a{--c:var(--p-gold);--t:var(--p-ink);position:relative;display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:5px;border-radius:6px;background:repeating-linear-gradient(90deg,#0000 0 9px,#00000017 9px 12px),var(--c);box-shadow:inset 0 0 0 3px #00000026;color:var(--t);font-size:.82rem;font-weight:600;line-height:1.2;text-align:center;text-decoration:none;transition:transform .18s ease}
+  & .sy-yard a img{display:block;width:100%;height:auto;aspect-ratio:500/302;object-fit:contain;border-radius:3px;background:#0b0d14}
+  & .sy-yard a span{display:grid;place-items:center;flex:1;min-height:25px;padding-top:3px}
+  & .sy-yard .is-infra a{--c:#3f77ff;--t:#fff}
+  & .sy-yard .is-fde a{--c:#0f857b;--t:#fff}
+  & .sy-yard a:hover{z-index:1;transform:translateY(-6px)}
+  & .sy-yard .sy-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 0 -34px;padding:12px 0 18px 34px;border-top:12px solid #8fa6e6;background:#0c1738;font-size:.84rem;color:#cbd7f7}
+  & .sy-key span::before{content:"";display:inline-block;width:12px;height:9px;margin-right:7px;border-radius:2px;background:var(--p-gold)}
+  & .sy-key .is-infra::before{background:#3f77ff}
+  & .sy-key .is-fde::before{background:#0f857b}
+  & .sy-ship{display:block;width:calc(100% + 78px);height:auto;margin:auto -34px 0 -44px;overflow:hidden}
+  & .sy-ship .moon{fill:#ffffff1f}
+  & .sy-ship .tower{fill:#fff}
+  & .sy-ship .deck{fill:#cbd7f7}
+  & .sy-ship .funnel{fill:var(--p-blue)}
+  & .sy-ship .stripe,& .sy-ship .line{fill:var(--p-gold);stroke:var(--p-gold);stroke-width:4}
+  & .sy-ship .stripe{stroke:none}
+  & .sy-ship .glass{fill:#5b8bff}
+  & .sy-ship .card{fill:#10131c;stroke:#76b900;stroke-width:3}
+  & .sy-ship .brand{color:#fff}
+  & .sy-ship text{font:700 15px var(--x-font);fill:#fff;text-anchor:end}
+  & .sy-ship .ring{fill:#1d2333;stroke:#4a5570;stroke-width:2}
+  & .sy-ship .hub{fill:#76b900}
+  & .sy-fan{fill:#9aa7c7;animation:sy-spin 1.6s linear infinite}
+  & .sy-ship .hull{fill:var(--p-blue);stroke:#6f97ff;stroke-width:2}
+  & .sy-ship .name{font-size:28px;font-weight:600;text-anchor:start}
+  & .sy-boat{transform-origin:280px 280px;animation:sy-bob 6s ease-in-out infinite}
+  & .sy-ship .wave{fill:#2a5fe8;animation:sy-wave 5s linear infinite}
+  & .sy-ship .wave.far{fill:#1f49bb;animation-duration:8s;animation-direction:reverse}
   /* the newest experiment: the hero again, a white card in the blue panel, then four numbers on the blue */
   & .fp-head a{font-size:1rem;font-weight:600;color:var(--x-link);text-decoration:none}
   & .fp-head a:hover,& .fp-links a:hover{text-decoration:underline}
@@ -268,8 +309,6 @@ html:root body:not(.hub-page){
     & .nbp li{padding:16px}
   }
   html:root body.hub-page:has(.fp){
-    & .st2{grid-template-columns:minmax(0,1fr)}
-    & .st2 article{padding:26px 24px}
     & .fp-lab{padding:28px 10px 28px;border-radius:24px}
     & .fp-lab::before{width:200px;right:-80px;top:-90px}
     & .fp-latest{grid-template-columns:minmax(0,1fr)}
@@ -314,13 +353,12 @@ html:root body:not(.hub-page){
 html:has(body.hub-page){font-size:17px}
 html:root body{
   & h1,& .hero-title{font-weight:700!important;letter-spacing:-.025em!important}
-  & h2,& h3,& h4,& .st2 h3{font-weight:600!important;letter-spacing:-.018em!important}
+  & h2,& h3,& h4{font-weight:600!important;letter-spacing:-.018em!important}
   & .ph-blue h1,& .er-hero h1,& .fp-hero h1{font-size:clamp(2rem,3.7vw,46px);line-height:1.12}
   & .fp-hero h1{font-size:clamp(2rem,3.9vw,50px)}
   & .ph-blue h1+p,& .er-hero h1+p,& .fp-lead{font-size:1.09rem;line-height:1.6}
   & .fp-head h2,& .shelf-head h2,& .join h2,& .subscribe h2,& .aie-h{font-size:clamp(1.45rem,2.2vw,1.75rem)!important;line-height:1.25}
   & .fp-latest h3{font-size:1.4rem}
-  & .st2 h3{font-size:1.4rem}
   & .join-act b,& .nbp-text h2{font-size:1.2rem;font-weight:600}
   & .fp-board b,& .fp-latest dt,& .ct-text b{font-weight:600}
   & :is(.tr-side,.tr-kk-h,.tr-both,.tr-branch,.tr-role span,.plan-tag,.pd-bar span,.ph-kicker,.st-kicker,.st-sub,.bl-card-tag,.role-tag,.aie-kicker){font-size:.84rem!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
@@ -332,7 +370,7 @@ html:root body.hub-page{
   & .subscribe::before{background:#ffd363}
 }
 html:root body.hub-page:has(.fp),html:root body.hub-page{
-  & .fp-hero,& .ph-blue,& .hero-band .er-hero,& .fp-lab,& .shelf,& .ct,& .join,& .subscribe,& .st2 article{border-radius:26px}
+  & .fp-hero,& .ph-blue,& .hero-band .er-hero,& .fp-lab,& .shelf,& .ct,& .join,& .subscribe{border-radius:26px}
 }
 html:root body:not(.hub-page){
   & .paper h2{color:var(--x-text);font-size:1.25rem}
@@ -692,6 +730,21 @@ html:root body.hub-page{
   & .ct-part ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:22px 8px}
 }}
 @media (prefers-reduced-motion:reduce){html:root body.hub-page:has(.fp){& .ct-ship{animation:none;offset-distance:38%}& .ct-ship.is-fde{offset-distance:72%}& .ct-isle{transition:none}}}
+
+/* the shipyard: motion and small screens */
+@keyframes sy-roll{0%,100%{transform:translateX(120px)}50%{transform:translateX(420px)}}
+@keyframes sy-lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes sy-spin{to{transform:rotate(360deg)}}
+@keyframes sy-bob{0%,100%{transform:rotate(-.8deg) translateY(0)}50%{transform:rotate(.8deg) translateY(4px)}}
+@keyframes sy-wave{to{transform:translateX(-40px)}}
+@media (max-width:860px){html:root body.hub-page:has(.fp){
+  & .sy{grid-template-columns:minmax(0,1fr);row-gap:34px;padding:26px 18px 0}
+  & .sy h2{margin-bottom:-8px}
+  & .sy-ship{width:calc(100% + 36px);margin:18px -18px 0}
+  & .sy-yard .sy-key{margin:0 -18px;padding:12px 18px 16px}
+}}
+@media (max-width:1079px){html:root body.hub-page:has(.fp){& .sy-yard li{flex-basis:calc(33.33% - 3px)}& .sy-yard a{padding:4px;font-size:.74rem;line-height:1.15}}}
+@media (prefers-reduced-motion:reduce){html:root body.hub-page .sy :is(.sy-trolley,.sy-hook,.sy-fan,.sy-boat,.wave){animation:none}}
 
 /* small fixes that have to win over older rules */
 html:root body.hub-page:has(.fp) :is(.fp-lab,.join)::before{background:#2c60e8}

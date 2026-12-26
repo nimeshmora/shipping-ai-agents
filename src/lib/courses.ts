@@ -16,7 +16,7 @@ export const COURSES = {
   'ai-foundations': { title: 'AI Foundations for Technical Professionals', short: 'AI Foundations', page: 'https://kodekloud.com/courses/ai-foundations-for-technical-professionals', link: 'https://tidd.ly/3VdadyW', thumb: 'courses/ai-foundations.png' },
   'ai-infrastructure': { title: 'AI Infrastructure: LLM-D, vLLM and GPUs', short: 'AI Infrastructure: vLLM and GPUs', page: 'https://kodekloud.com/courses/ai-infrastructure-llm-d-vllm-and-gpus', link: 'https://tidd.ly/4tCDnnK', thumb: 'courses/ai-infrastructure.jpg' },
   'llm-d': { title: 'LLM-d: A Deep Dive', short: 'llm-d Deep Dive', page: 'https://kodekloud.com/courses/llm-d-a-deep-dive', link: 'https://tidd.ly/4joDsGR', thumb: 'courses/llm-d.png' },
-  'openai': { title: 'Introduction to OpenAI', short: 'OpenAI', page: 'https://kodekloud.com/courses/introduction-to-openai', link: 'https://tidd.ly/4lkHBOI' },
+  'openai': { title: 'Introduction to OpenAI', short: 'OpenAI', page: 'https://kodekloud.com/courses/introduction-to-openai', link: 'https://tidd.ly/4lkHBOI', thumb: 'courses/openai.webp' },
   'ollama': { title: 'Running Local LLMs With Ollama', short: 'Ollama', page: 'https://kodekloud.com/courses/running-local-llms-with-ollama', link: 'https://tidd.ly/4gbtfN8', thumb: 'courses/ollama.webp' },
   'linux-basics': { title: 'Linux Basics', page: 'https://kodekloud.com/courses/the-linux-basics-course', link: 'https://tidd.ly/3X5PMEE', thumb: 'courses/linux-basics.webp' },
   'shell-scripts': { title: 'Shell Scripts for Beginners', short: 'Shell Scripts', page: 'https://kodekloud.com/courses/shell-scripts-for-beginners', link: 'https://tidd.ly/4CD55F3', thumb: 'courses/shell-scripts.webp' },

@@ -2,6 +2,7 @@
 // Case File #1. Every number on this page comes from the run on 26 Nov 2026.
 // The raw notes, GIFs and screenshots are in social/gpu-will-it-fit/ (not published).
 import CaseCover from '../../../components/CaseCover.astro';
+import FitCheck from '../../../components/FitCheck.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -54,7 +55,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
     <article class="bl-main">
 
       <h2>Why I did this</h2>
-      <p>The AI Infrastructure Lab page has a <a href={url('engine-room/#fit')}>"Will it fit?" check</a>. It did a simple sum: number of parameters, times the bytes each one takes, plus 20%. I wanted to know how close that sum gets on a real GPU. So I took one model, ran it in three sizes on a 16 GB card, and wrote down the numbers.</p>
+      <p>I made a small <a href="#fit">"Will it fit?" check</a> for this site. It did a simple sum: number of parameters, times the bytes each one takes, plus 20%. I wanted to know how close that sum gets on a real GPU. So I took one model, ran it in three sizes on a 16 GB card, and wrote down the numbers.</p>
 
       <h2>The machine</h2>
       <p>I used a GPU KodeBox from KodeKloud with the "AI on GPU" image. It comes with the NVIDIA driver, Docker and Ollama already installed. It was ready in about a minute.</p>
@@ -162,7 +163,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
       <p>Real runs never reach that limit, but the order is the same. A smaller version of a model is also a faster one, as long as it fits on the GPU.</p>
 
       <h2>What my calculator got wrong</h2>
-      <p>The old check on the AI Infrastructure Lab page said:</p>
+      <p>The old check said:</p>
       <table class="bl-table">
         <thead><tr><th>Version</th><th>Old check</th><th>Measured</th></tr></thead>
         <tbody>
@@ -176,7 +177,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
         <li>It counted 4-bit as half a byte per weight. q4_K_M is closer to 0.61 bytes (4.9 bits), and q8_0 is about 1.06 bytes (8.5 bits).</li>
         <li>It added a flat 20%. The extra memory is mostly the KV cache, and that depends on the context length, not on the model file. Llama 3.1 8B has 32 layers and 8 key/value heads of size 128. For each token it keeps a key and a value in 16-bit: 2 × 32 × 8 × 128 × 2 bytes = 128 KiB. At 4,096 tokens that is 512 MiB.</li>
       </ul>
-      <p>So I <a href={url('engine-room/#fit')}>changed the check</a>. It now uses the real sizes and adds about 0.5 GB for a 4K context:</p>
+      <p>So I changed the check. It now uses the real sizes and adds about 0.5 GB for a 4K context:</p>
       <table class="bl-table">
         <thead><tr><th>Version</th><th>New check</th><th>Measured</th></tr></thead>
         <tbody>
@@ -186,6 +187,10 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
         </tbody>
       </table>
       <p>It is still a rough check. Longer contexts need more KV cache, and other models have a different number of layers and heads.</p>
+
+      <h2 id="fit">Try the check with your own GPU</h2>
+      <FitCheck />
+      <p class="small">A rough check for one user and a 4K context. Longer contexts need more memory. Full fine-tuning needs about 16 bytes per parameter, which is why most people use LoRA or QLoRA.</p>
 
       <h2>What this test does not tell you</h2>
       <ul>

@@ -50,23 +50,24 @@ export const TRACKS = {
 
 // The stages grouped into phases. Each phase ends with a cert that proves it.
 // `id` is the anchor (#phase-<id>), `n` the number people see (both tracks have a phase 4 and 5).
+// `measure`: what to measure and write down in the phase, shown on the roadmap.
 // `gains`: the skills you come out of the phase with, a few words each, for the front page road.
 // `branches`: the routes a phase forks into, each with its certs in order (NVIDIA's own split for the professional tier:
 //   Operations and platform = NCP-AIO, Hardware and architecture = NCP-AII, from their exam pages).
 // `cross`: a cert from the other track that this phase leads to as well (Generative AI side to NCP-AIO).
-export type Phase = { id: string; n: number; track: Track; name: string; line: string; hue: string; stages: number[]; certs: CertKey[]; gains: string[]; branches?: { name: string; certs: CertKey[] }[]; cross?: { cert: CertKey; to: string; why: string } };
+export type Phase = { id: string; measure: string; n: number; track: Track; name: string; line: string; hue: string; stages: number[]; certs: CertKey[]; gains: string[]; branches?: { name: string; certs: CertKey[] }[]; cross?: { cert: CertKey; to: string; why: string } };
 export const PHASES: Phase[] = [
-  { id: '1', n: 1, track: 'both', name: 'The ground', line: 'The server and the box the app ships in.', hue: '#64748b', stages: [1, 2], certs: ['lfcs'], gains: ['Linux servers', 'Networking basics', 'Python', 'Docker'] },
-  { id: '2', n: 2, track: 'both', name: 'Kubernetes', line: 'Where the models will run, next to everything else.', hue: '#64748b', stages: [3], certs: ['kcna', 'cka'], gains: ['Run a cluster', 'Fix broken pods'] },
-  { id: '3', n: 3, track: 'both', name: 'AI on one GPU', line: 'The new part: how a model runs and how you serve it.', hue: '#64748b', stages: [4, 5], certs: ['aiio'], gains: ['GPU memory', 'Serving with vLLM', 'Batching'] },
-  { id: 'infra-4', n: 4, track: 'infra', name: 'AI at scale', line: 'Many GPUs, real users, every day.', hue: '#2563eb', stages: [6, 7], certs: ['aio', 'aii'], gains: ['GPUs on Kubernetes', 'llm-d', 'Monitoring and cost'],
+  { id: '1', measure: "How long a broken service takes you to fix from the logs.", n: 1, track: 'both', name: 'The ground', line: 'The server and the box the app ships in.', hue: '#64748b', stages: [1, 2], certs: ['lfcs'], gains: ['Linux servers', 'Networking basics', 'Python', 'Docker'] },
+  { id: '2', measure: "How long it takes you to find out why a pod is broken.", n: 2, track: 'both', name: 'Kubernetes', line: 'Where the models will run, next to everything else.', hue: '#64748b', stages: [3], certs: ['kcna', 'cka'], gains: ['Run a cluster', 'Fix broken pods'] },
+  { id: '3', measure: "Tokens a second, and how much GPU memory the model used.", n: 3, track: 'both', name: 'AI on one GPU', line: 'The new part: how a model runs and how you serve it.', hue: '#64748b', stages: [4, 5], certs: ['aiio'], gains: ['GPU memory', 'Serving with vLLM', 'Batching'] },
+  { id: 'infra-4', measure: "The wait for the first word and the cost per answer, with many people asking.", n: 4, track: 'infra', name: 'AI at scale', line: 'Many GPUs, real users, every day.', hue: '#2563eb', stages: [6, 7], certs: ['aio', 'aii'], gains: ['GPUs on Kubernetes', 'llm-d', 'Monitoring and cost'],
     branches: [
       { name: 'Operations and platform', certs: ['aio'] },
       { name: 'Hardware and architecture', certs: ['aii'] },
     ],
   },
   {
-    id: 'infra-5', n: 5, track: 'infra', name: 'Specialise', line: 'Pick the branch your job needs most. Both grow out of the hardware route.', hue: '#2563eb', stages: [],
+    id: 'infra-5', measure: "The speed between two GPU servers, or the power and heat of a rack.", n: 5, track: 'infra', name: 'Specialise', line: 'Pick the branch your job needs most. Both grow out of the hardware route.', hue: '#2563eb', stages: [],
     certs: ['ain', 'apc', 'ari'], gains: ['GPU networking', 'Racks, power and cooling'],
     // Both build on the hardware route (NCP-AII).
     branches: [
@@ -74,9 +75,9 @@ export const PHASES: Phase[] = [
       { name: 'The data center floor', certs: ['apc', 'ari'] },
     ],
   },
-  { id: 'fde-4', n: 4, track: 'fde', name: 'Build on the models', line: 'The code around the model that a customer actually uses.', hue: '#0f857b', stages: [8], certs: ['genl'], gains: ['LLM APIs', 'RAG', 'Agents and evals'],
-    cross: { cert: 'aio', to: 'infra-4', why: 'If you also want to run the GPU platform your apps sit on, NCP-AIO is the step across to Track A.' } },
-  { id: 'fde-5', n: 5, track: 'fde', name: 'Ship it at the customer', line: 'Their cloud, their logins, their data, and it keeps working after you leave.', hue: '#0f857b', stages: [9], certs: ['aai', 'genlp'], gains: ['Their cloud, their rules', 'Security and logins', 'Handover'] },
+  { id: 'fde-4', measure: "How many of your test questions the app answers correctly.", n: 4, track: 'fde', name: 'Build on the models', line: 'The code around the model that a customer actually uses.', hue: '#0f857b', stages: [8], certs: ['genl'], gains: ['LLM APIs', 'RAG', 'Agents and evals'],
+    cross: { cert: 'aio', to: 'infra-4', why: 'If you also want to run the GPU platform your apps sit on, NCP-AIO is the step across to AI Infrastructure.' } },
+  { id: 'fde-5', measure: "The same test questions, answered inside the customer's own cloud.", n: 5, track: 'fde', name: 'Ship it at the customer', line: 'Their cloud, their logins, their data, and it keeps working after you leave.', hue: '#0f857b', stages: [9], certs: ['aai', 'genlp'], gains: ['Their cloud, their rules', 'Security and logins', 'Handover'] },
 ];
 
 /** A phase's KodeKloud courses that have a link, once each, in stage order. */

@@ -1,0 +1,53 @@
+---
+// "Will it fit on your GPU?": a rough GPU memory check, inside Case File #1 (src/pages/engine-room/logs/will-it-fit.astro).
+---
+<form class="fit" id="fit-form" onsubmit="return false">
+  <label>Model size (billions of parameters)
+    <input type="number" id="fit-b" min="0.1" max="1000" step="0.1" value="8" inputmode="decimal" />
+  </label>
+  <label>Precision
+    <select id="fit-p">
+      <option value="2">16-bit (FP16 or BF16)</option>
+      <option value="1.0625">8-bit (q8_0)</option>
+      <option value="0.6125">4-bit (q4_K_M)</option>
+    </select>
+  </label>
+  <label>GPU memory (GB)
+    <input type="number" id="fit-g" min="1" max="1000" step="1" value="24" inputmode="numeric" />
+  </label>
+  <div class="vram" aria-hidden="true">
+    <div class="vram-head"><span>VRAM</span><span id="fit-read">17 / 24 GB</span></div>
+    <div class="vram-bar"><span id="fit-bar" style="width:69%"></span></div>
+  </div>
+  <output class="fit-out" id="fit-out" for="fit-b fit-p fit-g">An 8B model at 16-bit needs about 17 GB. It fits in 24 GB.</output>
+</form>
+<script is:inline>
+// Will it fit? Weights = parameters x bytes per weight (q4_K_M is about 4.9 bits, q8_0 about 8.5),
+// plus about 0.5 GB for the KV cache at a 4K context. Checked against a real T4 in Case File #1.
+(function () {
+  var b = document.getElementById('fit-b'), p = document.getElementById('fit-p'), g = document.getElementById('fit-g'), out = document.getElementById('fit-out'), bar = document.getElementById('fit-bar'), read = document.getElementById('fit-read');
+  if (!b) return;
+  var names = { '2': '16-bit', '1.0625': '8-bit', '0.6125': '4-bit' };
+  function fmt(n) { return n >= 10 ? Math.round(n) : Math.round(n * 10) / 10; }
+  function run() {
+    var bn = parseFloat(b.value), bytes = parseFloat(p.value), gb = parseFloat(g.value);
+    if (!(bn > 0) || !(gb > 0)) { out.textContent = 'Type a model size and a GPU memory size.'; out.className = 'fit-out'; bar.style.width = '0'; read.textContent = ''; return; }
+    var need = bn * bytes + 0.5, state = 'ok';
+    var line = 'A ' + fmt(bn) + 'B model at ' + names[p.value] + ' needs about ' + fmt(need) + ' GB. ';
+    if (need <= gb * 0.9) line += 'It fits in ' + fmt(gb) + ' GB.';
+    else if (need <= gb) { line += 'It just fits in ' + fmt(gb) + ' GB, with little room for long conversations.'; state = 'tight'; }
+    else {
+      state = 'no';
+      line += 'It does not fit in ' + fmt(gb) + ' GB.';
+      line += bytes > 0.7 ? ' Try a smaller precision.' : ' Try a smaller model or a GPU with more memory.';
+    }
+    out.textContent = line;
+    out.className = 'fit-out ' + state;
+    bar.style.width = Math.min(100, need / gb * 100) + '%';
+    bar.className = state;
+    read.textContent = fmt(need) + ' / ' + fmt(gb) + ' GB';
+  }
+  [b, p, g].forEach(function (el) { el.addEventListener('input', run); });
+  run();
+})();
+</script>

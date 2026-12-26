@@ -1,0 +1,13 @@
+---
+// The label above each part of a phase on the Learning Path roadmap: a small icon, the step and what it uses.
+//   <StepLabel step="learn" />
+const STEPS = {
+  learn: { name: 'Learn', note: 'free chapters', d: 'M12 7c-2-1.6-4.6-2-8-2v13c3.400 0 6 .4 8 2 2-1.600 4.600-2 8-2V5c-3.400 0-6 .4-8 2zM12 7v13' },
+  run: { name: 'Run it yourself', note: 'KodeKloud courses', d: 'M5 7l5 5-5 5M12.500 17.500H19' },
+  measure: { name: 'Measure it and write it down', note: '', d: 'M4 18a8.500 8.500 0 1 1 16 0M12 15l4-5' },
+  certify: { name: 'Certify', note: '', d: 'M12 14.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM9 13.500 8 21l4-2.200L16 21l-1-7.500' },
+};
+const { step, note } = Astro.props as { step: keyof typeof STEPS; note?: string };
+const s = STEPS[step];
+---
+<p class="tr-step"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={s.d} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg><b>{s.name}</b>{(note ?? s.note) && <small>{note ?? s.note}</small>}</p>

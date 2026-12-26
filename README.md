@@ -1,6 +1,8 @@
 # Ship It with Nimesha: visual notebooks
 
-**[Read them online →](https://nimeshmora.github.io/shipping-ai-agents/)**
+**[Read them online →](https://nimeshmora.github.io/shipping-ai-agents/)** · **[Learning path: AI Infrastructure Engineer and Forward Deployed Engineer →](https://nimeshmora.github.io/shipping-ai-agents/learning-path/)**
+
+> ⭐ **If this helps you, please star the repo.** It's free and open, and a star helps other engineers find it.
 
 Free, Head First style notebooks about taking AI agents and their models from a prototype to production
 on **AWS**, **Microsoft Azure** and **Google Cloud**. They use sketches, puzzles and plain language,

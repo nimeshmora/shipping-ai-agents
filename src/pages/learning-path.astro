@@ -9,6 +9,7 @@ import { allChapters, chapterHref } from '../lib/chapters';
 import { benchLogs } from '../lib/benchlogs';
 import StageSketch from '../components/StageSketch.astro';
 import BrandLogo from '../components/BrandLogo.astro';
+import StepLabel from '../components/StepLabel.astro';
 import CertCard from '../components/CertCard.astro';
 import { COURSES, FOR_POST, type CourseKey } from '../lib/courses';
 import { CERTS, PHASES as phases, TRACKS, type Cert, type CertKey } from '../lib/path';
@@ -232,88 +233,89 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
       <span class="plan-go">Get my 2027 plan <span aria-hidden="true">&#8599;</span></span>
     </a>
 
-    <nav class="tr" aria-label="The path as a tree: shared phases, then two tracks">
-      <p class="tr-hint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.3 15a1.6 1.6 0 0 1 2.4-2.1L9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Click any phase or stage to open it</p>
-      <p class="tr-both">Both roles, the same five steps in every phase</p>
+    <nav class="tr" aria-label="The roadmap: three shared phases, then two tracks">
+      <div class="tr-top">
+        <h2>Phases 1 to 3, for both roles</h2>
+        <p class="tr-hint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.3 15a1.6 1.6 0 0 1 2.4-2.1L9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Click a phase or a topic to open it</p>
+      </div>
       {shared.map((p) => (
         <div class:list={['tr-row', { 'tr-start': p.id === devopsPhase }]} style={`--h:${p.hue}`}>
           <div class="tr-learn">
-            <p class="tr-side"><i>1</i>Learn <small>free chapters</small></p>
-            <ul>
+            <StepLabel step="learn" />
+            <ul class="tr-stages">
               {p.steps.map((s) => (
-                <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true"><b>&rsaquo;</b></span></a></li>
+                <li><a href={`#step-${s.n}`}><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true"><b>&rsaquo;</b></span></a></li>
               ))}
             </ul>
             {p.courses.length > 0 && (
-              <div class="tr-kk">
-                <p class="tr-kk-h"><i>2</i><span>Run it yourself <small>KodeKloud courses</small></span></p>
-                <ul>
+              <>
+                <StepLabel step="run" />
+                <ul class="tr-courses">
                   {p.courses.map((c) => (
                     <li><a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/tree/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title}<span aria-hidden="true">&#8599;</span></a></li>
                   ))}
                 </ul>
-              </div>
+              </>
             )}
-            {/* On phones the steps go down the page, so 3 and 4 come after 1 and 2 */}
-            {p.n === 1 && <p class="tr-do tr-do-phone"><span><i>3</i>Measure <small>one number</small></span><span><i>4</i>Write it down <small>what broke too</small></span></p>}
           </div>
           <a class="tr-node" href={`#phase-${p.id}`}>
             <span class="tr-dot">{p.n}</span>
             <span class="tr-pname">{p.name}</span>
             <span class="tr-openp">Open phase <b aria-hidden="true">&rsaquo;</b></span>
-            {p.n === 1 && <span class="tr-do"><span><i>3</i>Measure <small>one number</small></span><span><i>4</i>Write it down <small>what broke too</small></span></span>}
             {p.id === devopsPhase && <span class="tr-flag">From DevOps? Start here</span>}
           </a>
           <div class="tr-prove">
-            <p class="tr-side"><i>5</i>Certify <small>after you've done the work</small></p>
+            <StepLabel step="measure" />
+            <p class="tr-measure">{p.measure}</p>
+            <StepLabel step="certify" />
             <ul>
-              {p.certs.map((c) => (
-                <li><CertCard {...c} what={undefined} prep={null} track={c.key} /></li>
-              ))}
+              {p.certs.map((c) => <li><CertCard {...c} what={undefined} exam={undefined} prep={null} track={c.key} /></li>)}
             </ul>
           </div>
         </div>
       ))}
 
       <div class="tr-split">
-        <p class="tr-split-label">The road splits. Pick your track.</p>
+        <p class="tr-split-label">Now pick your role</p>
         <div class="tr-lanes">
           {lanes.map((l) => (
             <div class="tr-lane" id={`track-${l.key}`} style={`--t:${l.hue}`}>
-              <p class="tr-role"><span>{l.key === 'infra' ? 'Track A' : 'Track B'}</span>{l.name}</p>
+              <h2 class="tr-role">{l.name}</h2>
               {l.phases.map((p) => (
                 <div class="tr-lp" style={`--h:${p.hue}`}>
                   <a class="tr-lnode" href={`#phase-${p.id}`}><span class="tr-dot">{p.n}</span><span class="tr-pname">{p.name}</span><span class="tr-openp">Open phase <b aria-hidden="true">&rsaquo;</b></span></a>
                   <div class="tr-lcard">
                     {p.steps.length > 0 && (
                       <>
-                        <p class="tr-side"><i>1</i>Learn <small>free chapters</small></p>
-                        <ul class="tr-lsteps">
+                        <StepLabel step="learn" />
+                        <ul class="tr-stages">
                           {p.steps.map((s) => (
-                            <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true"><b>&rsaquo;</b></span></a></li>
+                            <li><a href={`#step-${s.n}`}><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true"><b>&rsaquo;</b></span></a></li>
                           ))}
                         </ul>
                       </>
                     )}
                     {p.courses.length > 0 && (
-                      <div class="tr-kk">
-                        <p class="tr-kk-h"><i>2</i><span>Run it yourself <small>KodeKloud courses</small></span></p>
-                        <ul>
+                      <>
+                        <StepLabel step="run" />
+                        <ul class="tr-courses">
                           {p.courses.map((c) => (
                             <li><a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/tree/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title}<span aria-hidden="true">&#8599;</span></a></li>
                           ))}
                         </ul>
-                      </div>
+                      </>
                     )}
-                    <p class="tr-side tr-side-p"><i>5</i>Certify{p.branches.length > 0 && <> <small>{p.stages.length ? 'pick your route' : 'pick a branch'}</small></>}</p>
+                    <StepLabel step="measure" />
+                    <p class="tr-measure">{p.measure}</p>
+                    <StepLabel step="certify" note={p.branches.length ? 'pick one route' : ''} />
                     {p.branches.length ? (
                       <div class="tr-branches">
                         {p.branches.map((b) => (
-                          <div><p class="tr-branch">{b.name}</p>{b.certs.map((c) => <CertCard {...c} what={undefined} prep={null} track={c.key} />)}</div>
+                          <div><p class="tr-branch">{b.name}</p>{b.certs.map((c) => <CertCard {...c} what={undefined} exam={undefined} prep={null} track={c.key} />)}</div>
                         ))}
                       </div>
                     ) : (
-                      <ul>{p.certs.map((c) => <li><CertCard {...c} what={undefined} prep={null} track={c.key} /></li>)}</ul>
+                      <ul>{p.certs.map((c) => <li><CertCard {...c} what={undefined} exam={undefined} prep={null} track={c.key} /></li>)}</ul>
                     )}
                     {p.cross && (
                       <a class="tr-cross" href={`#phase-${p.cross.to}`}>
@@ -329,7 +331,6 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
         </div>
       </div>
     </nav>
-    <p class="tr-note">NVIDIA's exams are pass/fail, taken online, and the certificate lasts two years. The associate exams are one hour and test the ideas. The professional ones are two hours, and NVIDIA asks for two to three years of hands-on work with GPU servers and clusters for NCP-AII and NCP-AIO. The phases before them give you the practice, not the years. At phase 4 NVIDIA's professional tier splits in two: operations and platform (NCP-AIO) or hardware and architecture (NCP-AII). Lengths and prices are from NVIDIA's page in December 2026; they change, so check the exam page before you book.</p>
   </section>
 
   {/* Each phase opens in a side panel from the tree (script at the end), so the page stays one screen of tree, not a long scroll.
@@ -496,38 +497,28 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr li::before{content:none}
   .tr a,.tr a:hover{text-decoration:none;color:var(--x-text)}
   /* Every node sits at the top of its row, its dot's centre 31px down. The trunk is one segment per row, from this dot to the next. */
-  .tr-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr);align-items:start}
+  .tr-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 210px minmax(0,1fr);align-items:stretch}
   .tr-row::before{content:"";position:absolute;left:calc(50% - 110px);right:calc(50% - 110px);top:31px;height:3px;margin-top:-1.5px;background:color-mix(in srgb,var(--h) 55%,transparent)}
   .tr-row::after{content:"";position:absolute;left:50%;top:31px;bottom:-57px;width:14px;margin-left:-7px;background:repeating-linear-gradient(#ffffffd9 0 10px,transparent 10px 22px) center/2px 100% no-repeat,var(--h)}
   .tr-learn,.tr-prove{position:relative;z-index:1;padding:12px 14px 14px;border-radius:14px;background:var(--x-card);border:1.5px solid color-mix(in srgb,var(--h) 45%,var(--x-line))}
-  .tr-learn{justify-self:end;width:min(100%,340px)}
-  .tr-prove{justify-self:start;width:min(100%,370px)}
-  .tr-side{margin:0 0 8px;font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--x-muted)}
-  .tr-learn a{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:10px;background:var(--x-soft);font-weight:700;font-size:.92rem;transition:background .15s ease}
-  .tr-learn a:hover{background:color-mix(in srgb,var(--h) 14%,var(--x-soft))}
-  .tr-sn{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--h);color:#fff;font-size:.8rem;font-weight:900}
-  .tr-kk{margin-top:12px;padding-top:10px;border-top:1px dashed var(--x-line2)}
-  .tr-kk-h{display:flex;align-items:center;gap:8px;white-space:nowrap;margin:0 0 6px;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--x-muted)}
-  .tr-kk ul{gap:2px}
-  .tr-learn .tr-kk a{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:7px;background:none;font-weight:600;font-size:.84rem;line-height:1.3}
-  .tr-learn .tr-kk a span{color:#1fa2ff;font-weight:800}
-  .tr-learn .tr-kk a:hover{background:color-mix(in srgb,#12d8fa 10%,transparent)}
-  .tr-row ~ .tr-row .tr-side{display:none}
+  .tr-learn,.tr-prove{padding:18px 20px 20px}
+  .tr-stages a{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:10px;background:var(--x-soft);font-weight:700;font-size:.92rem;transition:background .15s ease}
+  .tr-stages a:hover{background:color-mix(in srgb,var(--h) 14%,var(--x-soft))}
   /* Clickable cues: every stage shows "Open ›", every phase an "Open phase" pill */
   .tr-st{flex:1}
   .tr-open{flex:none;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:800;color:var(--h);background:color-mix(in srgb,var(--h) 10%,transparent);transition:background .15s ease,color .15s ease}
   .tr-open b{font-size:1rem;line-height:1;transition:transform .15s ease}
-  .tr-learn > ul a:hover .tr-open,.tr-lsteps a:hover .tr-open,.tr-learn > ul a:focus-visible .tr-open,.tr-lsteps a:focus-visible .tr-open{background:var(--h);color:#fff}
-  .tr-learn > ul a:hover .tr-open b,.tr-lsteps a:hover .tr-open b{transform:translateX(2px)}
-  .tr-learn > ul a,.tr-lsteps a{border:1.5px solid transparent;transition:border-color .15s ease,background .15s ease,transform .15s ease}
-  .tr-learn > ul a:hover,.tr-lsteps a:hover{border-color:var(--h);transform:translateX(2px)}
+  .tr-stages a:hover .tr-open,.tr-stages a:hover .tr-open,.tr-stages a:focus-visible .tr-open,.tr-stages a:focus-visible .tr-open{background:var(--h);color:#fff}
+  .tr-stages a:hover .tr-open b,.tr-stages a:hover .tr-open b{transform:translateX(2px)}
+  .tr-stages a,.tr-stages a{border:1.5px solid transparent;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+  .tr-stages a:hover,.tr-stages a:hover{border-color:var(--h);transform:translateX(2px)}
   .tr-openp{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--h) 55%,transparent);background:var(--x-card);font-size:.74rem;font-weight:800;color:var(--h);transition:background .15s ease,color .15s ease}
   .tr-openp b{font-size:1rem;line-height:1}
   .tr-node:hover .tr-openp,.tr-lnode:hover .tr-openp,.tr-node:focus-visible .tr-openp,.tr-lnode:focus-visible .tr-openp{background:var(--h);color:#fff;border-color:var(--h)}
   .tr-lnode:hover .tr-dot{transform:scale(1.07)}
   .tr-hint{justify-self:center;display:inline-flex;align-items:center;gap:8px;margin:0 0 -8px;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--x-accent) 12%,var(--x-card));border:1px solid color-mix(in srgb,var(--x-accent) 35%,transparent);color:var(--x-text);font-size:.88rem;font-weight:700}
   .tr-hint svg{color:var(--x-accent)}
-  .tr-node{position:relative;z-index:1;display:grid;justify-items:center;gap:6px;text-align:center}
+  .tr-node{align-self:start;position:relative;z-index:1;display:grid;justify-items:center;gap:6px;text-align:center}
   .tr-dot{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:var(--h);color:#fff;font-weight:900;font-size:1.5rem;box-shadow:0 0 0 6px var(--x-card),0 12px 24px -10px var(--h);transition:transform .15s ease}
   .tr-node:hover .tr-dot{transform:scale(1.07)}
   .tr-pname{padding:2px 8px;border-radius:6px;background:var(--x-card);font-weight:800;font-size:.95rem;line-height:1.2}
@@ -559,7 +550,6 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .role-pick{font-size:.9rem;line-height:1.5;color:var(--x-muted)}
   .role .role-pick b{color:var(--x-text)}
 
-  .tr-both{justify-self:center;margin:0 0 -6px;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:999px;background:var(--x-soft);border:1px solid var(--x-line2);color:var(--x-muted)}
 
   /* The split: the trunk comes down the middle, a bar carries it to the two lanes */
   .tr-split{position:relative;padding-top:0}
@@ -576,12 +566,8 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr-lnode .tr-pname{font-size:1.1rem;color:var(--x-text)}
   .tr-lcard{grid-column:2;padding:12px 14px 14px;border-radius:14px;background:var(--x-card);border:1.5px solid color-mix(in srgb,var(--h) 45%,var(--x-line));position:relative;z-index:1}
   .tr-lcard ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-  .tr-lsteps a{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:10px;background:var(--x-soft);font-weight:700;font-size:.92rem}
-  .tr-lsteps a:hover{background:color-mix(in srgb,var(--h) 14%,var(--x-soft))}
-  .tr-lcard .tr-kk a{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:7px;font-weight:600;font-size:.84rem;line-height:1.3}
-  .tr-lcard .tr-kk a span{color:#1fa2ff;font-weight:800}
-  .tr-lcard .tr-kk a:hover{background:color-mix(in srgb,#12d8fa 10%,transparent)}
-  .tr-side-p{margin-top:12px !important}
+  .tr-stages a{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:10px;background:var(--x-soft);font-weight:700;font-size:.92rem}
+  .tr-stages a:hover{background:color-mix(in srgb,var(--h) 14%,var(--x-soft))}
   .tr-branches{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .tr-branches > div{display:grid;gap:8px}
   .tr-branch{margin:0;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h)}
@@ -603,8 +589,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .pd .ph{margin:0}
   .pd .st{scroll-margin-top:76px}
   :global(body:has(dialog.pd[open])){overflow:hidden}
-  .tr-lsteps a,.tr-learn a,.tr-node,.tr-lnode{cursor:pointer}
-  .tr-note{margin:12px 0 0;font-size:.9rem;line-height:1.55;color:var(--x-muted);max-width:820px}
+  .tr-stages a,.tr-stages a,.tr-node,.tr-lnode{cursor:pointer}
 
   /* A phase: its header with the cert attached, then its stages */
   .ph{margin:56px 0 0;scroll-margin-top:80px}

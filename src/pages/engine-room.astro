@@ -1,116 +1,21 @@
 ---
-// Nimesha's AI Infrastructure Lab (/engine-room/): the experiments, as lab records.
-// Each record comes from src/lib/benchlogs.ts (newest first); its page is in src/pages/engine-room/logs/.
-// Numbers on this page come from the runs: answers and bars from each log, minutes and credits from its KodeBox log.
+// Nimesha's AI Infrastructure Lab (/engine-room/): the topics and every GPU Case File (LabTopics).
+// The case files come from src/lib/benchlogs.ts (newest first); their pages are in src/pages/engine-room/logs/.
 // Styles: src/styles/engine-room.css and the "AI Infra Lab" part of src/styles/modern.css.
 import Base from '../layouts/Base.astro';
 import '../styles/engine-room.css';
+import LabTopics from '../components/LabTopics.astro';
 import { url } from '../lib/url';
 import { KODEBOX, REPO } from '../lib/site';
-import { benchLogs } from '../lib/benchlogs';
-import CaseCover from '../components/CaseCover.astro';
-import LabMap from '../components/LabMap.astro';
 
-const [top, ...rest] = benchLogs;
 ---
 <Base title="Nimesha's AI Infrastructure Lab" page="hub" where="Nimesha's AI Infrastructure Lab" description="Experiments on a real NVIDIA T4 GPU: will a model fit, how long a chat can get, sharing one GPU between pods, energy per answer, GPU against CPU, and more. Every test has its commands, its numbers and what it cost to run.">
   <div slot="top" class="band hero-band er-top">
     <div class="wrap">
-      <section class="ph-blue has-card er-hero">
-        <h1>AI Infra Lab</h1>
-        <p>GPU Case Files: one question, one real GPU, and every command and result as evidence.</p>
-      {top && (
-        <a class="lx-top ph-card" href={url(`engine-room/logs/${top.slug}/`)}>
-          <span class="lx-top-body">
-            <span class="lx-meta"><b>Latest</b> Case File #{top.number} &middot; {top.date}</span>
-            <span class="lx-top-q">{top.title}</span>
-            <span class="lx-top-a">{top.answer}</span>
-          </span>
-          <CaseCover n={top.number} class="lx-top-cover" />
-          <span class="lx-foot lx-top-foot"><span>{top.cost.minutes} min on the GPU server, {top.cost.credits} credits</span><span class="lx-go">Open the case &rarr;</span></span>
-        </a>
-      )}
-      </section>
+      <LabTopics />
     </div>
   </div>
 
-  <h2 class="lx-h">Earlier case files</h2>
-  <ul class="lx-grid">
-    {rest.map((l) => (
-      <li>
-        <a class="lx-card" href={url(`engine-room/logs/${l.slug}/`)}>
-          <CaseCover n={l.number} />
-          <span class="lx-card-body">
-            <span class="lx-meta">Case File #{l.number} &middot; {l.date}</span>
-            <span class="lx-q">{l.title}</span>
-            <span class="lx-a">{l.answer}</span>
-            <span class="lx-foot"><span>{l.cost.minutes} min, {l.cost.credits} credits</span><span class="lx-go">Read &rarr;</span></span>
-          </span>
-        </a>
-      </li>
-    ))}
-  </ul>
-
-  <div class="b-map lx-map"><LabMap /></div>
-
-  <section class="lx-fit" aria-labelledby="fit">
-    <div class="lx-fit-text">
-      <h2 id="fit" class="lx-h">Will it fit on your GPU?</h2>
-      <p>Weights take about 2 bytes each at 16-bit, 1.06 at 8-bit (q8_0) and 0.61 at 4-bit (q4_K_M). Add about 0.5 GB for the KV cache at a 4K context. <a href={url('engine-room/logs/will-it-fit/')}>Checked on a real T4.</a></p>
-      <p class="small">A rough check for one user and a 4K context. Longer contexts need more memory. Full fine-tuning needs about 16 bytes per parameter, which is why most people use LoRA or QLoRA.</p>
-    </div>
-    <form class="fit" id="fit-form" onsubmit="return false">
-      <label>Model size (billions of parameters)
-        <input type="number" id="fit-b" min="0.1" max="1000" step="0.1" value="8" inputmode="decimal" />
-      </label>
-      <label>Precision
-        <select id="fit-p">
-          <option value="2">16-bit (FP16 or BF16)</option>
-          <option value="1.0625">8-bit (q8_0)</option>
-          <option value="0.6125">4-bit (q4_K_M)</option>
-        </select>
-      </label>
-      <label>GPU memory (GB)
-        <input type="number" id="fit-g" min="1" max="1000" step="1" value="24" inputmode="numeric" />
-      </label>
-      <div class="vram" aria-hidden="true">
-        <div class="vram-head"><span>VRAM</span><span id="fit-read">17 / 24 GB</span></div>
-        <div class="vram-bar"><span id="fit-bar" style="width:69%"></span></div>
-      </div>
-      <output class="fit-out" id="fit-out" for="fit-b fit-p fit-g">An 8B model at 16-bit needs about 17 GB. It fits in 24 GB.</output>
-    </form>
-  </section>
-
   <p class="lx-end">Want something measured? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[GPU test idea] ')}`}>Suggest a test</a>. All the tests ran on a <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="lab-end">KodeBox</a> GPU server.</p>
 
-  <script is:inline>
-  // Will it fit? Weights = parameters x bytes per weight (q4_K_M is about 4.9 bits, q8_0 about 8.5),
-  // plus about 0.5 GB for the KV cache at a 4K context. Checked against a real T4 in Case File #1.
-  (function () {
-    var b = document.getElementById('fit-b'), p = document.getElementById('fit-p'), g = document.getElementById('fit-g'), out = document.getElementById('fit-out'), bar = document.getElementById('fit-bar'), read = document.getElementById('fit-read');
-    if (!b) return;
-    var names = { '2': '16-bit', '1.0625': '8-bit', '0.6125': '4-bit' };
-    function fmt(n) { return n >= 10 ? Math.round(n) : Math.round(n * 10) / 10; }
-    function run() {
-      var bn = parseFloat(b.value), bytes = parseFloat(p.value), gb = parseFloat(g.value);
-      if (!(bn > 0) || !(gb > 0)) { out.textContent = 'Type a model size and a GPU memory size.'; out.className = 'fit-out'; bar.style.width = '0'; read.textContent = ''; return; }
-      var need = bn * bytes + 0.5, state = 'ok';
-      var line = 'A ' + fmt(bn) + 'B model at ' + names[p.value] + ' needs about ' + fmt(need) + ' GB. ';
-      if (need <= gb * 0.9) line += 'It fits in ' + fmt(gb) + ' GB.';
-      else if (need <= gb) { line += 'It just fits in ' + fmt(gb) + ' GB, with little room for long conversations.'; state = 'tight'; }
-      else {
-        state = 'no';
-        line += 'It does not fit in ' + fmt(gb) + ' GB.';
-        line += bytes > 0.7 ? ' Try a smaller precision.' : ' Try a smaller model or a GPU with more memory.';
-      }
-      out.textContent = line;
-      out.className = 'fit-out ' + state;
-      bar.style.width = Math.min(100, need / gb * 100) + '%';
-      bar.className = state;
-      read.textContent = fmt(need) + ' / ' + fmt(gb) + ' GB';
-    }
-    [b, p, g].forEach(function (el) { el.addEventListener('input', run); });
-    run();
-  })();
-  </script>
 </Base>

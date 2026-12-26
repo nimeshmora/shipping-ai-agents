@@ -17,7 +17,7 @@ const { by, code, name, level, href, what, optional, branch, track, prep, exam }
     </span>
     <span class="cc-code">{code}</span>
     <span class="cc-name">{name}</span>
-    <span class="cc-lv"><span>{level}{exam ? ` · ${exam}` : ''}{optional ? ' · optional' : ''}</span> <span class="cc-go">Exam page <span aria-hidden="true">&#8599;</span></span></span>
+    <span class="cc-lv"><span>{level}{exam ? ` · ${exam}` : ''}{optional ? ' · optional' : ''}</span> <span class="cc-go"><span class="cc-gt">Exam page </span><span aria-hidden="true">&#8599;</span></span></span>
     {what && <span class="cc-what">{what}</span>}
   </a>
   {prep && (

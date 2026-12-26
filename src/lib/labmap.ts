@@ -1,9 +1,9 @@
-// The AI infrastructure map on the front page (src/components/LabMap.astro).
+// The topics of the AI Infra Lab (src/components/LabTopics.astro).
 //
 // OUTLINE is the field, four levels deep: area > part > topic > detail. Two spaces of indent per level.
 // Each line is "Name [id]"; an area line also has its colour. Keep it to AI infrastructure work.
 //
-// PLACES puts every run (src/lib/latest.ts) on the map: `main` is the deepest point it really measured,
+// PLACES says which topics every run (src/lib/latest.ts) touched: `main` is the deepest point it really measured,
 // `also` the other points it touched. Paths are ids joined with "/". The build stops if a path doesn't exist.
 // The key is the last part of the run's page address.
 
@@ -329,74 +329,4 @@ export function mapTree(): MapNode {
     stack.length = depth + 1;
   }
   return root;
-}
-
-export type Placed = { path: string; name: string; depth: number; hue: string; x: number; y: number; r: number; parent: string | null; kids: Placed[] };
-
-/** Circles inside circles: each node's children are packed tightly inside it, and the root fills `size`. */
-export function packTree(root: MapNode, size: number): Placed[] {
-  type C = { x: number; y: number; r: number };
-  const pad = (depth: number) => (depth === 0 ? 0.9 : depth === 1 ? 0.55 : 0.35);
-  const local = new Map<MapNode, C[]>(); // child positions around their parent's centre
-  const radius = new Map<MapNode, number>();
-  const fits = (c: C, placed: C[]) => placed.every((p) => Math.hypot(c.x - p.x, c.y - p.y) >= p.r + c.r - 1e-6);
-
-  function place(rs: number[]): C[] {
-    const placed: C[] = [];
-    for (const r of rs) {
-      if (!placed.length) { placed.push({ x: 0, y: 0, r }); continue; }
-      const cands: C[] = [];
-      for (const a of placed) {
-        for (let t = 0; t < 24; t++) cands.push({ x: a.x + (a.r + r) * Math.cos((t * Math.PI) / 12), y: a.y + (a.r + r) * Math.sin((t * Math.PI) / 12), r });
-        for (const b of placed) {
-          if (a === b) continue;
-          const d = Math.hypot(b.x - a.x, b.y - a.y), ra = a.r + r, rb = b.r + r;
-          if (d === 0 || d > ra + rb || d < Math.abs(ra - rb)) continue;
-          const l = (ra * ra - rb * rb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, ra * ra - l * l));
-          const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, mx = a.x + ux * l, my = a.y + uy * l;
-          cands.push({ x: mx - uy * h, y: my + ux * h, r }, { x: mx + uy * h, y: my - ux * h, r });
-        }
-      }
-      // keep the group round: take the spot that grows the outer circle least
-      const outer = Math.max(...placed.map((p) => Math.hypot(p.x, p.y) + p.r));
-      const grow = (c: C) => Math.max(outer, Math.hypot(c.x, c.y) + c.r);
-      placed.push(cands.filter((c) => fits(c, placed)).sort((p, q) => grow(p) - grow(q) || Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y))[0]);
-    }
-    return placed;
-  }
-
-  function measure(n: MapNode): number {
-    if (!n.kids.length) { radius.set(n, 1); return 1; }
-    const rs = n.kids.map(measure);
-    const order = rs.map((_, i) => i).sort((a, b) => rs[b] - rs[a]);
-    const sorted = place(order.map((i) => rs[i]));
-    const placed: C[] = [];
-    order.forEach((i, k) => { placed[i] = sorted[k]; });
-    // centre the group on its smallest enclosing circle: step toward the farthest circle, smaller each time
-    let cx = 0, cy = 0;
-    for (let it = 0; it < 600; it++) {
-      let far = placed[0], fd = -1;
-      for (const p of placed) { const d = Math.hypot(p.x - cx, p.y - cy) + p.r; if (d > fd) { fd = d; far = p; } }
-      const step = 0.5 / (it + 2);
-      cx += (far.x - cx) * step; cy += (far.y - cy) * step;
-    }
-    const R = Math.max(...placed.map((p) => Math.hypot(p.x - cx, p.y - cy) + p.r));
-    local.set(n, placed.map((p) => ({ x: p.x - cx, y: p.y - cy, r: p.r })));
-    const r = R + pad(n.depth);
-    radius.set(n, r);
-    return r;
-  }
-  measure(root);
-
-  const out: Placed[] = [];
-  const k = size / 2 / radius.get(root)!;
-  function walk(n: MapNode, x: number, y: number, parent: string | null): Placed {
-    const p: Placed = { path: n.path, name: n.name, depth: n.depth, hue: n.hue, x, y, r: radius.get(n)! * k, parent, kids: [] };
-    out.push(p);
-    const ls = local.get(n) ?? [];
-    p.kids = n.kids.map((c, i) => walk(c, x + ls[i].x * k, y + ls[i].y * k, n.path));
-    return p;
-  }
-  walk(root, size / 2, size / 2, null);
-  return out;
 }

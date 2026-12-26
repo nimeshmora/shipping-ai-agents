@@ -1,0 +1,94 @@
+---
+// The AI Infra Lab at a glance: the connected topics at the side, and every GPU Case File beside them.
+// - A circle is a topic. Its number and size say how many case files touched it. A line joins two topics that were tested in the same case file.
+// - Click a topic: its case files stay bright and its connections light up. Point at a case file: its topics light up.
+// Data: src/lib/benchlogs.ts (the case files) and src/lib/labmap.ts (which topics each one touched). Styles: src/styles/theme.css (.lab).
+import { url } from '../lib/url';
+import { benchLogs } from '../lib/benchlogs';
+import { mapTree, PLACES } from '../lib/labmap';
+import CaseCover from './CaseCover.astro';
+
+// Short names and where each topic sits, in percent of the drawing.
+const SPOTS: Record<string, { name: string; x: number; y: number }> = {
+  gpu: { name: 'GPUs', x: 45, y: 46 }, serve: { name: 'Model serving', x: 79, y: 41 }, k8s: { name: 'Kubernetes', x: 76, y: 77 }, ops: { name: 'Cost and ops', x: 13, y: 29 },
+  models: { name: 'Models', x: 12, y: 67 }, linux: { name: 'Linux', x: 38, y: 9 }, agents: { name: 'Agents', x: 42, y: 85 }, cloud: { name: 'Cloud', x: 76, y: 9 },
+};
+const names = new Map<string, string>();
+const walk = (n: ReturnType<typeof mapTree>) => { names.set(n.path, n.name); n.kids.forEach(walk); };
+walk(mapTree());
+const cases = benchLogs.map((l) => {
+  const place = PLACES[l.slug];
+  if (!place) throw new Error(`labmap: add ${l.slug} to PLACES`);
+  const paths = [place.main, ...place.also];
+  for (const p of paths) if (!names.has(p)) throw new Error(`labmap: ${l.slug} points at "${p}", which isn't in the outline`);
+  return { ...l, paths, topics: [...new Set(paths.map((p) => p.split('/')[0]))] };
+});
+const used = [...new Set(cases.flatMap((c) => c.topics))];
+for (const id of used) if (!SPOTS[id]) throw new Error(`LabTopics: give "${id}" a place in SPOTS`);
+const topics = used.map((id) => {
+  const mine = cases.filter((c) => c.topics.includes(id));
+  // What was really tested in this topic, most tested first.
+  const tally = new Map<string, number>();
+  mine.flatMap((c) => c.paths).filter((p) => p.startsWith(id + '/')).forEach((p) => tally.set(names.get(p)!, (tally.get(names.get(p)!) ?? 0) + 1));
+  return { id, ...SPOTS[id], n: mine.length, tested: [...tally].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([t]) => t).join(', ') };
+}).sort((a, b) => b.n - a.n);
+const links = topics.flatMap((a, i) => topics.slice(i + 1).map((b) => ({ a, b, n: cases.filter((c) => c.topics.includes(a.id) && c.topics.includes(b.id)).length }))).filter((l) => l.n);
+---
+<section class="ph-blue er-hero lab" id="lab">
+  <div class="lab-side">
+    <h1>AI Infra Lab</h1>
+    <p>GPU Case Files: one question, one real GPU, and every command and result as evidence.</p>
+    <div class="lab-map" role="group" aria-label="Topics. Pick one to highlight its case files">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {links.map((l) => <line x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} data-a={l.a.id} data-b={l.b.id} style={`stroke-width:${1 + l.n * 0.8}px`} />)}
+      </svg>
+      {topics.map((t) => (
+        <button type="button" data-topic={t.id} data-tested={t.tested} aria-pressed="false" style={`left:${t.x}%;top:${t.y}%;--d:${40 + t.n * 5}px`}>
+          <b>{t.n}</b><span>{t.name}</span>
+        </button>
+      ))}
+    </div>
+    <p class="lab-info" aria-live="polite">Pick a topic to light up its case files.</p>
+  </div>
+  <ul class="lab-files">
+    {cases.map((c, i) => (
+      <li class:list={[{ 'is-latest': i === 0 }]} data-topics={c.topics.join(' ')}>
+        <a href={url(`engine-room/logs/${c.slug}/`)}>
+          <CaseCover n={c.number} />
+          <span class="lab-t">
+            <span class="lab-m">{i === 0 && <b>Latest</b>}#{c.number} &middot; {c.date}</span>
+            <span class="lab-q">{c.title}</span>
+            {i === 0 && <span class="lab-a">{c.answer}</span>}
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+<script is:inline>
+(function () {
+  var lab = document.getElementById('lab'); if (!lab) return;
+  var btns = [].slice.call(lab.querySelectorAll('[data-topic]')), files = [].slice.call(lab.querySelectorAll('[data-topics]')), lines = [].slice.call(lab.querySelectorAll('line'));
+  var info = lab.querySelector('.lab-info'), hint = info.textContent, picked = null;
+  function paint(ids, only) {
+    lab.classList.toggle('has-pick', !!ids);
+    btns.forEach(function (b) { b.classList.toggle('on', !!ids && ids.indexOf(b.dataset.topic) > -1); });
+    lines.forEach(function (l) {
+      var a = !!ids && ids.indexOf(l.dataset.a) > -1, b = !!ids && ids.indexOf(l.dataset.b) > -1;
+      l.classList.toggle('on', only ? a || b : a && b);
+    });
+  }
+  function show() {
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.topic === picked)); });
+    files.forEach(function (f) { f.classList.toggle('off', !!picked && f.dataset.topics.split(' ').indexOf(picked) < 0); });
+    paint(picked ? [picked] : null, true);
+    var b = picked && btns.filter(function (x) { return x.dataset.topic === picked; })[0];
+    info.textContent = b ? 'Tested: ' + b.dataset.tested + '.' : hint;
+  }
+  btns.forEach(function (b) { b.addEventListener('click', function () { picked = picked === b.dataset.topic ? null : b.dataset.topic; show(); }); });
+  files.forEach(function (f) {
+    f.addEventListener('mouseenter', function () { if (!picked) paint(f.dataset.topics.split(' '), false); });
+    f.addEventListener('mouseleave', function () { if (!picked) paint(null); });
+  });
+})();
+</script>

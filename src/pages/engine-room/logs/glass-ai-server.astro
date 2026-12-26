@@ -2,6 +2,7 @@
 // Case File #8. Every number on this page comes from the run on 8 Dec 2026 (18:16 to 18:49 IST, KodeBox log).
 // Raw notes: social/glass-ai-server/RUN-NOTES.md (not published). The code is tools/glass-server/.
 // The step-*.webp stills are single frames from the same recordings.
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -45,8 +46,7 @@ const path = `your browser
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>The short answer</h2>
       <p>My question went through six stops. These are the real times for "Why do we have seasons on Earth?", asked with nothing else running:</p>
@@ -200,9 +200,8 @@ const path = `your browser
       ]} />
       <CoursesBox slug="glass-ai-server" />
       <BenchLogSeries slug="glass-ai-server" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #8 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">My question, step by step</p>
         <ul class="bl-meter">
@@ -212,7 +211,6 @@ const path = `your browser
         </ul>
         <p class="bl-card-foot">Qwen3-0.6B on vLLM, alone on a T4. It used 6 of 2,213 KV cache blocks. Live model swap under load: 927 answers, 0 dropped.</p>
       </div>
-      <BenchLogSeries slug="glass-ai-server" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

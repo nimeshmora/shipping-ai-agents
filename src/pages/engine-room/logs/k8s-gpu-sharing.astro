@@ -1,6 +1,7 @@
 ---
 // Case File #3. Every number on this page comes from the run on 27 Nov 2026.
 // The raw GIFs, screenshots and run notes are in social/bench-log-03/ (not published).
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -51,8 +52,7 @@ resources:
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>Why I did this</h2>
       <p>In <a href={url('engine-room/logs/will-it-fit/')}>Case File #1</a> and <a href={url('engine-room/logs/long-context/')}>#2</a> one person talked to one model. Real apps have many people, and they often run on Kubernetes. GPUs are expensive, so a common idea is to share one GPU between several pods. I wanted to see what that sharing really does: what breaks, and whether it is a good way to serve more people.</p>
@@ -184,9 +184,8 @@ resources:
       ]} />
       <CoursesBox slug="k8s-gpu-sharing" />
       <BenchLogSeries slug="k8s-gpu-sharing" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #3 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">
@@ -196,7 +195,6 @@ resources:
         </ul>
         <p class="bl-card-foot">Whole GPU, Qwen3-0.6B on vLLM, NVIDIA T4. Median of 3 runs. Both setups used about 10.8 GiB of GPU memory.</p>
       </div>
-      <BenchLogSeries slug="k8s-gpu-sharing" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

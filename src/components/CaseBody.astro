@@ -1,0 +1,63 @@
+---
+// The story of a GPU Case File. The page writes plain <h2>, text, pictures and boxes; this puts every <h2> and what follows it
+// in its own numbered card, and builds the "On this page" list from the headings. "The short answer" gets the blue card.
+//   <CaseBody> …the story… <Fragment slot="glance">…the numbers card…</Fragment> </CaseBody>
+// Styles are in src/styles/theme.css (.cs).
+import { url } from '../lib/url';
+const html = await Astro.slots.render('default');
+const [before, ...rest] = html.split(/(?=<h2[\s>])/);
+// Astro may put a component's own <style>, <link> or <script> first; anything else would be lost text.
+if (before.replace(/<!--.*?-->|<(style|script)[^>]*>.*?<\/\1>|<link[^>]*>/gs, '').trim()) throw new Error('CaseBody: start the story with an <h2>');
+const used = new Set<string>();
+const parts = rest.map((part) => {
+  const m = part.match(/^<h2([^>]*)>(.*?)<\/h2>/s)!;
+  const text = m[2].replace(/<[^>]+>/g, '');
+  let id = m[1].match(/\sid="([^"]+)"/)?.[1] ?? text.toLowerCase().replace(/&[^;]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  while (used.has(id)) id += '-2';
+  used.add(id);
+  // The boxes at the end (run it, courses, next case) stay outside the last card.
+  const body = part.slice(m[0].length), cut = body.search(/<aside[^>]*class="bl-runit/);
+  return { id, title: m[2], text, body: cut < 0 ? body : body.slice(0, cut), after: cut < 0 ? '' : body.slice(cut), short: /^the short answer$/i.test(text) };
+});
+---
+<Fragment set:html={before} />
+<div class="bl cs">
+  <article class="bl-main">
+    {parts.map((p, i) => (
+      <Fragment>
+        <section class:list={['cs-part', { 'is-short': p.short }]} aria-labelledby={p.id}>
+          <h2 id={p.id}><span class="cs-n" aria-hidden="true">{i + 1}</span><span set:html={p.title} /></h2>
+          <Fragment set:html={p.body} />
+        </section>
+        {p.after && <Fragment set:html={p.after} />}
+      </Fragment>
+    ))}
+  </article>
+  <aside class="bl-side" aria-label="At a glance">
+    <slot name="glance" />
+    <nav class="cs-toc" aria-label="On this page">
+      <p class="bl-card-tag">On this page</p>
+      <ol>{parts.map((p) => <li><a href={`#${p.id}`} set:html={p.text} /></li>)}</ol>
+      <a class="cs-all" href={url('engine-room/')}>All case files <span aria-hidden="true">&rarr;</span></a>
+    </nav>
+  </aside>
+</div>
+<div class="cs-bar" aria-hidden="true"></div>
+<script is:inline>
+(function () {
+  var toc = document.querySelector('.cs-toc'), bar = document.querySelector('.cs-bar'), story = document.querySelector('.cs .bl-main');
+  if (!toc) return;
+  var links = [].slice.call(toc.querySelectorAll('ol a')), heads = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); }), was = -1, queued = false;
+  function draw() {
+    queued = false;
+    var box = story.getBoundingClientRect(), now = 0;
+    bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, (innerHeight * .4 - box.top) / box.height)) + ')';
+    heads.forEach(function (h, i) { if (h.getBoundingClientRect().top < innerHeight * .35) now = i; });
+    if (now === was) return; was = now;
+    links.forEach(function (a, i) { if (i === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    var ol = links[now].closest('ol'); ol.scrollTop = links[now].offsetTop - ol.clientHeight / 2;
+  }
+  function ask() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); draw();
+})();
+</script>

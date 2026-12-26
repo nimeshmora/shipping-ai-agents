@@ -2,6 +2,7 @@
 // Case File #11. Every output on this page comes from the run on 24 Dec 2026 (KodeBox log, IST).
 // Raw notes: social/mini-klustered/RUN-NOTES.md and the breaker's answer key (not published).
 // The animations replay the real terminal frames; the cluster pictures are drawn from what the cluster showed.
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -40,8 +41,7 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>Why I did this</h2>
       <p>KodeKloud and Rawkode Academy are starting <b>Klustered Season 1</b> on <b>13 January 2027</b>, hosted by David Flanagan. It's a live debugging challenge on Kubernetes GPU clusters, 8 weeks and 8 broken clusters.</p>
@@ -201,9 +201,8 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
       ]} />
       <CoursesBox slug="ai-broke-my-cluster" />
       <BenchLogSeries slug="ai-broke-my-cluster" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #11 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">5 broken things, found in this order</p>
         <ul class="bl-meter">
@@ -215,7 +214,6 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
         </ul>
         <p class="bl-card-foot">About 9 minutes from the first command to the answer. One Tesla T4, k3s, vLLM with Qwen3 0.6B.</p>
       </div>
-      <BenchLogSeries slug="ai-broke-my-cluster" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

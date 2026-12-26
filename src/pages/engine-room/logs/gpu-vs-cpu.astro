@@ -2,6 +2,7 @@
 // Case File #7. Every number on this page comes from the run on 6 Dec 2026 (20:39 to 21:05 IST, KodeBox log).
 // Raw notes: social/bench-log-07/RUN-NOTES.md (not published). The program is tools/gpu-vs-cpu/bench.cu.
 // Results shown are run 2. Run 1 is in the notes and is mentioned where it differs.
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -54,8 +55,7 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>The short answer</h2>
       <p>When the work splits into lots of small jobs that don't need each other, the GPU wins by a lot. Drawing a Mandelbrot picture, the T4 was about <b>108 times faster</b> than all 4 CPU cores.</p>
@@ -191,9 +191,8 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
       ]} />
       <CoursesBox slug="gpu-vs-cpu" />
       <BenchLogSeries slug="gpu-vs-cpu" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #7 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">
@@ -204,7 +203,6 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
         </ul>
         <p class="bl-card-foot">How many times faster the winner was. GPU times include the copies. NVIDIA T4 against 4 Intel Xeon cores (1 core for the chain).</p>
       </div>
-      <BenchLogSeries slug="gpu-vs-cpu" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

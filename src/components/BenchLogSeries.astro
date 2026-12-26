@@ -1,43 +1,30 @@
 ---
 // Series navigation on a Case File page.
-//   <BenchLogSeries slug="..." part="list" />  the "In this series" list for the side panel
 //   <BenchLogSeries slug="..." part="nav" />   previous / next log cards at the end of the article
 // The logs and their order come from src/lib/benchlogs.ts (newest first).
 import { url } from '../lib/url';
 import { benchLogs } from '../lib/benchlogs';
+import CaseCover from './CaseCover.astro';
 
-const { slug, part } = Astro.props as { slug: string; part: 'list' | 'nav' };
+const { slug, part } = Astro.props as { slug: string; part: 'nav' };
 const byNumber = [...benchLogs].sort((a, b) => a.number - b.number);
 const i = byNumber.findIndex((l) => l.slug === slug);
 const prev = i > 0 ? byNumber[i - 1] : null;
 const next = i >= 0 && i < byNumber.length - 1 ? byNumber[i + 1] : null;
 const no = (n: number) => String(n).padStart(2, '0');
 ---
-{part === 'list' && (
-  <nav class="bls-list" aria-label="Case Files in this series">
-    <p class="bl-card-tag">GPU Case Files</p>
-    <ol>
-      {benchLogs.map((l) => (
-        <li>
-          <a href={url(`engine-room/logs/${l.slug}/`)} aria-current={l.slug === slug ? 'page' : undefined}>
-            <span class="bls-no">#{no(l.number)}</span>
-            <span class="bls-title">{l.title}</span>
-          </a>
-        </li>
-      ))}
-    </ol>
-  </nav>
-)}
 {part === 'nav' && (
   <nav class="bls-nav" aria-label="Previous and next Case File">
     {prev ? (
       <a class="bls-step prev" href={url(`engine-room/logs/${prev.slug}/`)}>
+        <CaseCover n={prev.number} />
         <span class="bls-dir">&larr; Previous case #{no(prev.number)}</span>
         <b>{prev.title}</b>
       </a>
     ) : <span class="bls-step empty" aria-hidden="true"></span>}
     {next ? (
       <a class="bls-step next" href={url(`engine-room/logs/${next.slug}/`)}>
+        <CaseCover n={next.number} />
         <span class="bls-dir">Next case #{no(next.number)} &rarr;</span>
         <b>{next.title}</b>
       </a>

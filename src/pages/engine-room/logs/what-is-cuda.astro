@@ -2,6 +2,7 @@
 // Case File #9. Every number on this page comes from the run on 12 Dec 2026 (15:06 to 15:25 IST, KodeBox log).
 // Raw notes: social/what-is-cuda/RUN-NOTES.md (not published). The code is tools/gpu-paints-a-photo/.
 // The replay animations are drawn from the notes.csv files the GPU wrote in run 1 and run 2.
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -59,8 +60,7 @@ const split = `__global__ void split_in_warp(float* out) {
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>The short answer</h2>
       <p><b>CUDA is how you give an NVIDIA GPU its work.</b> You write a small function in C++, called a kernel, and tell the GPU to run it on thousands of threads at once. Each thread works out which piece of the job is its own and does just that piece. The GPU's hardware hands the pieces out to its cores.</p>
@@ -222,9 +222,8 @@ const split = `__global__ void split_in_warp(float* out) {
       ]} />
       <CoursesBox slug="what-is-cuda" />
       <BenchLogSeries slug="what-is-cuda" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #9 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">Blur one 1920 x 1920 photo</p>
         <ul class="bl-meter">
@@ -234,7 +233,6 @@ const split = `__global__ void split_in_warp(float* out) {
         </ul>
         <p class="bl-card-foot">Tesla T4, CUDA 12.6. Same function, same picture to the byte. Llama 3.2 3B in Ollama: 6.8 tokens/s on the CPU, 81.5 with CUDA.</p>
       </div>
-      <BenchLogSeries slug="what-is-cuda" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

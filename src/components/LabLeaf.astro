@@ -1,0 +1,6 @@
+---
+// One item in a topic's tree on the AI Infra Lab map: its name, and links to the case files that tested it.
+import { url } from '../lib/url';
+const { node, by } = Astro.props as { node: { name: string }; by: { number: number; slug: string; title: string }[] };
+---
+<span class:list={['lab-leaf', { on: by.length }]}>{node.name}{by.map((c) => <a href={url(`engine-room/logs/${c.slug}/`)} title={c.title} aria-label={`Case File ${c.number}: ${c.title}`}>#{c.number}</a>)}</span>

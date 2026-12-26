@@ -1,0 +1,155 @@
+/* The front page, December 2026: calm and modern.
+   One font (Inter), one accent (--x-accent), teal only for the Forward Deployed track, hairlines instead of shadows.
+   Everything is under :has(.fp), so no other page changes. */
+html:root body.hub-page:has(.fp){
+  background:var(--x-bg);
+  & .band,& .b-band{background:none;border:0}
+  --wrap:1290px;
+  & h1,& h2,& h3,& h4{font-family:var(--x-font);color:var(--x-text)}
+  & .fp{padding:20px 0 0}
+  & .fp a{text-underline-offset:3px}
+  & .btn{padding:13px 20px;border-radius:10px;font-weight:600}
+  & .btn.primary,& .btn.primary:hover{background:var(--x-accent);color:var(--x-on-accent);box-shadow:none;transform:none}
+  & .btn.primary:hover{filter:brightness(1.1)}
+
+  /* hero: one blue panel, the photo standing on the road */
+  & .fp-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;padding:0 20px 20px;border-radius:32px;overflow:hidden;color:#fff;background:#1d4ed8}
+  & .fp-intro{position:relative;z-index:1;align-self:center;padding:44px 0 40px 32px}
+  & .fp-hero h1{margin:0;font-size:clamp(2.2rem,4.1vw,54px);font-weight:750;line-height:1.06;letter-spacing:-.035em;text-wrap:balance;color:#fff}
+  & .fp-lead{margin:18px 0 0;max-width:28em;font-size:1.12rem;line-height:1.55;color:#e3ebff}
+  & .fp-actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0}
+  & .fp-go,& .fp-go:hover{border-color:#fff;background:#fff;color:#1740b5}
+  & .fp-star,& .fp-star:hover{border-color:#ffc83d;background:#ffc83d;color:#1b1503}
+  & .fp-resume,& .fp-resume:hover{border-color:#ffffff80;background:transparent;color:#fff}
+  & .fp-hero .btn{transition:transform .15s ease}
+  & .fp-hero .btn:hover{transform:translateY(-2px)}
+  & .fp-photo{position:relative;align-self:end;display:flex;justify-content:center;padding-top:28px;margin-bottom:-34px}
+  & .fp-photo::before{content:"";position:absolute;left:50%;bottom:-70px;width:min(108%,540px);aspect-ratio:1;border-radius:50%;background:#5b8bff;transform:translateX(-50%)}
+  & .fp-photo img{position:relative;display:block;width:min(100%,430px);height:auto}
+
+  /* the road */
+  & .mp{--mp-both:#475569;position:relative;z-index:1;grid-column:1/-1;height:400px;border-radius:20px;background:var(--x-card);color:var(--x-text)}
+  & .mp ol{list-style:none;margin:0;padding:0}
+  & .mp li{margin:0;padding:0}
+  & .mp li::before{content:none}
+  & .mp a{text-decoration:none;color:inherit}
+  & .mp-title{position:absolute;left:28px;top:20px;margin:0;font-size:1.15rem;font-weight:700;letter-spacing:-.02em}
+  & .mp-road{position:absolute;left:0;top:0;width:100%;height:380px}
+  & .mp-road path{fill:none;vector-effect:non-scaling-stroke}
+  & .mp-tar{stroke-width:14}
+  & .mp-dash{stroke:#fff;stroke-width:2;stroke-dasharray:10 12;opacity:.85;animation:mp-drive 1.6s linear infinite}
+  & .mp ol>li{position:absolute;left:var(--px);top:calc(var(--py) - 23px);width:15.4%;margin-left:-7.7%;text-align:center}
+  & .mp-step{display:flex;flex-direction:column;align-items:center;gap:6px}
+  & .mp-step b{display:grid;place-items:center;flex:none;width:46px;height:46px;box-sizing:border-box;border-radius:50%;border:4px solid var(--x-card);background:var(--t,var(--mp-both));color:#fff;font-size:1.05rem;font-weight:600;transition:transform .15s ease}
+  & .mp-step:hover b{transform:scale(1.1)}
+  & .mp-step span{font-size:.97rem;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+  & .mp-step:hover span,& .mp ul a:hover span{text-decoration:underline;text-underline-offset:3px}
+  & .mp .mp-ex{margin:3px 0 0;text-wrap:balance;font-size:.8rem;font-weight:500;line-height:1.3;color:var(--x-muted)}
+  & .mp-ex .brand{display:inline-block;vertical-align:-1px;margin-right:5px}
+  & .mp ul{display:grid;justify-content:center;gap:3px;list-style:none;margin:8px 0 0;padding:0;text-align:left}
+  & .mp ul a{display:flex;align-items:baseline;gap:6px;font-size:.8rem;font-weight:500;line-height:1.35;color:var(--x-link)}
+  & .mp ul .brand{position:relative;top:1px}
+  & .mp em{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-62%);padding:4px 10px;border-radius:8px;background:#ffc83d;color:#1b1503;font-size:.8rem;font-style:normal;font-weight:600;white-space:nowrap}
+  & .mp .mp-key{position:absolute;left:22px;bottom:20px;display:flex;align-items:center;gap:10px;margin:0;font-size:.84rem;color:var(--x-muted)}
+  & .mp-key .brand{color:var(--x-text)}
+  & .mp-role{position:absolute;right:22px;top:calc(var(--py) - 32px);display:grid;place-items:center;width:14.5%;height:64px;box-sizing:border-box;padding:0 10px;border-radius:14px;background:var(--t);text-align:center;font-size:.95rem;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+  & .mp a.mp-role{color:#fff}
+  & .mp-role:hover{filter:brightness(1.12)}
+
+  /* four more numbers, under the latest experiment */
+  & .fp-board{margin-top:36px}
+  & .fp-board h3{margin:0 0 16px;font-size:1.1rem;font-weight:650}
+  & .fp-board ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;list-style:none;margin:0;padding:0}
+  & .fp-board li{margin:0;padding:0}
+  & .fp-board li::before{content:none}
+  & .fp-board li a{display:block;color:inherit;text-decoration:none}
+  & .fp-board b{display:block;font-size:1.7rem;font-weight:700;letter-spacing:-.03em;color:var(--x-text)}
+  & .fp-board-l{display:block;margin-top:4px;font-size:.92rem;line-height:1.4;color:var(--x-text)}
+  & .fp-board small{display:block;margin-top:4px;font-size:.84rem;line-height:1.4;color:var(--x-muted)}
+  & .fp-board li a:hover small{color:var(--x-link);text-decoration:underline}
+
+  /* sections */
+  & .fp-sec{margin-top:112px}
+  & .fp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 24px;margin:0 0 32px}
+  & .fp-head h2,& .shelf-head h2{margin:0;font-size:clamp(1.6rem,2.6vw,2.1rem);font-weight:700;letter-spacing:-.03em;line-height:1.15}
+
+  /* The note under KodeKloud and KodeBox */
+  & .fp .st3-note{margin:28px 0 0;max-width:80ch;font-size:.82rem;line-height:1.55;color:var(--x-muted)}
+
+  /* latest experiment */
+  & .fp-latest{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);border:1px solid var(--x-line2);border-radius:20px;overflow:hidden;background:var(--x-card)}
+  & .fp-shot{display:flex;align-items:center;background:#fff;border-right:1px solid var(--x-line)}
+  & .fp-shot img{display:block;width:100%;height:auto}
+  & .fp-latest-body{display:flex;flex-direction:column;justify-content:center;padding:32px 36px}
+  & .fp-when{margin:0;font-size:.88rem;color:var(--x-muted)}
+  & .fp-latest h3{margin:8px 0 0;font-size:1.5rem;font-weight:700;line-height:1.25;letter-spacing:-.025em}
+  & .fp-latest h3 a{color:var(--x-text);text-decoration:none}
+  & .fp-latest dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:26px 0 0}
+  & .fp-latest dt{font-size:1.4rem;font-weight:650;letter-spacing:-.03em;color:var(--x-text)}
+  & .fp-latest dd{margin:4px 0 0;font-size:.82rem;line-height:1.4;color:var(--x-muted)}
+  & .fp-links{display:flex;flex-wrap:wrap;gap:10px 24px;margin:28px 0 0}
+  & .fp-links a.fp-quiet{color:var(--x-muted)}
+
+  /* notebooks, newsletter, help */
+  & .layout.hub{padding-top:0}
+  & .shelf{margin-top:112px;column-gap:28px}
+  & .shelf-head{margin-bottom:12px}
+  & .nb,& .nb:hover{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+  & .nb-cover,& .nb:nth-of-type(even) .nb-cover{border-radius:14px;border:1px solid var(--x-line2);background:#fff}
+  & .nb-body{padding:4px 0 0}
+  & .nb-no{font-family:var(--x-font);font-size:.85rem;letter-spacing:0;text-transform:none;color:var(--x-muted)}
+  & .nb h3{letter-spacing:-.015em}
+  & .nb-links{border-top:0;padding-top:0}
+  & .sub-wrap{margin-top:112px}
+  & .sub-wrap .subscribe,& .subscribe{padding:44px 48px;border:0;border-radius:20px;background:color-mix(in srgb,var(--x-accent) 9%,var(--x-card));box-shadow:none}
+  & .join{margin-top:80px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;align-items:start}
+  & .join-act{padding:16px 0 0;border:0;border-top:2px solid var(--x-line2);border-radius:0;background:none}
+  & .join-act:hover{transform:none;border-color:var(--x-accent)}
+  & .site-foot{margin-top:96px}
+}
+@media (max-width:980px){
+  html:root body.hub-page:has(.fp){
+    & .fp-board ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+    & .fp-sec,& .shelf,& .sub-wrap{margin-top:76px}
+    & .fp-latest{grid-template-columns:minmax(0,1fr)}
+    & .fp-shot{border-right:0;border-bottom:1px solid var(--x-line)}
+  }
+}
+@media (max-width:760px){
+  html:root body.hub-page:has(.fp){
+    & .fp-latest-body{padding:24px 20px}
+    & .sub-wrap .subscribe,& .subscribe{padding:28px 20px}
+  }
+}
+/* Narrow screens: the road runs down the page. */
+@media (max-width:1090px){
+  html:root body.hub-page:has(.fp){
+    & .mp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px;height:auto;padding:24px}
+    & .mp-title,& .mp-role,& .mp .mp-key{position:static}
+    & .mp-title,& .mp-both,& .mp .mp-key{grid-column:1/-1}
+    & .mp-road{display:none}
+    & .mp ol>li{position:relative;left:auto;top:auto;width:auto;margin:0;padding:0 0 22px 60px;text-align:left}
+    & .mp ol>li::after{content:"";position:absolute;left:17px;top:40px;bottom:0;width:12px;background:repeating-linear-gradient(#fff 0 9px,transparent 9px 19px) center/2px 100% no-repeat,var(--t,var(--mp-both))}
+    & .mp-step{position:relative;z-index:1;flex-direction:row;min-height:46px;margin-left:-60px;gap:14px}
+    & .mp .mp-ex{margin:-8px 0 0}
+    & .mp ul{justify-content:start;gap:5px}
+    & .mp em{position:static;display:inline-block;margin:0 0 6px;transform:none}
+    & .mp-both li:last-child{padding-bottom:0}
+    & .mp-both ol>li:last-child::after{content:none}
+    & .mp-role{width:auto}
+  }
+}
+@media (max-width:760px){
+  html:root body.hub-page:has(.fp){
+    & .fp{padding-top:12px}
+    & .fp-hero{grid-template-columns:minmax(0,1fr);padding:0 10px 10px;border-radius:24px;background:#1d4ed8}
+    & .fp-intro{padding:28px 12px 0}
+    & .fp-photo{padding-top:20px}
+    & .fp-photo::before{width:310px;bottom:-30px}
+    & .fp-photo img{width:270px}
+    & .mp{grid-template-columns:minmax(0,1fr);padding:22px 18px}
+  }
+}
+@media (min-width:901px) and (max-width:1180px){html:root body.hub-page:has(.fp) .mp-role{padding:0 4px;font-size:.84rem}}
+@keyframes mp-drive{to{stroke-dashoffset:-22}}
+@media (prefers-reduced-motion:reduce){html:root body.hub-page:has(.fp){& .mp-dash{animation:none}& .fp-hero .btn,& .mp-step b{transition:none}}}

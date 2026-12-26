@@ -15,32 +15,31 @@ const [top, ...rest] = benchLogs;
 <Base title="Nimesha's AI Infrastructure Lab" page="hub" where="Nimesha's AI Infrastructure Lab" description="Experiments on a real NVIDIA T4 GPU: will a model fit, how long a chat can get, sharing one GPU between pods, energy per answer, GPU against CPU, and more. Every test has its commands, its numbers and what it cost to run.">
   <div slot="top" class="band hero-band er-top">
     <div class="wrap">
-      <section class="er-hero lx-hero">
+      <section class="ph-blue has-card er-hero">
         <h1>AI Infra Lab</h1>
         <p>Real tests on a real GPU. Each one answers one question, with every command, the real output and what it cost to run.</p>
+      {top && (
+        <a class="lx-top ph-card" href={url(`engine-room/logs/${top.slug}/`)}>
+          <span class="lx-top-body">
+            <span class="lx-meta"><b>Latest</b> Bench Log #{top.number} &middot; {top.date}</span>
+            <span class="lx-top-q">{top.title}</span>
+            <span class="lx-top-a">{top.answer}</span>
+          </span>
+          <span class="lx-top-side">
+            <span class="lx-bars">
+              {top.stats.map((st) => (
+                <span class={`lx-bar ${st.tone}`}><span>{st.label}</span><i><b style={`width:${Math.max(st.pct, 2)}%`}></b></i><strong>{st.value}</strong></span>
+              ))}
+            </span>
+            <span class="lx-note">{top.statsNote}</span>
+          </span>
+          <span class="lx-top-shot"><img src={url(top.key.src)} alt={top.key.alt} loading="eager" decoding="async" /></span>
+          <span class="lx-foot lx-top-foot"><span>{top.cost.minutes} min on the GPU server, {top.cost.credits} credits</span><span class="lx-go">Read the test &rarr;</span></span>
+        </a>
+      )}
       </section>
     </div>
   </div>
-
-  {top && (
-    <a class="lx-top" href={url(`engine-room/logs/${top.slug}/`)}>
-      <span class="lx-top-body">
-        <span class="lx-meta"><b>Latest</b> Bench Log #{top.number} &middot; {top.date}</span>
-        <span class="lx-top-q">{top.title}</span>
-        <span class="lx-top-a">{top.answer}</span>
-      </span>
-      <span class="lx-top-side">
-        <span class="lx-bars">
-          {top.stats.map((st) => (
-            <span class={`lx-bar ${st.tone}`}><span>{st.label}</span><i><b style={`width:${Math.max(st.pct, 2)}%`}></b></i><strong>{st.value}</strong></span>
-          ))}
-        </span>
-        <span class="lx-note">{top.statsNote}</span>
-      </span>
-      <span class="lx-top-shot"><img src={url(top.key.src)} alt={top.key.alt} loading="eager" decoding="async" /></span>
-      <span class="lx-foot lx-top-foot"><span>{top.cost.minutes} min on the GPU server, {top.cost.credits} credits</span><span class="lx-go">Read the test &rarr;</span></span>
-    </a>
-  )}
 
   <h2 class="lx-h">Earlier tests</h2>
   <ul class="lx-grid">
@@ -59,8 +58,7 @@ const [top, ...rest] = benchLogs;
     ))}
   </ul>
 
-  <h2 class="lx-h">Where each test sits</h2>
-  <div class="b-map"><LabMap /></div>
+  <div class="b-map lx-map"><LabMap /></div>
 
   <section class="lx-fit" aria-labelledby="fit">
     <div class="lx-fit-text">

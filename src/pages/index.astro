@@ -67,12 +67,12 @@ const totalChapters = Object.values(counts).reduce((a, b) => a + (b as number), 
     <section class="join" id="join-in" aria-labelledby="join-title">
       <div class="join-text">
         <h2 id="join-title">Help improve the notebooks</h2>
-        <p>Most help needs no code. You can also use the <i>Edit this page</i> link at the end of any chapter. For a larger change, read the <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>contributing guide</a> first.</p>
+        <p>Most help needs no code. For a larger change, read the <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>contributing guide</a> first.</p>
       </div>
       <div class="join-acts">
-        <a class="join-act" href={`${REPO}/issues/new?template=example.yml`}><b>Share an example</b><span>Something from your own work that would help others</span></a>
-        <a class="join-act" href={`${REPO}/issues/new?template=fix.yml`}><b>Report a mistake</b><span>A wrong number, a broken command, a typo</span></a>
-        <a class="join-act" href="#share-the-stage" data-open-stage><b>Share the stage</b><span>Take or co-present a school or meetup talk</span></a>
+        <a class="join-act" href={`${REPO}/issues/new?template=example.yml`}><i class="join-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></i><b>Share an example</b><span>Something from your own work that would help others</span></a>
+        <a class="join-act" href={`${REPO}/issues/new?template=fix.yml`}><i class="join-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4h12l-2.5 4L17 12H5" /></svg></i><b>Report a mistake</b><span>A wrong number, a broken command, a typo</span></a>
+        <a class="join-act" href="#share-the-stage" data-open-stage><i class="join-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" /></svg></i><b>Share the stage</b><span>Take or co-present a school or meetup talk</span></a>
       </div>
     </section>
   </div>

@@ -1,0 +1,30 @@
+---
+// Every exam on the path, on the front page, under the logo of the company that runs it.
+// Names, codes and links come from CERTS in src/lib/path.ts, in the order of the path. Styles: src/styles/theme.css (.ct).
+import BrandLogo from './BrandLogo.astro';
+import { CERTS, PHASES } from '../lib/path';
+const keys = [...new Set(PHASES.flatMap((p) => p.certs))];
+const by = (who: string) => keys.map((k) => ({ key: k, ...CERTS[k] })).filter((c) => c.by === who);
+const groups = [
+  { id: 'lf', logo: 'lf' as const, height: 38, line: 'Linux and Kubernetes', list: by('Linux Foundation') },
+  { id: 'nv', logo: 'nvidia' as const, height: 25, line: 'GPUs, AI infrastructure and generative AI', list: by('NVIDIA') },
+];
+---
+<section class="fp-sec ct" aria-labelledby="ct-h">
+  <div class="fp-head"><h2 id="ct-h">Certifications to aim for</h2></div>
+  <div class="ct-grid">
+    {groups.map((g) => (
+      <article class={`ct-card ct-${g.id}`}>
+        <p class="ct-by"><BrandLogo name={g.logo} height={g.height} /><span>{g.line}</span></p>
+        <ul>
+          {g.list.map((c) => (
+            <li><a href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/home/${c.key}`} data-goatcounter-title={`Exam: ${c.code}`}>
+              <b>{c.code}</b><span>{c.name}</span><small>{c.level}{'optional' in c && c.optional ? ', optional' : ''}</small>
+            </a></li>
+          ))}
+        </ul>
+      </article>
+    ))}
+  </div>
+  <p class="ct-note">NVIDIA and The Linux Foundation run and award these exams. This site is independent and isn't affiliated with or endorsed by them.</p>
+</section>

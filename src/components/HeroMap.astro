@@ -1,0 +1,54 @@
+---
+// The Learning Path as a road, inside the front page hero: three shared steps, then it splits into the two roles.
+// Under every step: its exams with the logo of who runs them, and its KodeKloud courses.
+// A step opens its panel on the Learning Path page. Data from src/lib/path.ts. Styles are in src/styles/front.css and theme.css (.mp).
+import { url } from '../lib/url';
+import { CERTS, PHASES, TRACKS, phaseCourses, type Cert } from '../lib/path';
+import BrandLogo from './BrandLogo.astro';
+// The exams of a phase, without the optional ones when there is another to take.
+const exams = (p: (typeof PHASES)[number]) => {
+  const all = p.certs.map((k) => CERTS[k]) as Cert[], main = all.filter((c) => !c.optional), list = main.length ? main : all;
+  return { logo: list[0].by === 'NVIDIA' ? 'nvidia' as const : 'lf' as const, codes: list.map((c) => c.code) };
+};
+const view = (p: (typeof PHASES)[number]) => ({ ...p, exams: exams(p), courses: phaseCourses(p) });
+const shared = PHASES.filter((p) => p.track === 'both').map(view);
+// Where each step sits on the wide road: x in percent, y in pixels. The road below uses the same numbers.
+const X = [9, 24.5, 40], LX = [58.5, 74.5], Y = 148, LY = [56, 240];
+const lanes = (['infra', 'fde'] as const).map((t, i) => ({ key: t, ...TRACKS[t], y: LY[i], phases: PHASES.filter((p) => p.track === t).map(view) }));
+const devops = shared.find((s) => s.stages.includes(4))?.id;
+const steps = [
+  { track: 'both', hue: '', name: '', items: shared.map((p, i) => ({ p, x: X[i], y: Y })) },
+  ...lanes.map((l) => ({ track: l.key as string, hue: l.hue as string, name: l.name as string, items: l.phases.map((p, i) => ({ p, x: LX[i], y: l.y })) })),
+];
+const turn = (y: number) => `M400 ${Y}C490 ${Y} 480 ${y} 570 ${y}H860`;
+---
+<nav class="mp" aria-label="The learning path">
+  <p class="mp-title">Your learning path</p>
+  <svg class="mp-road" viewBox="0 0 1000 380" preserveAspectRatio="none" aria-hidden="true">
+    {[['var(--mp-both)', `M90 ${Y}H400`], ...lanes.map((l) => [l.hue, turn(l.y)])].map(([c, d]) => (
+      <g><path class="mp-tar" d={d} style={`stroke:${c}`} /><path class="mp-dash" d={d} /></g>
+    ))}
+  </svg>
+  {steps.map((s) => (
+    <div class={s.track === 'both' ? 'mp-both' : 'mp-lane'} style={s.hue ? `--t:${s.hue}` : undefined}>
+      <ol>
+        {s.items.map(({ p, x, y }) => (
+          <li style={`--px:${x}%;--py:${y}px`}>
+            {p.id === devops && <em>DevOps? Start here</em>}
+            <a class="mp-step" href={url(`learning-path/#phase-${p.id}`)}><b>{p.n}</b><span>{p.name}</span></a>
+            <p class="mp-ex"><BrandLogo name={p.exams.logo} mark height={12} /><span>{p.exams.codes.map((c, i) => <>{i > 0 && ', '}<span style="white-space:nowrap">{c}</span></>)}</span></p>
+            {p.courses.length > 0 && (
+              <ul>
+                {p.courses.map((c) => (
+                  <li><a href={c.link} target="_blank" rel="sponsored noopener" title={`${c.title} on KodeKloud`} data-goatcounter-click={`courses/home-road/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}><BrandLogo name="kodekloud" mark height={11} /><span>{c.short ?? c.title}</span></a></li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+      {s.name && <a class="mp-role" style={`--py:${s.items[0].y}px`} href={url(`learning-path/#track-${s.track}`)}>{s.name}</a>}
+    </div>
+  ))}
+  <p class="mp-key"><BrandLogo name="kodekloud" height={22} /><span>Hands-on courses along the way</span></p>
+</nav>

@@ -1,30 +1,43 @@
 ---
-// Every exam on the path, on the front page, under the logo of the company that runs it.
+// Every exam on the path, on the front page, as a wall of badges: Linux Foundation, NVIDIA Associate, NVIDIA Professional.
 // Names, codes and links come from CERTS in src/lib/path.ts, in the order of the path. Styles: src/styles/theme.css (.ct).
+// The badges are the issuers' own pictures from credly.com, in public/certs/<key>.webp, unchanged apart from the size.
+// NVIDIA had no public badge picture for NCA-APC and NCP-ARI (checked 26 Dec 2026): they show the logo and code instead.
+// When one comes out, save it there and add its key to BADGES.
 import BrandLogo from './BrandLogo.astro';
+import { url } from '../lib/url';
 import { CERTS, PHASES } from '../lib/path';
-const keys = [...new Set(PHASES.flatMap((p) => p.certs))];
-const by = (who: string) => keys.map((k) => ({ key: k, ...CERTS[k] })).filter((c) => c.by === who);
+const BADGES = ['lfcs', 'kcna', 'cka', 'aiio', 'genl', 'aio', 'aii', 'ain', 'aai', 'genlp'];
+const ROLE = { both: 'Both roles', infra: 'AI Infrastructure', fde: 'Forward Deployed' } as Record<string, string>;
+const all = [...new Set(PHASES.flatMap((p) => p.certs))].map((key) => ({ key, optional: false, ...CERTS[key], track: PHASES.find((p) => p.certs.includes(key))!.track as string }));
+const nvidia = (level: string) => all.filter((c) => c.by === 'NVIDIA' && c.level === level);
 const groups = [
-  { id: 'lf', logo: 'lf' as const, height: 38, line: 'Linux and Kubernetes', list: by('Linux Foundation') },
-  { id: 'nv', logo: 'nvidia' as const, height: 25, line: 'GPUs, AI infrastructure and generative AI', list: by('NVIDIA') },
+  { id: 'lf', logo: 'lf' as const, height: 30, name: 'Linux and Kubernetes', line: 'The base', list: all.filter((c) => c.by === 'Linux Foundation') },
+  { id: 'nca', logo: 'nvidia' as const, height: 21, name: 'Associate', line: 'Your first NVIDIA exams', list: nvidia('Associate') },
+  { id: 'ncp', logo: 'nvidia' as const, height: 21, name: 'Professional', line: 'For the role you pick', list: nvidia('Professional') },
 ];
+if (groups.reduce((n, g) => n + g.list.length, 0) !== all.length) throw new Error('HomeCerts: an exam is in no group');
 ---
 <section class="fp-sec ct" aria-labelledby="ct-h">
   <div class="fp-head"><h2 id="ct-h">Certifications to aim for</h2></div>
   <div class="ct-grid">
     {groups.map((g) => (
       <article class={`ct-card ct-${g.id}`}>
-        <p class="ct-by"><BrandLogo name={g.logo} height={g.height} /><span>{g.line}</span></p>
+        <header><BrandLogo name={g.logo} height={g.height} /><h3>{g.name}</h3><p>{g.line}</p></header>
         <ul>
           {g.list.map((c) => (
             <li><a href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/home/${c.key}`} data-goatcounter-title={`Exam: ${c.code}`}>
-              <b>{c.code}</b><span>{c.name}</span><small>{c.level}{'optional' in c && c.optional ? ', optional' : ''}</small>
+              {BADGES.includes(c.key)
+                ? <img src={url(`certs/${c.key}.webp`)} alt="" width="280" height="280" loading="lazy" decoding="async" />
+                : <span class="ct-none"><BrandLogo name="nvidia" height={15} /><i aria-hidden="true">{c.code}</i></span>}
+              <b>{c.code}</b>
+              <span class="ct-name">{c.name}</span>
+              <small class={`ct-role is-${c.track}`}>{ROLE[c.track]}{c.optional ? ', optional' : ''}</small>
             </a></li>
           ))}
         </ul>
       </article>
     ))}
   </div>
-  <p class="ct-note">NVIDIA and The Linux Foundation run and award these exams. This site is independent and isn't affiliated with or endorsed by them.</p>
+  <p class="ct-note">NVIDIA and The Linux Foundation run these exams and award the badges when you pass. This site is independent and isn't affiliated with or endorsed by them.</p>
 </section>

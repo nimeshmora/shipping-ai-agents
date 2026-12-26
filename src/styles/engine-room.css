@@ -84,14 +84,6 @@
   & .log-bars li.cpu i{background:linear-gradient(90deg,var(--x-muted) var(--w),var(--x-line) var(--w))}
 
   /* On a log page: the series list (side panel) and previous / next (end of the article) */
-  & .bls-list{margin-top:16px;padding:18px 20px;border:1px solid var(--x-line);border-radius:12px;background:var(--x-card)}
-  & .bls-list ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-  & .bls-list li{margin:0}
-  & .bls-list ol a{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:baseline;padding:8px 10px;margin:0 -10px;border-radius:8px;color:var(--x-text);text-decoration:none;font-size:.88rem;line-height:1.35}
-  & .bls-list ol a:hover{background:var(--x-soft);color:var(--x-text)}
-  & .bls-list ol a[aria-current="page"]{background:var(--x-soft);font-weight:700}
-  & .bls-list ol a[aria-current="page"] .bls-no{color:var(--x-accent)}
-  & .bls-no{font-family:var(--er-mono);font-size:.78rem;color:var(--x-muted)}
   & .bls-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:48px}
   & .bls-step{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border:1px solid var(--x-line);border-radius:12px;background:var(--x-card);color:var(--x-text);text-decoration:none}
   & .bls-step:hover{border-color:var(--x-line2);color:var(--x-text);background:var(--x-card)}

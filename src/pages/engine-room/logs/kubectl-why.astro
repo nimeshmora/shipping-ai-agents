@@ -1,6 +1,7 @@
 ---
 // Case File #4. Every number and every model answer on this page comes from the runs on 29 Nov 2026.
 // The raw GIFs and run notes are in social/bench-log-04/ (not published). The tool is in tools/kubectl-why/.
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -54,8 +55,7 @@ video-encoder    0/1     Pending                      0             64s`;
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>Why I did this</h2>
       <p>If you use Kubernetes, you've seen this: a pod that won't start, and a status like <code>CrashLoopBackOff</code> or <code>Pending</code>. The answer is nearly always in <code>kubectl describe pod</code> or the pod's logs. But there's a lot of text, and when you're new you don't know which line matters.</p>
@@ -241,9 +241,8 @@ video-encoder    0/1     Pending                      0             64s`;
       ]} />
       <CoursesBox slug="kubectl-why" />
       <BenchLogSeries slug="kubectl-why" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #4 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">
@@ -253,9 +252,8 @@ video-encoder    0/1     Pending                      0             64s`;
         </ul>
         <p class="bl-card-foot">Pods where the model named the right reason. Half right counts as wrong. Same model, one answer: 72 to 386 s on 2 CPUs, 1.6 to 6.4 s on the T4.</p>
       </div>
-      <BenchLogSeries slug="kubectl-why" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>
 
 <style is:global>

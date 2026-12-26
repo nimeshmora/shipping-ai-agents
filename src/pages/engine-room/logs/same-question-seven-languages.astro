@@ -3,6 +3,7 @@
 // Part 1 on a CPU KodeBox (17:40 to 17:43 IST), Part 2 on an AI on GPU KodeBox (12:16 to 14:00 UTC).
 // Raw notes: social/bench-log-06/RUN-NOTES.md and recorded-runs.csv (not published). A practice run earlier that day
 // is only a cross-check and none of its numbers are shown. The scripts are in tools/lang-tokens/ and tools/gpu-energy/.
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -68,8 +69,7 @@ ar,144,11,45587,22528,0.494,76`;
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>The short answer</h2>
       <p>No. Same model, same GPU, same 48 questions, and Sinhala cost about <b>4 times</b> English every way I measured it:</p>
@@ -373,9 +373,8 @@ ar,144,11,45587,22528,0.494,76`;
 
       <CoursesBox slug="same-question-seven-languages" />
       <BenchLogSeries slug="same-question-seven-languages" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #6 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">Wait for one answer</p>
         <ul class="bl-meter">
@@ -402,7 +401,6 @@ ar,144,11,45587,22528,0.494,76`;
         </ul>
         <p class="bl-card-foot">GPU energy per answer, median of 3 runs of 48 answers, 16 at a time. Llama 3.1 8B 4-bit on Ollama, NVIDIA T4. Red: mostly answers stuck in a loop.</p>
       </div>
-      <BenchLogSeries slug="same-question-seven-languages" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

@@ -2,6 +2,7 @@
 // Case File #10. Every number on this page comes from the run on 15 Dec 2026 (KodeBox log, IST).
 // Raw notes: social/llm-d-by-hand/RUN-NOTES.md (not published). The code is tools/llm-d-by-hand/.
 // The replay animation is drawn from the two results CSV files the run wrote.
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -48,8 +49,7 @@ else:  # aware
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>The short answer</h2>
       <p><b>An AI server remembers the prompts it has just read, but only the copy that read them.</b> When you run more than one copy of a model behind a normal load balancer, a question often lands on a copy that has never seen its document, and that copy has to read the whole thing again. llm-d is a project that sends each question to the copy that already has its document in memory.</p>
@@ -168,9 +168,8 @@ else:  # aware
       ]} />
       <CoursesBox slug="why-llm-d" />
       <BenchLogSeries slug="why-llm-d" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #10 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">Median wait for the first word</p>
         <ul class="bl-meter">
@@ -179,7 +178,6 @@ else:  # aware
         </ul>
         <p class="bl-card-foot">160 questions, 20 handbooks of about 5,000 tokens, 2 copies of Qwen2.5 1.5B in vLLM on one Tesla T4. From cache: 53.8% against 86.8%.</p>
       </div>
-      <BenchLogSeries slug="why-llm-d" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

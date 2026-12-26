@@ -2,6 +2,7 @@
 // Case File #5. Every measured number on this page comes from the run on 2 Dec 2026 (03:16 to 04:00 UTC).
 // Raw notes: social/bench-log-05/RUN-NOTES.md (not published). The script is in tools/gpu-energy/.
 // Numbers that are not measured (the whole-server guess, the company figures, the everyday comparisons) are labelled as such.
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -52,8 +53,7 @@ CPU energy   : not readable on this machine`;
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>The short answer</h2>
       <p>On my GPU, one answer used about <b>0.2 Wh</b> when one person asked at a time. When 16 people asked at once, it was about <b>0.04 Wh</b> an answer, about 5 times less.</p>
@@ -198,9 +198,8 @@ CPU energy   : not readable on this machine`;
       ]} />
       <CoursesBox slug="energy-per-answer" />
       <BenchLogSeries slug="energy-per-answer" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #5 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">
@@ -211,7 +210,6 @@ CPU energy   : not readable on this machine`;
         </ul>
         <p class="bl-card-foot">GPU energy per answer (median of 3 runs), and idle power. NVIDIA T4, Llama 3.1 8B 4-bit on Ollama. GPU only, not the whole server.</p>
       </div>
-      <BenchLogSeries slug="energy-per-answer" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

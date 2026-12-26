@@ -1,6 +1,7 @@
 ---
 // Case File #2. Every number on this page comes from the run on 26 Nov 2026.
 // The raw GIFs and screenshots are in social/bench-log-02/ (not published).
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -63,8 +64,7 @@ for i, p in enumerate(prompts, 1):
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>Why I did this</h2>
       <p>In <a href={url('engine-room/logs/will-it-fit/')}>Case File #1</a> the 4-bit model fit easily: 5.3 GB on a 15 GiB card. But I only gave it 4,096 tokens of context. Llama 3.1 can take up to 131,072. If you turn that number up, the model can get much slower, and it is not obvious why. I wanted to see where it stops fitting, and what it costs before that.</p>
@@ -195,9 +195,8 @@ for i, p in enumerate(prompts, 1):
       ]} />
       <CoursesBox slug="long-context" />
       <BenchLogSeries slug="long-context" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #2 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">
@@ -208,7 +207,6 @@ for i, p in enumerate(prompts, 1):
         </ul>
         <p class="bl-card-foot">Llama 3.1 8B (4-bit) on an NVIDIA T4. 128 KiB of KV cache per token of context.</p>
       </div>
-      <BenchLogSeries slug="long-context" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

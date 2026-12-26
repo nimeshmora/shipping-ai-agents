@@ -1,6 +1,7 @@
 ---
 // Case File #1. Every number on this page comes from the run on 26 Nov 2026.
 // The raw notes, GIFs and screenshots are in social/gpu-will-it-fit/ (not published).
+import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
 import FitCheck from '../../../components/FitCheck.astro';
 import Base from '../../../layouts/Base.astro';
@@ -51,8 +52,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
     </div>
   </div>
 
-  <div class="bl">
-    <article class="bl-main">
+  <CaseBody>
 
       <h2>Why I did this</h2>
       <p>I made a small <a href="#fit">"Will it fit?" check</a> for this site. It did a simple sum: number of parameters, times the bytes each one takes, plus 20%. I wanted to know how close that sum gets on a real GPU. So I took one model, ran it in three sizes on a 16 GB card, and wrote down the numbers.</p>
@@ -210,9 +210,8 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
       ]} />
       <CoursesBox slug="will-it-fit" />
       <BenchLogSeries slug="will-it-fit" part="nav" />
-    </article>
 
-    <aside class="bl-side" aria-label="Case File #1 at a glance">
+    <Fragment slot="glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">
@@ -223,7 +222,6 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
         </ul>
         <p class="bl-card-foot">Llama 3.1 8B on an NVIDIA T4 (15 GiB). 16-bit did not fit: 15% ran on the CPU.</p>
       </div>
-      <BenchLogSeries slug="will-it-fit" part="list" />
-    </aside>
-  </div>
+    </Fragment>
+  </CaseBody>
 </Base>

@@ -1,5 +1,5 @@
 // The AI Infrastructure Learning Path in phases, and the certificate that proves each phase.
-// Used by the Learning Path page (src/pages/learning-path.astro) and the front page hero road (src/components/HeroRoad.astro).
+// Used by the Learning Path page (src/pages/learning-path.astro) and the front page hero road (src/components/HeroMap.astro).
 // Stage numbers point at the 7 stages on the Learning Path page.
 import { COURSES, type CourseKey } from './courses';
 import { STAGE_COURSES } from './stages';
@@ -35,13 +35,13 @@ export type CertKey = keyof typeof CERTS;
 export type Track = 'both' | 'infra' | 'fde';
 export const TRACKS = {
   infra: {
-    name: 'AI Infrastructure Engineer', short: 'AI Infra Engineer', hue: '#e8701c',
+    name: 'AI Infrastructure Engineer', short: 'AI Infra Engineer', hue: '#2563eb',
     does: 'Keeps the GPUs and model servers fast, reliable and affordable.',
     owns: ['GPU clusters', 'vLLM and llm-d', 'Monitoring and cost', 'GPU networks'],
     pick: 'servers, networks, and making a number go down.',
   },
   fde: {
-    name: 'Forward Deployed Engineer', short: 'FDE', hue: '#0891b2',
+    name: 'Forward Deployed Engineer', short: 'FDE', hue: '#0f857b',
     does: 'Works with a customer, builds AI on their data and ships it into their systems.',
     owns: ['LLM apps and APIs', 'RAG and agents', 'Evals', 'Deploying in locked-down clouds'],
     pick: 'building fast, talking to people, and a new problem every month.',
@@ -56,17 +56,17 @@ export const TRACKS = {
 // `cross`: a cert from the other track that this phase leads to as well (Generative AI side to NCP-AIO).
 export type Phase = { id: string; n: number; track: Track; name: string; line: string; hue: string; stages: number[]; certs: CertKey[]; gains: string[]; branches?: { name: string; certs: CertKey[] }[]; cross?: { cert: CertKey; to: string; why: string } };
 export const PHASES: Phase[] = [
-  { id: '1', n: 1, track: 'both', name: 'The ground', line: 'The server and the box the app ships in.', hue: '#0e9f8e', stages: [1, 2], certs: ['lfcs'], gains: ['Linux servers', 'Networking basics', 'Python', 'Docker'] },
-  { id: '2', n: 2, track: 'both', name: 'Kubernetes', line: 'Where the models will run, next to everything else.', hue: '#3b6ef5', stages: [3], certs: ['kcna', 'cka'], gains: ['Run a cluster', 'Fix broken pods'] },
-  { id: '3', n: 3, track: 'both', name: 'AI on one GPU', line: 'The new part: how a model runs and how you serve it.', hue: '#7c4dff', stages: [4, 5], certs: ['aiio'], gains: ['GPU memory', 'Serving with vLLM', 'Batching'] },
-  { id: 'infra-4', n: 4, track: 'infra', name: 'AI at scale', line: 'Many GPUs, real users, every day.', hue: '#e8701c', stages: [6, 7], certs: ['aio', 'aii'], gains: ['GPUs on Kubernetes', 'llm-d', 'Monitoring and cost'],
+  { id: '1', n: 1, track: 'both', name: 'The ground', line: 'The server and the box the app ships in.', hue: '#64748b', stages: [1, 2], certs: ['lfcs'], gains: ['Linux servers', 'Networking basics', 'Python', 'Docker'] },
+  { id: '2', n: 2, track: 'both', name: 'Kubernetes', line: 'Where the models will run, next to everything else.', hue: '#64748b', stages: [3], certs: ['kcna', 'cka'], gains: ['Run a cluster', 'Fix broken pods'] },
+  { id: '3', n: 3, track: 'both', name: 'AI on one GPU', line: 'The new part: how a model runs and how you serve it.', hue: '#64748b', stages: [4, 5], certs: ['aiio'], gains: ['GPU memory', 'Serving with vLLM', 'Batching'] },
+  { id: 'infra-4', n: 4, track: 'infra', name: 'AI at scale', line: 'Many GPUs, real users, every day.', hue: '#2563eb', stages: [6, 7], certs: ['aio', 'aii'], gains: ['GPUs on Kubernetes', 'llm-d', 'Monitoring and cost'],
     branches: [
       { name: 'Operations and platform', certs: ['aio'] },
       { name: 'Hardware and architecture', certs: ['aii'] },
     ],
   },
   {
-    id: 'infra-5', n: 5, track: 'infra', name: 'Specialise', line: 'Pick the branch your job needs most. Both grow out of the hardware route.', hue: '#dc2626', stages: [],
+    id: 'infra-5', n: 5, track: 'infra', name: 'Specialise', line: 'Pick the branch your job needs most. Both grow out of the hardware route.', hue: '#2563eb', stages: [],
     certs: ['ain', 'apc', 'ari'], gains: ['GPU networking', 'Racks, power and cooling'],
     // Both build on the hardware route (NCP-AII).
     branches: [
@@ -74,9 +74,9 @@ export const PHASES: Phase[] = [
       { name: 'The data center floor', certs: ['apc', 'ari'] },
     ],
   },
-  { id: 'fde-4', n: 4, track: 'fde', name: 'Build on the models', line: 'The code around the model that a customer actually uses.', hue: '#0891b2', stages: [8], certs: ['genl'], gains: ['LLM APIs', 'RAG', 'Agents and evals'],
+  { id: 'fde-4', n: 4, track: 'fde', name: 'Build on the models', line: 'The code around the model that a customer actually uses.', hue: '#0f857b', stages: [8], certs: ['genl'], gains: ['LLM APIs', 'RAG', 'Agents and evals'],
     cross: { cert: 'aio', to: 'infra-4', why: 'If you also want to run the GPU platform your apps sit on, NCP-AIO is the step across to Track A.' } },
-  { id: 'fde-5', n: 5, track: 'fde', name: 'Ship it at the customer', line: 'Their cloud, their logins, their data, and it keeps working after you leave.', hue: '#c026d3', stages: [9], certs: ['aai', 'genlp'], gains: ['Their cloud, their rules', 'Security and logins', 'Handover'] },
+  { id: 'fde-5', n: 5, track: 'fde', name: 'Ship it at the customer', line: 'Their cloud, their logins, their data, and it keeps working after you leave.', hue: '#0f857b', stages: [9], certs: ['aai', 'genlp'], gains: ['Their cloud, their rules', 'Security and logins', 'Handover'] },
 ];
 
 /** A phase's KodeKloud courses that have a link, once each, in stage order. */

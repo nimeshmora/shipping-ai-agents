@@ -4,7 +4,6 @@
 // Chapter titles come from the chapters themselves, so they stay right when a title changes.
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url';
-import StarAsk from '../components/StarAsk.astro';
 import { notebook } from '../lib/notebooks';
 import { allChapters, chapterHref } from '../lib/chapters';
 import { benchLogs } from '../lib/benchlogs';
@@ -29,7 +28,7 @@ const steps: Step[] = [
   {
     title: 'Linux and the terminal',
     short: 'Linux',
-    hue: '#0e9f8e',
+    hue: '#64748b',
     what: 'Linux is the system almost every server runs. You don\'t click around on it. You type commands into a terminal, usually from your laptop over SSH.',
     why: 'Every GPU server is a Linux machine. When a model server stops at 2 a.m., you\'ll be in a terminal reading its logs.',
     words: [['SSH', 'logging into a server from your laptop'], ['Process', 'a running program, like the model server'], ['systemd', 'keeps a program running and restarts it if it dies'], ['Logs', 'what a program writes about what it\'s doing, errors included'], ['Port', 'the number an app listens on, like 11434 for Ollama'], ['DNS and TCP', 'how a name becomes an address, and how two machines hold a connection. Most "the model is down" calls end here'], ['Python and Bash', 'enough to read, fix and write small scripts. Most AI tools are Python']],
@@ -41,7 +40,7 @@ const steps: Step[] = [
   {
     title: 'Containers',
     short: 'Containers',
-    hue: '#1c8fd6',
+    hue: '#64748b',
     what: 'A container packs an app with everything it needs, the right Python, the libraries and the settings, so it runs the same on any machine.',
     why: 'Model servers like vLLM ship as container images. GPU setups break when versions don\'t match, and a container pins them.',
     words: [['Image', 'the packed app'], ['Container', 'a running copy of an image'], ['Dockerfile', 'the recipe for an image'], ['Registry', 'where images are stored, like Docker Hub'], ['Volume', 'storage that survives a restart, where model files live']],
@@ -53,7 +52,7 @@ const steps: Step[] = [
   {
     title: 'Kubernetes',
     short: 'Kubernetes',
-    hue: '#3b6ef5',
+    hue: '#64748b',
     what: 'Kubernetes runs containers across many servers. You tell it what you want, like "3 copies, always running", and it keeps it that way.',
     why: 'In most companies, models run on Kubernetes next to everything else. That\'s where you\'ll deploy them, scale them and fix them.',
     words: [['Pod', 'one or more running containers'], ['Deployment', 'keeps the right number of pods running'], ['Service', 'one fixed address in front of your pods'], ['Requests and limits', 'how much CPU, memory or GPU a pod gets'], ['kubectl', 'the command you talk to Kubernetes with'], ['Ingress and load balancer', 'how traffic from outside reaches your pods'], ['RBAC', 'who is allowed to do what in the cluster']],
@@ -67,7 +66,7 @@ const steps: Step[] = [
   {
     title: 'How a model runs on a GPU',
     short: 'Model on a GPU',
-    hue: '#7c4dff',
+    hue: '#64748b',
     what: 'A model is a big file of numbers called weights. It writes an answer one small piece at a time, a token, and reads its weights again for every token. GPUs are fast at that, but their memory is small and expensive.',
     why: 'This is the new part if you come from DevOps. Before you load a model, you need to know whether it fits and how fast it will run.',
     words: [['8B', 'the model\'s size: 8 billion numbers'], ['Token', 'a small piece of a word. Speed is counted in tokens a second'], ['VRAM', 'the GPU\'s own memory. The model has to fit in it'], ['Quantization', 'storing each number in fewer bits (16, 8 or 4): less memory, a little less quality'], ['KV cache', 'memory the conversation itself takes. Longer chats take more'], ['Memory hierarchy', 'disk, then system RAM, then GPU memory: each faster and smaller. The model has to be copied up to the GPU'], ['CUDA', 'NVIDIA\'s layer for running code on the GPU. You\'ll read its errors far more than you write it']],
@@ -81,7 +80,7 @@ const steps: Step[] = [
   {
     title: 'Serving models',
     short: 'Serving',
-    hue: '#b04ad9',
+    hue: '#64748b',
     what: 'Serving means putting the model behind an API, so apps, agents and people can send it questions and get answers back.',
     why: 'This is the core of the job. One GPU answering one person at a time wastes money. Answering many at once makes each answer far cheaper.',
     words: [['Ollama', 'the easy way to run a model. Great for learning'], ['vLLM', 'built for many users at once. Common in production'], ['Batching', 'answering many requests together on one GPU'], ['Time to first token', 'how long before the answer starts to appear'], ['Max tokens', 'the longest answer allowed. It stops runaway answers'], ['SGLang, Triton, Dynamo', 'other servers you\'ll meet next to vLLM. Same job, different trade-offs']],
@@ -95,7 +94,7 @@ const steps: Step[] = [
   {
     title: 'GPUs on Kubernetes',
     short: 'GPUs on Kubernetes',
-    hue: '#e8701c',
+    hue: '#2563eb',
     what: 'Kubernetes doesn\'t know about GPUs on its own. NVIDIA\'s tools teach it, so a pod can ask for a GPU, share one, or spread a big model over many.',
     why: 'GPUs are the most expensive thing in the cluster. Using them well is what companies pay this job for.',
     words: [['GPU Operator', 'sets up drivers and GPU support on the cluster'], ['nvidia.com/gpu: 1', 'how a pod asks for a GPU'], ['Time-slicing', 'pods taking turns on one GPU'], ['Autoscaling', 'more model pods when it\'s busy, fewer at night'], ['llm-d', 'serving a big model across many GPUs on Kubernetes'], ['KServe', 'a ready-made way to run model servers on Kubernetes'], ['Model storage', 'where the model files live, and how long a new pod takes to load them'], ['Slurm', 'the batch scheduler most training clusters use, often next to Kubernetes'], ['RDMA, InfiniBand, RoCE', 'fast networks between GPU servers, for models too big for one']],
@@ -109,7 +108,7 @@ const steps: Step[] = [
   {
     title: 'Production',
     short: 'Production',
-    hue: '#d6336c',
+    hue: '#2563eb',
     what: 'Keeping it working for real people every day: watching it, updating it safely, keeping it secure and keeping the bill down. An agent system is the same job, with services that call the model many times for one task.',
     why: 'A model can be up and still be failing: too slow, stuck in a loop, or costing far more than it should.',
     words: [['Prometheus and Grafana', 'collect the numbers and draw the dashboards'], ['Alert', 'a message when something\'s wrong, before users notice'], ['Cost per 1,000 answers', 'the number your manager will ask for'], ['Gateway', 'sits in front of the models: keys, limits, a fallback model'], ['Tracing', 'following one request, or one agent task, through every step. OpenTelemetry is the usual tool'], ['GPU metrics', 'DCGM exporter: heat, memory and how busy each GPU really is'], ['Terraform and GitOps', 'servers written as code, and changes that go out through Git with Argo CD or Flux, not by hand'], ['IAM and tenant isolation', 'who can reach which model, and one team never seeing another team\'s data'], ['RAG', 'answering from your own documents, kept in a vector database']],
@@ -124,7 +123,7 @@ const steps: Step[] = [
   {
     title: 'Building on the models',
     short: 'Build on the models',
-    hue: '#0891b2',
+    hue: '#0f857b',
     what: 'A customer doesn\'t use a model, they use something built on it: answers from their own documents, an assistant inside their tools, an agent that does a task end to end. Most of that is code around the model, not the model.',
     why: 'This is what an FDE is hired to build, often in days, often inside the customer\'s codebase, and it has to be good enough that they keep it.',
     words: [['API and SDK', 'calling a model from code, a hosted one or your own vLLM'], ['System prompt', 'the standing instructions that shape every answer'], ['RAG', 'answering from the customer\'s own documents, kept in a vector database'], ['Tool calling', 'letting the model run your functions: search, look up an order, open a ticket'], ['Agent', 'a loop where the model picks the next tool until the task is done'], ['MCP', 'one standard way to plug tools and data into a model'], ['Structured output', 'JSON the next system can read, not free text'], ['Evals', 'a fixed set of questions you score every change against, so "it feels better" becomes a number'], ['FastAPI', 'the usual way to put your Python behind an HTTP API']],
@@ -136,7 +135,7 @@ const steps: Step[] = [
   {
     title: 'Shipping it at the customer',
     short: 'Ship at the customer',
-    hue: '#c026d3',
+    hue: '#0f857b',
     what: 'The demo works on your laptop. Now it has to run inside the customer\'s cloud or data center, behind their logins, next to their data, and keep working after you leave.',
     why: 'This is the "forward deployed" part. Every customer has different networks, security rules and data, and you\'re the one in the room when it breaks.',
     words: [['VPC and private networking', 'the model and the data never cross the public internet'], ['SSO and IAM', 'their people log in with their own accounts and see only what they\'re allowed to'], ['Secrets', 'API keys and passwords kept out of the code'], ['Helm chart', 'one package that installs your whole app on their Kubernetes'], ['Air-gapped', 'no internet at all: images and model files carried in'], ['Guardrails', 'checks on what goes into the model and what comes out'], ['Tracing', 'following one agent task through every tool call. OpenTelemetry is the usual tool'], ['Runbook', 'the page their team reads to run it without you']],
@@ -206,10 +205,20 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
 ---
 <Base title="AI Infrastructure Learning Paths: AI Infrastructure Engineer and Forward Deployed Engineer, with NVIDIA certifications" page="hub" where="AI Infrastructure Learning Path" image="learning-path/share.png" description="Two roles, one road. Phases 1 to 3 (Linux, Kubernetes, AI on one GPU) are shared, then the path splits: AI Infrastructure Engineer (GPU clusters, NCP-AII, NCP-AIO, NCP-AIN, NCP-ARI) or Forward Deployed Engineer (LLM apps, RAG, agents, NCA-GENL, NCP-AAI). Free chapters, real GPU tests, hands-on courses and a certificate for every phase.">
   <div slot="top" class="band nbp-band">
-    <div class="wrap nbp-head">
-      <h1>AI Infrastructure Learning Paths</h1>
-      <p>Two roles, one road. Both start with the same three phases: Linux, Kubernetes and how a model runs on a GPU. Then the road splits. An <b style={`color:${TRACKS.infra.hue}`}>AI Infrastructure Engineer</b> goes deeper into GPUs and clusters. A <b style={`color:${TRACKS.fde.hue}`}>Forward Deployed Engineer</b> builds with the models and ships them at a customer. Every phase has free chapters, hands-on courses, and a certificate that proves it.</p>
-      <StarAsk where="learning-path" />
+    <div class="wrap">
+      <header class="ph-blue has-card">
+        <h1>AI Infrastructure Learning Paths</h1>
+        <p>Three shared phases, then you choose a role. Every phase has free chapters, hands-on courses and a certificate to aim for.</p>
+        <div class="roles ph-card" aria-label="The two roles">
+          {lanes.map((l) => (
+            <a class="role" href={`#track-${l.key}`} style={`--t:${l.hue}`}>
+              <b class="role-name">{l.name}</b>
+              <span class="role-does">{l.does}</span>
+              <span class="role-pick"><b>Pick it if you like</b> {l.pick}</span>
+            </a>
+          ))}
+        </div>
+      </header>
     </div>
   </div>
 
@@ -223,25 +232,8 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
       <span class="plan-go">Get my 2027 plan <span aria-hidden="true">&#8599;</span></span>
     </a>
 
-    <div class="roles" aria-label="The two roles">
-      {lanes.map((l) => (
-        <a class="role" href={`#track-${l.key}`} style={`--t:${l.hue}`}>
-          <span class="role-tag">{l.key === 'infra' ? 'Track A' : 'Track B'}</span>
-          <b class="role-name">{l.name}</b>
-          <span class="role-does">{l.does}</span>
-          <span class="role-owns">{l.owns.map((o) => <span>{o}</span>)}</span>
-          <span class="role-pick"><b>Pick it if you like</b> {l.pick}</span>
-          <span class="role-certs">
-            {l.phases.flatMap((p) => p.certs).filter((c) => !c.optional).map((c) => <span><BrandLogo name="nvidia" mark height={12} />{c.code}</span>)}
-          </span>
-        </a>
-      ))}
-    </div>
-
-    <p class="aie-lead st-intro">Read the tree top to bottom. The trunk is shared. After phase 3 it splits into the two tracks. <b>Click any phase or stage</b> to open everything for it: the words you'll hear, what to practise, free chapters, real GPU tests and courses. Dashed certificates are optional.</p>
-
     <nav class="tr" aria-label="The path as a tree: shared phases, then two tracks">
-      <p class="tr-hint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.3 15a1.6 1.6 0 0 1 2.4-2.1L9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Everything on the tree opens. Click a phase or a stage.</p>
+      <p class="tr-hint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.3 15a1.6 1.6 0 0 1 2.4-2.1L9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Click any phase or stage to open it</p>
       <p class="tr-both">Both roles</p>
       {shared.map((p) => (
         <div class:list={['tr-row', { 'tr-start': p.id === devopsPhase }]} style={`--h:${p.hue}`}>
@@ -249,12 +241,12 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
             <p class="tr-side">Learn</p>
             <ul>
               {p.steps.map((s) => (
-                <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true">Open <b>&rsaquo;</b></span></a></li>
+                <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true"><b>&rsaquo;</b></span></a></li>
               ))}
             </ul>
             {p.courses.length > 0 && (
               <div class="tr-kk">
-                <p class="tr-kk-h"><BrandLogo name="kodekloud" height={20} /><span>hands-on courses</span></p>
+                <p class="tr-kk-h"><span>KodeKloud courses</span></p>
                 <ul>
                   {p.courses.map((c) => (
                     <li><a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/tree/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title}<span aria-hidden="true">&#8599;</span></a></li>
@@ -273,7 +265,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
             <p class="tr-side">Prove it</p>
             <ul>
               {p.certs.map((c) => (
-                <li><CertCard {...c} what={undefined} track={c.key} /></li>
+                <li><CertCard {...c} what={undefined} prep={null} track={c.key} /></li>
               ))}
             </ul>
           </div>
@@ -295,14 +287,14 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                         <p class="tr-side">Learn</p>
                         <ul class="tr-lsteps">
                           {p.steps.map((s) => (
-                            <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true">Open <b>&rsaquo;</b></span></a></li>
+                            <li><a href={`#step-${s.n}`} style={`--h:${s.hue}`}><span class="tr-sn">{s.n}</span><span class="tr-st">{s.short}</span><span class="tr-open" aria-hidden="true"><b>&rsaquo;</b></span></a></li>
                           ))}
                         </ul>
                       </>
                     )}
                     {p.courses.length > 0 && (
                       <div class="tr-kk">
-                        <p class="tr-kk-h"><BrandLogo name="kodekloud" height={20} /><span>hands-on courses</span></p>
+                        <p class="tr-kk-h"><span>KodeKloud courses</span></p>
                         <ul>
                           {p.courses.map((c) => (
                             <li><a href={c.link} target="_blank" rel="sponsored noopener" data-goatcounter-click={`courses/learning-path/tree/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.title}<span aria-hidden="true">&#8599;</span></a></li>
@@ -314,11 +306,11 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                     {p.branches.length ? (
                       <div class="tr-branches">
                         {p.branches.map((b) => (
-                          <div><p class="tr-branch">{b.name}</p>{b.certs.map((c) => <CertCard {...c} what={undefined} track={c.key} />)}</div>
+                          <div><p class="tr-branch">{b.name}</p>{b.certs.map((c) => <CertCard {...c} what={undefined} prep={null} track={c.key} />)}</div>
                         ))}
                       </div>
                     ) : (
-                      <ul>{p.certs.map((c) => <li><CertCard {...c} what={undefined} track={c.key} /></li>)}</ul>
+                      <ul>{p.certs.map((c) => <li><CertCard {...c} what={undefined} prep={null} track={c.key} /></li>)}</ul>
                     )}
                     {p.cross && (
                       <a class="tr-cross" href={`#phase-${p.cross.to}`}>
@@ -329,7 +321,6 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
                   </div>
                 </div>
               ))}
-              <p class="tr-dest"><span aria-hidden="true">&#9873;</span> You: {l.name}</p>
             </div>
           ))}
         </div>
@@ -506,7 +497,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .aie-lead{margin:0 0 14px;font-size:1.05rem;line-height:1.6;max-width:760px;color:var(--x-muted)}
 
   /* The tree: a trunk of phase nodes, what you learn branching left, the cert that proves it branching right */
-  .tr{position:relative;margin:28px 0 8px;padding:28px 24px 30px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);box-shadow:0 18px 40px -30px rgba(15,30,60,.35);display:grid;gap:26px}
+  .tr{position:relative;margin:28px 0 8px;padding:32px 24px 34px;border-radius:28px;background:var(--x-card);border:1px solid var(--x-line);display:grid;gap:26px}
   .tr ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .tr li{margin:0;padding:0}
   .tr li::before{content:none}
@@ -514,7 +505,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   /* Every node sits at the top of its row, its dot's centre 31px down. The trunk is one segment per row, from this dot to the next. */
   .tr-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr);align-items:start}
   .tr-row::before{content:"";position:absolute;left:calc(50% - 110px);right:calc(50% - 110px);top:31px;height:3px;margin-top:-1.5px;background:color-mix(in srgb,var(--h) 55%,transparent)}
-  .tr-row::after{content:"";position:absolute;left:50%;top:31px;bottom:-57px;width:6px;margin-left:-3px;background:var(--h)}
+  .tr-row::after{content:"";position:absolute;left:50%;top:31px;bottom:-57px;width:14px;margin-left:-7px;background:repeating-linear-gradient(#ffffffd9 0 10px,transparent 10px 22px) center/2px 100% no-repeat,var(--h)}
   .tr-learn,.tr-prove{position:relative;z-index:1;padding:12px 14px 14px;border-radius:14px;background:var(--x-card);border:1.5px solid color-mix(in srgb,var(--h) 45%,var(--x-line))}
   .tr-learn{justify-self:end;width:min(100%,340px)}
   .tr-prove{justify-self:start;width:min(100%,370px)}
@@ -528,6 +519,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr-learn .tr-kk a{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:7px;background:none;font-weight:600;font-size:.84rem;line-height:1.3}
   .tr-learn .tr-kk a span{color:#1fa2ff;font-weight:800}
   .tr-learn .tr-kk a:hover{background:color-mix(in srgb,#12d8fa 10%,transparent)}
+  .tr-row ~ .tr-row .tr-side{display:none}
   /* Clickable cues: every stage shows "Open ›", every phase an "Open phase" pill */
   .tr-st{flex:1}
   .tr-open{flex:none;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:800;color:var(--h);background:color-mix(in srgb,var(--h) 10%,transparent);transition:background .15s ease,color .15s ease}
@@ -549,46 +541,41 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr-start .tr-dot{box-shadow:0 0 0 6px var(--x-card),0 0 0 9px var(--h),0 12px 24px -10px var(--h)}
   .tr-flag{max-width:100%;font-size:.7rem;font-weight:800;line-height:1.3;padding:3px 9px;border-radius:999px;background:var(--x-accent);color:var(--x-on-accent)}
   /* The CoDeKu DevOps Academy 2027 plan, highlighted at the top */
-  .plan{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin:30px 0 0;padding:20px 22px;border-radius:18px;color:var(--x-text);text-decoration:none;
-    background:linear-gradient(var(--x-card),var(--x-card)) padding-box,linear-gradient(100deg,#e8701c,#7c4dff,#0891b2) border-box;border:2.5px solid transparent;box-shadow:0 20px 44px -30px #7c4dff;transition:transform .15s ease,box-shadow .15s ease}
-  .plan:hover{transform:translateY(-2px);box-shadow:0 24px 48px -24px #7c4dff;color:var(--x-text);text-decoration:none}
-  .plan-tag{align-self:start;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:linear-gradient(100deg,#e8701c,#7c4dff);color:#fff;white-space:nowrap}
+  .plan{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin:30px 0 0;padding:20px 22px;border-radius:24px;color:#1b1503;text-decoration:none;
+    background:#ffc83d;transition:transform .15s ease,box-shadow .15s ease}
+  .plan:hover{transform:translateY(-2px);box-shadow:none;color:var(--x-text);text-decoration:none}
+  .plan-tag{align-self:start;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:#1b1503;color:#ffc83d;white-space:nowrap}
   .plan-body{display:grid;gap:4px}
-  .aie .plan .plan-h{color:var(--x-text)}
-  .aie .plan .plan-p{color:var(--x-muted)}
-  .aie .plan .plan-go{color:var(--x-on-accent)}
+  .aie .plan .plan-h{color:#1b1503}
+  .aie .plan .plan-p{color:#4a3c0c}
+  .aie .plan .plan-go{color:#fff;background:#1d4ed8}
   .plan-h{font-size:1.3rem;font-weight:800;letter-spacing:-.01em;line-height:1.2}
   .plan-p{font-size:.95rem;line-height:1.5;color:var(--x-muted)}
   .plan-go{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:12px;background:var(--x-accent);color:var(--x-on-accent);font-weight:800;white-space:nowrap}
   .plan:hover .plan-go{filter:brightness(1.08)}
 
   /* The two roles, side by side, above the tree */
-  .roles{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:30px 0 0}
-  .role{position:relative;display:grid;align-content:start;gap:10px;padding:20px 22px 18px;border-radius:18px;background:var(--x-card);border:1px solid var(--x-line);border-top:6px solid var(--t);color:var(--x-text);text-decoration:none;box-shadow:0 18px 40px -32px var(--t);transition:transform .15s ease,box-shadow .15s ease}
-  .role:hover{transform:translateY(-3px);box-shadow:0 22px 44px -26px var(--t);color:var(--x-text);text-decoration:none}
-  .role-tag{justify-self:start;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--t) 14%,transparent);color:var(--t)}
-  .aie .role *{color:var(--x-text)}
-  .aie .role .role-tag,.aie .role .role-name{color:var(--t)}
-  .aie .role .role-pick{color:var(--x-muted)}
-  .role-name{font-size:1.45rem;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .roles{display:grid;grid-template-columns:1fr 1fr;padding:12px}
+  .role{display:grid;align-content:start;gap:8px;padding:22px 24px;border-radius:14px;color:var(--x-text);text-decoration:none}
+  .role:hover{background:color-mix(in srgb,var(--t) 9%,transparent);color:var(--x-text);text-decoration:none}
+  .role *{color:var(--x-text)}
+  .role .role-pick{color:var(--x-muted)}
+  .role-name{justify-self:start;padding:9px 16px;border-radius:12px;background:var(--t);font-size:1.15rem;font-weight:700;letter-spacing:-.02em}
+  .role .role-name{color:#fff}
   .role-does{font-size:1rem;line-height:1.5}
-  .role-owns{display:flex;flex-wrap:wrap;gap:6px}
-  .role-owns span{font-size:.8rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--x-soft);border:1px solid var(--x-line)}
   .role-pick{font-size:.9rem;line-height:1.5;color:var(--x-muted)}
-  .aie .role .role-pick b{color:var(--x-text)}
-  .role-certs{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px dashed var(--x-line2)}
-  .role-certs span{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:800;padding:3px 8px;border-radius:7px;border:1.5px solid #76b900}
+  .role .role-pick b{color:var(--x-text)}
 
   .tr-both{justify-self:center;margin:0 0 -6px;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:999px;background:var(--x-soft);border:1px solid var(--x-line2);color:var(--x-muted)}
 
   /* The split: the trunk comes down the middle, a bar carries it to the two lanes */
   .tr-split{position:relative;padding-top:0}
-  .tr-split::before{content:"";position:absolute;top:58px;left:28px;width:calc(50% + 20px);height:6px;border-radius:3px;background:linear-gradient(90deg,#e8701c 0 calc(100% - 48px),#0891b2 calc(100% - 48px) 100%)}
-  .tr-split::after{content:"";position:absolute;top:0;left:50%;width:6px;height:60px;margin-left:-3px;background:linear-gradient(#7c4dff,color-mix(in srgb,#7c4dff 40%,#888))}
+  .tr-split::before{content:"";position:absolute;top:56px;left:24px;width:calc(50% + 28px);height:14px;border-radius:7px;background:linear-gradient(90deg,#2563eb 0 calc(100% - 48px),#0f857b calc(100% - 48px) 100%)}
+  .tr-split::after{content:"";position:absolute;top:-26px;left:50%;width:14px;height:84px;margin-left:-7px;background:#64748b}
   .tr-split-label{position:absolute;z-index:1;left:50%;top:14px;transform:translateX(-50%);white-space:nowrap;margin:0;padding:4px 14px;border-radius:999px;background:var(--x-text);color:var(--x-card);font-size:.8rem;font-weight:800}
   .tr-lanes{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding-top:80px;align-items:start}
   .tr-lane{position:relative;display:grid;align-content:start;gap:18px}
-  .tr-lane::before{content:"";position:absolute;left:28px;top:-16px;bottom:22px;width:6px;border-radius:3px;background:var(--t)}
+  .tr-lane::before{content:"";position:absolute;left:28px;top:-16px;bottom:22px;width:14px;margin-left:-4px;border-radius:7px;background:repeating-linear-gradient(#ffffffd9 0 10px,transparent 10px 22px) center/2px 100% no-repeat,var(--t)}
   .tr-role{position:relative;z-index:1;display:flex;flex-direction:column;margin:0;padding:10px 16px;border-radius:14px;background:var(--t);color:#fff;font-size:1.15rem;font-weight:800;line-height:1.2;box-shadow:0 14px 30px -18px var(--t)}
   .tr-role span{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
   .tr-lp{display:grid;grid-template-columns:62px minmax(0,1fr);row-gap:8px}
@@ -605,13 +592,11 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr-branches{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .tr-branches > div{display:grid;gap:8px}
   .tr-branch{margin:0;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h)}
-  .tr-cross{position:relative;z-index:1;display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;border:2px dashed color-mix(in srgb,#e8701c 70%,var(--x-line2));background:color-mix(in srgb,#e8701c 6%,transparent);color:var(--x-text);text-decoration:none;font-size:.86rem;line-height:1.4}
+  .tr-cross{position:relative;z-index:1;display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;border:2px dashed color-mix(in srgb,#2563eb 70%,var(--x-line2));background:color-mix(in srgb,#2563eb 6%,transparent);color:var(--x-text);text-decoration:none;font-size:.86rem;line-height:1.4}
   .tr-cross:hover{border-style:solid;color:var(--x-text);text-decoration:none}
-  .tr-cross b{display:block;color:#e8701c;font-size:.9rem}
-  .tr-cross-arrow{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e8701c;color:#fff;font-weight:900}
+  .tr-cross b{display:block;color:#2563eb;font-size:.9rem}
+  .tr-cross-arrow{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2563eb;color:#fff;font-weight:900}
   .ph-cross{margin-top:12px;max-width:640px}
-  .tr-dest{position:relative;z-index:1;justify-self:start;margin:4px 0 0;padding:9px 16px;border-radius:999px;background:var(--x-card);border:2px solid var(--t);color:var(--x-text);font-weight:800}
-  .tr-dest span{color:var(--t)}
 
   /* Phase panels: slide in from the right over the tree */
   .pd{position:fixed;inset:0 0 0 auto;margin:0;width:min(940px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;padding:0 28px 48px;border:0;border-left:6px solid var(--h);background:var(--x-bg);color:var(--x-text);overflow:auto;overscroll-behavior:contain;box-shadow:-30px 0 60px -20px rgba(0,0,0,.45)}
@@ -716,6 +701,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
     .tr-node{grid-template-columns:52px auto auto;justify-items:start;align-items:center;justify-content:start;text-align:left;gap:12px}
     .tr-dot{width:48px;height:48px;font-size:1.2rem}
     .tr-row .tr-node{grid-area:node}
+    .tr-flag{grid-column:2 / -1}
     .tr-learn{grid-area:learn;justify-self:stretch;width:auto}
     .tr-prove{grid-area:prove;justify-self:stretch;width:auto}
     .ph-head{padding:18px}

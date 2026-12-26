@@ -5,6 +5,7 @@ import Sketch from '../../components/Sketch.astro';
 import { url } from '../../lib/url';
 import { notebooks } from '../../lib/notebooks';
 import { allChapters } from '../../lib/chapters';
+import logo from '../../../public/favicon.svg?raw';
 import { REPO } from '../../lib/site';
 const counts = Object.fromEntries(await Promise.all(notebooks.map(async (n) => [n.slug, (await allChapters(n.slug)).length])));
 const total = Object.values(counts).reduce((a, b) => a + (b as number), 0);
@@ -12,9 +13,12 @@ const newestFirst = [...notebooks].reverse();
 ---
 <Base title="Illustrated Notebooks" page="hub" where="Illustrated Notebooks" description="Every Ship It with Nimesha notebook in one place: free, illustrated notebooks on running AI, Kubernetes and Linux on real machines.">
   <div slot="top" class="band nbp-band">
-    <div class="wrap nbp-head">
+    <div class="wrap">
+      <header class="ph-blue">
       <h1>Notebooks</h1>
       <p>Free to read, with drawings and real commands. Newest first.</p>
+      <span class="ph-logo" aria-hidden="true" set:html={logo} />
+      </header>
     </div>
   </div>
 

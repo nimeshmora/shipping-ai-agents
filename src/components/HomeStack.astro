@@ -1,5 +1,5 @@
 ---
-// Where to practise, on the front page, as a shipyard (the certifications after it are the sea chart, HomeCerts.astro):
+// Where to practise: the left side of the harbour on the front page (HomeVoyage.astro).
 //   the dock:  KodeKloud, every course on the path as a shipping container with its KodeKloud thumbnail, the basics at the bottom of the stack
 //   the ship:  KodeBox, carrying the two GPUs
 // Courses come from src/lib/path.ts, in path order; the colour is the role. Styles are in src/styles/theme.css (.sy).
@@ -9,18 +9,19 @@ import { url } from '../lib/url';
 import { KODEBOX } from '../lib/site';
 import { PHASES, phaseCourses } from '../lib/path';
 // One container for each course. A course that both roles take is "both", also when it comes after the split.
-const seen = PHASES.flatMap((p) => phaseCourses(p).map((c) => ({ ...c, track: p.track as string })));
+const seen = PHASES.flatMap((p) => phaseCourses(p).map((c) => ({ ...c, track: p.track as string, step: p.id })));
 const boxes = seen.filter((c, i) => seen.findIndex((o) => o.key === c.key) === i)
-  .map((c) => ({ ...c, track: new Set(seen.filter((o) => o.key === c.key).map((o) => o.track)).size > 1 ? 'both' : c.track }));
+  .map((c) => ({ ...c, steps: seen.filter((o) => o.key === c.key).map((o) => o.step).join(' '), track: new Set(seen.filter((o) => o.key === c.key).map((o) => o.track)).size > 1 ? 'both' : c.track }));
+// Waves wide enough to run under the certification islands too.
+const wave = (y: number) => `M-60 ${y}q20-14 40 0${'t40 0'.repeat(36)}V336H-60Z`;
 const gpus = [{ x: 196, name: 'T4' }, { x: 330, name: 'L4' }];
 ---
-<section class="fp-sec" aria-labelledby="st-h">
   <div class="sy">
-    <h2 id="st-h">Practise on the real thing</h2>
     <div class="sy-side sy-dock">
+      <h2 id="st-h">Practise on the real thing</h2>
       <p class="sy-by"><BrandLogo name="kodekloud" height={26} /></p>
       <h3>Hands-on labs</h3>
-      <p>I explain the ideas, then KodeKloud is the main place to practise them. {boxes.length} courses, stacked from the basics up.</p>
+      <p>I explain the ideas, then KodeKloud is the main place to practise them. {boxes.length} courses, stacked from the basics up. <span class="voy-hint">Point at one to see the exams in the same step.</span></p>
       <a class="btn sy-go" href={url('learning-path/#steps')}>See the courses</a>
       <div class="sy-yard">
         <svg class="sy-crane" viewBox="0 0 540 120" aria-hidden="true">
@@ -30,7 +31,7 @@ const gpus = [{ x: 196, name: 'T4' }, { x: 330, name: 'L4' }];
         </svg>
         <ul>
           {boxes.map((c) => (
-            <li class={`is-${c.track}`}><a href={c.link} target="_blank" rel="sponsored noopener" title={c.title} data-goatcounter-click={`courses/home/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.thumb && <img src={url(c.thumb)} alt="" width="500" height="302" loading="lazy" decoding="async" />}<span>{(c.short ?? c.title).replace('AI Infrastructure: ', '')}</span></a></li>
+            <li class={`is-${c.track}`} data-steps={c.steps}><a href={c.link} target="_blank" rel="sponsored noopener" title={c.title} data-goatcounter-click={`courses/home/${c.key}`} data-goatcounter-title={`Course: ${c.title}`}>{c.thumb && <img src={url(c.thumb)} alt="" width="500" height="302" loading="lazy" decoding="async" />}<span>{(c.short ?? c.title).replace('AI Infrastructure: ', '')}</span></a></li>
           ))}
         </ul>
         <p class="sy-key"><span class="is-both">Both roles</span><span class="is-infra">AI Infrastructure</span>{boxes.some((c) => c.track === 'fde') && <span class="is-fde">Forward Deployed</span>}</p>
@@ -57,10 +58,9 @@ const gpus = [{ x: 196, name: 'T4' }, { x: 330, name: 'L4' }];
           <path class="hull" d="M28 196H522L486 276Q482 286 470 286H74Q62 286 58 276Z" /><path class="line" d="M35 212H515" />
           <image href={url('kodebox-mark.png')} x="196" y="224" width="34" height="35" /><text class="name" x="242" y="251">KodeBox</text>
         </g>
-        <path class="wave far" d="M-60 276q20-14 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V330H-60Z" />
-        <path class="wave" d="M-40 294q20-14 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V330H-40Z" />
+        <defs>{[['near', '#2a5fe8'], ['far', '#1f49bb']].map(([id, c]) => <linearGradient id={`sy-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color={c} /><stop offset="1" stop-color={c} stop-opacity="0" /></linearGradient>)}</defs>
+        <path class="wave far" d={wave(276)} />
+        <path class="wave" d={wave(294)} />
       </svg>
     </div>
   </div>
-  <p class="st3-note">KodeKloud and KodeBox links are partner links.</p>
-</section>

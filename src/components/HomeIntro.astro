@@ -1,8 +1,7 @@
 ---
 // The top of the front page, one idea per section. Styles are in src/styles/front.css.
 //   hero:   the headline, Nimesha's photo with the road from DevOps (HomeMe) and the Learning Path as a road (HeroMap)
-//   stack:  KodeKloud and KodeBox, where to practise (HomeStack)
-//   certs:  NVIDIA and Linux Foundation exams with their logos (HomeCerts)
+//   voyage: KodeKloud and KodeBox on the left, the NVIDIA and Linux Foundation exams on the right (HomeVoyage)
 //   latest: the newest experiment, big, with a real picture from the run, then one number each from the four before it
 import { url } from '../lib/url';
 import { runs } from '../lib/latest';
@@ -10,9 +9,8 @@ import { benchLogs } from '../lib/benchlogs';
 import { REPO } from '../lib/site';
 import HeroMap from './HeroMap.astro';
 import HomeMe from './HomeMe.astro';
-import HomeStack from './HomeStack.astro';
 import CaseCover from './CaseCover.astro';
-import HomeCerts from './HomeCerts.astro';
+import HomeVoyage from './HomeVoyage.astro';
 const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
 // A GPU Case File shows its drawn cover; another kind of run shows its own picture.
@@ -37,8 +35,7 @@ const board = runs.slice(1).filter((r) => r.stats?.length).slice(0, 4);
     <HeroMap />
   </header>
 
-  <HomeStack />
-  <HomeCerts />
+  <HomeVoyage />
 
   {top && (
     <section class="fp-sec fp-lab" aria-labelledby="fp-latest-h">

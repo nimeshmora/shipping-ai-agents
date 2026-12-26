@@ -1,0 +1,26 @@
+---
+// "Practise, then certify" on the front page, as one harbour in one row: the dock and the KodeBox ship on the left (HomeStack),
+// the certification islands on the right (HomeCerts), in the same water. Pointing at a course lights up the exams of the
+// same step of the path, and the other way round; both sides carry data-steps, the phase ids from src/lib/path.ts.
+// Styles are in src/styles/theme.css (.voy, .sy, .ct). Narrow screens stack the two sides.
+import HomeStack from './HomeStack.astro';
+import HomeCerts from './HomeCerts.astro';
+---
+<section class="fp-sec voy" id="voyage" aria-label="Where to practise, and the certifications to aim for">
+  <div class="voy-in"><HomeStack /><HomeCerts /></div>
+  <p class="st3-note">KodeKloud and KodeBox links are partner links. NVIDIA and The Linux Foundation run the exams and award the badges when you pass. This site is independent and isn't affiliated with or endorsed by them.</p>
+</section>
+<script is:inline>
+(function () {
+  var v = document.getElementById('voyage'), all = [].slice.call(v.querySelectorAll('[data-steps]'));
+  function show(el) {
+    var steps = el && el.dataset.steps.split(' ');
+    v.classList.toggle('has-pick', !!el);
+    all.forEach(function (o) { o.classList.toggle('lit', !!el && o.dataset.steps.split(' ').some(function (s) { return steps.indexOf(s) > -1; })); });
+  }
+  all.forEach(function (el) {
+    el.addEventListener('mouseenter', function () { show(el); }); el.addEventListener('mouseleave', function () { show(null); });
+    el.addEventListener('focusin', function () { show(el); }); el.addEventListener('focusout', function () { show(null); });
+  });
+})();
+</script>

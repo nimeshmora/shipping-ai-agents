@@ -86,8 +86,8 @@ html:root body.hub-page{
 html:root body.hub-page:has(.fp){
   & .fp-sec,& .shelf,& .sub-wrap{margin-top:88px}
   /* the shipyard (src/components/HomeStack.astro) */
-  & .sy{position:relative;overflow:hidden;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px;padding:34px 34px 0;border-radius:26px;background:linear-gradient(#0f1c45,#1b3587 88%);color:#fff}
-  & .sy h2{grid-column:1 / -1;margin:0 0 26px;color:#fff}
+  & .sy{color:#fff}
+  & .sy h2{margin:0 0 20px;color:#fff}
   & .sy-side{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
   & .sy .sy-by{display:flex;align-items:center;gap:9px;min-height:28px;margin:0;font-size:1.1rem;font-weight:600;color:#fff}
   & .sy .sy-by .brand{color:#fff!important}
@@ -115,11 +115,11 @@ html:root body.hub-page:has(.fp){
   & .sy-yard .is-infra a{--c:#3f77ff;--t:#fff}
   & .sy-yard .is-fde a{--c:#0f857b;--t:#fff}
   & .sy-yard a:hover{z-index:1;transform:translateY(-6px)}
-  & .sy-yard .sy-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 0 -34px;padding:12px 0 18px 34px;border-top:12px solid #8fa6e6;background:#0c1738;font-size:.84rem;color:#cbd7f7}
+  & .sy-yard .sy-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:0;font-size:.84rem;color:#cbd7f7}
   & .sy-key span::before{content:"";display:inline-block;width:12px;height:9px;margin-right:7px;border-radius:2px;background:var(--p-gold)}
   & .sy-key .is-infra::before{background:#3f77ff}
   & .sy-key .is-fde::before{background:#0f857b}
-  & .sy-ship{display:block;width:calc(100% + 78px);height:auto;margin:auto -34px 0 -44px;overflow:hidden}
+  & .sy-ship{display:block;width:100%;height:auto;overflow:hidden}
   & .sy-ship .moon{fill:#ffffff1f}
   & .sy-ship .tower{fill:#fff}
   & .sy-ship .deck{fill:#cbd7f7}
@@ -136,8 +136,8 @@ html:root body.hub-page:has(.fp){
   & .sy-ship .hull{fill:var(--p-blue);stroke:#6f97ff;stroke-width:2}
   & .sy-ship .name{font-size:28px;font-weight:600;text-anchor:start}
   & .sy-boat{transform-origin:280px 280px;animation:sy-bob 6s ease-in-out infinite}
-  & .sy-ship .wave{fill:#2a5fe8;animation:sy-wave 5s linear infinite}
-  & .sy-ship .wave.far{fill:#1f49bb;animation-duration:8s;animation-direction:reverse}
+  & .sy-ship .wave{fill:url(#sy-near);animation:sy-wave 5s linear infinite}
+  & .sy-ship .wave.far{fill:url(#sy-far);animation-duration:8s;animation-direction:reverse}
   /* the newest experiment: the hero again, a white card in the blue panel, then four numbers on the blue */
   & .fp-head a{font-size:1rem;font-weight:600;color:var(--x-link);text-decoration:none}
   & .fp-head a:hover,& .fp-links a:hover{text-decoration:underline}
@@ -172,7 +172,7 @@ html:root body.hub-page:has(.fp){
   & .shelf-head h2{color:var(--x-text)}
   /* certifications: same four columns as the lab numbers and the notebooks (Linux Foundation one, NVIDIA three) */
   & .ct{padding:0}
-  & .ct-map{position:relative;overflow:hidden;border-radius:26px;background:radial-gradient(120% 90% at 60% 45%,#2a5fe8,#1a46c4 70%,#163aa6);color:#fff}
+  & .ct-map{position:relative;overflow:hidden;color:#fff}
   & .ct h2{position:relative;z-index:2;margin:0;color:#fff}
   & .ct-sea{filter:none!important}
   & .ct-sea path,& .ct-sea ellipse{vector-effect:non-scaling-stroke}
@@ -215,7 +215,6 @@ html:root body.hub-page:has(.fp){
   & .ct-port .band{fill:#ef4444}
   & .ct-port .lamp{fill:var(--p-gold)}
   & .ct-port .beam{fill:#ffc83d66}
-  & .ct .ct-note{margin:20px 22px 0;font-size:.82rem;line-height:1.5;color:var(--x-muted)}
 
   /* newsletter: gold, so it stands apart from the blue panels around it */
   & .sub-wrap{margin-top:88px}
@@ -333,8 +332,7 @@ html:root body:not(.hub-page){
     & .fp-sec,& .shelf,& .sub-wrap,& .join{margin-top:48px}
     & .join{padding:28px 10px 10px;border-radius:24px}
     & .join-text{margin:0 14px 20px}
-    & .ct .ct-note{margin:16px 14px 0}
-    & .join-acts{grid-template-columns:minmax(0,1fr);gap:10px}
+      & .join-acts{grid-template-columns:minmax(0,1fr);gap:10px}
     & .join-act,& .join-act:hover{padding:22px 14px}
     & .join::before{width:200px;right:-80px;top:-90px}
     & .sub-wrap .subscribe,& .subscribe{padding:32px 24px;border-radius:24px}
@@ -704,17 +702,54 @@ html:root body.hub-page{
 
 /* the certifications as a sea chart (src/components/HomeCerts.astro) */
 @keyframes ct-sail{0%{offset-distance:0%;opacity:0}4%,93%{opacity:1}99%,100%{offset-distance:100%;opacity:0}}
+html:root body.hub-page:has(.fp){
+  & .voy-in{position:relative;overflow:hidden;border-radius:26px;background:radial-gradient(90% 80% at 72% 40%,#2a5fe8,#1a46c4 70%,#163aa6);color:#fff}
+  & .voy [data-steps]{transition:opacity .2s ease}
+  & .voy.has-pick .sy-yard [data-steps]:not(.lit){opacity:.28}
+  & .voy.has-pick .ct-map [data-steps]:not(.lit) .ct-isle{filter:brightness(.5) saturate(.5)}
+  & .voy.has-pick .ct-map [data-steps]:not(.lit) .ct-text{opacity:.4}
+  & .voy.has-pick .ct-map .lit .ct-isle{box-shadow:0 0 0 6px var(--p-gold),0 0 34px 8px #ffc83d99}
+  /* the dock is land: dark, with a quay wall on the sea side */
+  & .sy-dock{padding:30px 26px 18px;background:#0f1c45;border:solid #8fa6e6;border-width:0 0 10px}
+  & .sy-yard ul{border-bottom:8px solid #8fa6e6}
+  & .sy-yard .sy-key{padding-top:12px}
+  & .sy-sea{padding:26px 0 0 26px}
+  & .sy-sea>p:not(.sy-by){padding-right:20px;color:#e3ebff}
+  & .sy-ship{width:calc(100% + 26px);margin-left:-26px}
+}
+@media (hover:none),(max-width:1079px){html:root body.hub-page .voy-hint{display:none}}
 @media (min-width:1080px){html:root body.hub-page:has(.fp){
-  & .ct-map{height:810px}
-  & .ct-sea{position:absolute;inset:0;width:100%;height:100%}
-  & .ct h2{position:absolute;left:34px;top:30px}
-  & .ct-compass{left:285px;top:88px;width:112px;height:112px}
-  & .ct-map li{position:absolute;left:var(--x);top:var(--y);width:142px;margin:-52px 0 0 -71px}
-  & .ct-text{text-shadow:0 0 5px #1f50d6,0 0 5px #1f50d6,0 0 8px #1f50d6}
+  & .voy-in{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+  & .sy{display:flex;flex-direction:column}
+  & .sy-dock{border-right-width:10px;border-bottom-right-radius:26px}
+  & .sy-dock{padding:26px 26px 12px}
+  & .sy-sea{flex:1;padding-top:20px}
+  /* logo and name on the left, the button beside them */
+  & .sy-side{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start}
+  & .sy-side>*{grid-column:1 / -1}
+  & .sy-side>:is(.sy-by,h3){grid-column:1}
+  & .sy-side h3{margin-top:5px;font-size:1.18rem}
+  & .sy-side>p:not(.sy-by){margin:8px 0 0;font-size:.94rem;line-height:1.5}
+  & .sy h2{margin-bottom:14px}
+  & .sy .sy-go{grid-column:2;grid-row:2 / span 2;align-self:center}
+  & .sy-sea .sy-go{grid-row:1 / span 2;margin-right:26px}
+  & .sy-sea{grid-template-rows:auto auto auto 1fr}
+  & .sy-yard{padding-top:16px}
+  & .sy-yard .sy-key{padding-top:9px}
+  & .sy-ship{align-self:end;margin-top:-22px;overflow:visible}
+  & .ct,& .ct-map{height:100%}
+  & .ct-map{min-height:930px;overflow:visible}
+  & .ct-sea{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  & .ct h2{position:absolute;left:30px;top:30px}
+  & .ct-compass{left:4.500%;top:35%;width:96px;height:96px}
+  & .ct-isle{width:92px;height:92px;padding:5px}
+  & .ct-isle img{width:65px}
+  & .ct-map li{position:absolute;left:var(--x);top:var(--y);width:146px;margin:-46px 0 0 -73px}
+  & .ct-text{margin-top:7px;text-shadow:0 0 5px #1f50d6,0 0 5px #1f50d6,0 0 8px #1f50d6}
   & .ct-level{text-shadow:none}
-  & .ct-title{position:absolute;left:34px;top:74px;z-index:1;color:#dbe6ff;font-weight:500}
-  & .ct-port{left:var(--x);top:var(--y);display:grid;justify-items:center;gap:8px;width:140px;margin:-44px 0 0 -70px;color:#fff;font-weight:600;text-align:center}
-  & .ct-port svg{width:62px;height:78px}
+  & .ct-title{position:absolute;left:30px;top:70px;z-index:1;color:#dbe6ff;font-weight:500}
+  & .ct-port{left:var(--x);top:var(--y);display:grid;justify-items:center;gap:6px;width:170px;margin:-44px 0 0 -85px;color:#fff;font-size:.98rem;font-weight:600;text-align:center}
+  & .ct-port svg{width:56px;height:70px}
   & .ct-port span{padding:6px 12px;border-radius:10px;background:#0f1c45}
 }}
 @media (max-width:1079px){html:root body.hub-page:has(.fp){
@@ -737,11 +772,21 @@ html:root body.hub-page{
 @keyframes sy-spin{to{transform:rotate(360deg)}}
 @keyframes sy-bob{0%,100%{transform:rotate(-.8deg) translateY(0)}50%{transform:rotate(.8deg) translateY(4px)}}
 @keyframes sy-wave{to{transform:translateX(-40px)}}
-@media (max-width:860px){html:root body.hub-page:has(.fp){
-  & .sy{grid-template-columns:minmax(0,1fr);row-gap:34px;padding:26px 18px 0}
-  & .sy h2{margin-bottom:-8px}
-  & .sy-ship{width:calc(100% + 36px);margin:18px -18px 0}
-  & .sy-yard .sy-key{margin:0 -18px;padding:12px 18px 16px}
+@media (min-width:1080px) and (max-width:1220px){html:root body.hub-page:has(.fp){
+  & .ct-map li{width:128px;margin-left:-64px}
+  & .ct-isle{width:84px;height:84px;padding:3px}
+  & .ct-isle img{width:59px}
+  & .ct-name{font-size:.75rem}
+  & .ct-level{padding:2px 7px;font-size:.68rem}
+  & .ct-port{font-size:.86rem}
+  & .sy-side>p:not(.sy-by){font-size:.88rem}
+  & .sy-yard a{font-size:.72rem}
+}}
+@media (min-width:760px) and (max-width:1079px){html:root body.hub-page:has(.fp){
+  & .sy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .sy-dock{border-right-width:10px;border-bottom-right-radius:26px}
+  & .sy-sea{display:flex;flex-direction:column;align-items:flex-start}
+  & .sy-ship{margin-block:auto}
 }}
 @media (max-width:1079px){html:root body.hub-page:has(.fp){& .sy-yard li{flex-basis:calc(33.33% - 3px)}& .sy-yard a{padding:4px;font-size:.74rem;line-height:1.15}}}
 @media (prefers-reduced-motion:reduce){html:root body.hub-page .sy :is(.sy-trolley,.sy-hook,.sy-fan,.sy-boat,.wave){animation:none}}

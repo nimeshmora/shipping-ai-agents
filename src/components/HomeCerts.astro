@@ -1,5 +1,5 @@
 ---
-// Every exam on the path, on the front page, as a sea chart: each exam is an island with its badge, the shared route splits
+// Every exam on the path, as a sea chart: the right side of the harbour on the front page (HomeVoyage.astro). Each exam is an island with its badge, the shared route splits
 // to two harbours (the two roles), and small ships sail it. On small screens the islands become a list for each part of the sea.
 // Names, codes and links come from CERTS in src/lib/path.ts. The routes follow PHASES there: networking and the data center
 // floor both grow out of the hardware exam (NCP-AII). Styles: src/styles/theme.css (.ct).
@@ -10,41 +10,42 @@ import BrandLogo from './BrandLogo.astro';
 import { url } from '../lib/url';
 import { CERTS, PHASES, type CertKey } from '../lib/path';
 const BADGES = ['lfcs', 'kcna', 'cka', 'aiio', 'genl', 'aio', 'aii', 'ain', 'aai', 'genlp'];
-const W = 1180, H = 810;
+const W = 680, H = 930;
 // Where each island is on the chart (the middle of its badge).
 const SPOT: Record<string, [number, number]> = {
-  lfcs: [100, 200], kcna: [120, 500], cka: [268, 345], aiio: [432, 385],
-  aio: [596, 100], aii: [606, 318], ain: [782, 212], apc: [778, 412], ari: [952, 396],
-  genl: [600, 648], aai: [772, 660], genlp: [942, 644],
+  lfcs: [92, 158], kcna: [252, 172], cka: [414, 156], aiio: [582, 176],
+  aio: [244, 384], aii: [416, 392], ain: [418, 604], apc: [254, 612], ari: [92, 596],
+  genl: [586, 400], aai: [588, 612], genlp: [584, 818],
 };
 const seas = [
-  { id: 'both', name: 'Start here, for both roles', at: [34, 74], port: null },
-  { id: 'infra', name: 'AI Infrastructure', at: null, port: [1092, 190] },
-  { id: 'fde', name: 'Forward Deployed', at: null, port: [1092, 634] },
+  { id: 'both', name: 'Start here, for both roles', at: [30, 74], port: null },
+  { id: 'infra', name: 'AI Infrastructure', at: null, port: [118, 822] },
+  { id: 'fde', name: 'Forward Deployed', at: null, port: [410, 830] },
 ].map((s) => ({ ...s, list: [...new Set(PHASES.filter((p) => p.track === s.id).flatMap((p) => p.certs))].map((key) => ({ key, optional: false, ...CERTS[key as CertKey] })) }));
 const missing = seas.flatMap((s) => s.list).filter((c) => !SPOT[c.key]);
 if (missing.length) throw new Error(`HomeCerts: give ${missing.map((c) => c.code).join(', ')} a place in SPOT`);
 // The routes. The two long ones are also what the ships sail.
-const shared = 'M100 200C-10 290 10 430 120 500C200 520 190 380 268 345S370 385 432 385';
+const shared = 'M-20 120C10 120 30 158 92 158C150 158 190 172 252 172S350 156 414 156S520 176 582 176';
+const toHardware = 'C500 230 500 392 416 392';
 const routes = {
   both: [shared],
-  infra: ['M432 385C540 385 470 100 596 100C760 60 960 70 1092 190', 'M432 385C510 385 530 318 606 318', 'M606 318C680 318 700 212 782 212C900 200 990 190 1092 190', 'M606 318C680 318 700 412 778 412C850 430 890 396 952 396C1040 390 1092 300 1092 190'],
-  fde: ['M432 385C560 385 500 648 600 648C670 668 700 660 772 660C850 678 870 644 942 644L1092 634'],
+  infra: ['M582 176C500 290 330 270 244 384', 'M244 384C160 384 172 520 172 620S150 760 118 822', `M582 176${toHardware}`, 'M416 392C340 420 340 560 418 604', 'M418 604C330 640 350 800 118 822', 'M416 392C330 400 340 612 254 612', 'M254 612C190 612 150 596 92 596', 'M92 596C10 640 20 780 118 822'],
+  fde: ['M582 176C680 230 670 340 586 400', 'M586 400C490 440 500 580 588 612', 'M588 612C680 650 670 770 584 818', 'M584 818L410 830'],
 };
 const ships = [
-  { id: 'infra', d: `${shared}C510 385 530 318 606 318C680 318 700 212 782 212C900 200 990 190 1092 190` },
-  { id: 'fde', d: `${shared}C560 385 500 648 600 648C670 668 700 660 772 660C850 678 870 644 942 644L1092 634` },
+  { id: 'infra', d: `${shared}${toHardware}C340 420 340 560 418 604C330 640 350 800 118 822` },
+  { id: 'fde', d: `${shared}C680 230 670 340 586 400C490 440 500 580 588 612C680 650 670 770 584 818L410 830` },
 ];
 const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(2)}%`;
 const place = ([x, y]: number[]) => `--x:${pct(x, W)};--y:${pct(y, H)}`;
-const waves = [[330, 120], [250, 640], [430, 200], [700, 520], [880, 300], [1010, 500], [420, 700], [1090, 770], [690, 40], [1120, 380], [40, 640], [330, 560]];
+const waves = [[40, 300], [320, 300], [480, 500], [60, 440], [320, 760], [500, 720], [200, 890], [480, 60], [610, 520], [250, 740]];
 ---
-<section class="fp-sec ct" aria-labelledby="ct-h">
+<div class="ct">
   <div class="ct-map">
     <svg class="ct-sea" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
       <g class="ct-grid">{[1, 2, 3, 4, 5].map((n) => <path d={`M${(W / 6) * n} 0V${H}`} />)}{[1, 2, 3].map((n) => <path d={`M0 ${(H / 4) * n}H${W}`} />)}</g>
       <g class="ct-waves">{waves.map(([x, y]) => <path d={`M${x} ${y}q7-8 14 0t14 0t14 0`} />)}</g>
-      <g class="ct-shore">{[...Object.values(SPOT), ...seas.flatMap((s) => (s.port ? [s.port] : []))].map(([x, y], i) => [84, 70].map((r) => <ellipse cx={x} cy={y} rx={r + (i % 3) * 3} ry={r - 4 + (i % 2) * 4} transform={`rotate(${(i * 37) % 60} ${x} ${y})`} />))}</g>
+      <g class="ct-shore">{[...Object.values(SPOT), ...seas.flatMap((s) => (s.port ? [s.port] : []))].map(([x, y], i) => [72, 60].map((r) => <ellipse cx={x} cy={y} rx={r + (i % 3) * 3} ry={r - 4 + (i % 2) * 4} transform={`rotate(${(i * 37) % 60} ${x} ${y})`} />))}</g>
       {Object.entries(routes).map(([k, ds]) => <g class={`ct-route is-${k}`}>{ds.map((d) => <path d={d} />)}</g>)}
       {ships.map((s) => (
         <g class={`ct-ship is-${s.id}`} style={`offset-path:path('${s.d}')`}>
@@ -62,7 +63,7 @@ const waves = [[330, 120], [250, 640], [430, 200], [700, 520], [880, 300], [1010
         </h3>
         <ul>
           {s.list.map((c) => (
-            <li style={place(SPOT[c.key])}><a href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/home/${c.key}`} data-goatcounter-title={`Exam: ${c.code}`}>
+            <li style={place(SPOT[c.key])} data-steps={PHASES.filter((p) => p.certs.includes(c.key as CertKey)).map((p) => p.id).join(' ')}><a href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/home/${c.key}`} data-goatcounter-title={`Exam: ${c.code}`}>
               <span class="ct-isle">
                 {BADGES.includes(c.key)
                   ? <img src={url(`certs/${c.key}.webp`)} alt="" width="280" height="280" loading="lazy" decoding="async" />
@@ -79,5 +80,4 @@ const waves = [[330, 120], [250, 640], [430, 200], [700, 520], [880, 300], [1010
       </div>
     ))}
   </div>
-  <p class="ct-note">NVIDIA and The Linux Foundation run these exams and award the badges when you pass. This site is independent and isn't affiliated with or endorsed by them.</p>
-</section>
+</div>

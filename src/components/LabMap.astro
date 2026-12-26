@@ -25,8 +25,8 @@ const points = runs.filter((r) => PLACES[slugOf(r.href)]).map((r) => {
   for (const p of [place.main, ...place.also]) if (!byPath.has(p)) throw new Error(`labmap: ${slug} points at "${p}", which isn't in the outline`);
   const log = benchLogs.find((b) => b.slug === slug);
   return { slug, place, hue: byPath.get(place.main)!.hue, href: url(r.href), title: r.title, date: r.date,
-    tag: log ? `Bench Log ${log.number}` : r.series,
-    // The number on the point: the Bench Log number, or L1, L2... for the Linux experiments (oldest first).
+    tag: log ? `Case File ${log.number}` : r.series,
+    // The number on the point: the Case File number, or L1, L2... for the Linux experiments (oldest first).
     num: log ? pad(log.number) : '',
     answer: log?.answer ?? r.line ?? r.result, cost: log ? `${log.cost.minutes} min, ${log.cost.credits} credits` : r.result };
 });

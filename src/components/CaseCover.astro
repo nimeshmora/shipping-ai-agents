@@ -1,0 +1,78 @@
+---
+// The cover picture of a GPU Case File: one drawn scene that shows what the test was about, in the site's colours.
+//   <CaseCover n={11} />
+// Every number in a scene comes from that test (src/lib/benchlogs.ts). A new test needs its own scene here.
+const { n, class: cls } = Astro.props as { n: number; class?: string };
+const B = '#1d4ed8', S = '#5b8bff', G = '#ffc83d', K = '#0f1c45', W = '#ffffff', L = '#dfe8ff', X = '#ef4444', T = '#0f857b';
+const t = (x: number, y: number, s: number, txt: string, f = W, a = 'start', w = 700) => `<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="${a}" font-weight="${w}" letter-spacing="${s > 40 ? -1.5 : 0}">${txt}</text>`;
+const r = (x: number, y: number, w: number, h: number, rx: number, f: string, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" ${more}/>`;
+const c = (x: number, y: number, rr: number, f: string, more = '') => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${f}" ${more}/>`;
+const p = (d: string, f: string, more = '') => `<path d="${d}" fill="${f}" ${more}/>`;
+const line = (d: string, col: string, w = 6, more = '') => p(d, 'none', `stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${more}`);
+const at = (x: number, y: number, s: number, inner: string) => `<g transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
+const hex = (x: number, y: number, R: number, f: string, more = '') => `<polygon points="${[0, 1, 2, 3, 4, 5].map((i) => `${(x + R * Math.sin((i * Math.PI) / 3)).toFixed(1)},${(y - R * Math.cos((i * Math.PI) / 3)).toFixed(1)}`).join(' ')}" fill="${f}" stroke="${f}" stroke-width="10" stroke-linejoin="round" ${more}/>`;
+const person = (x: number, y: number, s: number, f: string) => at(x, y, s, c(0, -30, 14, f) + p('M-24 16C-24-14 24-14 24 16Z', f));
+const bolt = (x: number, y: number, s: number, f: string) => at(x, y, s, p('M8-50-28 8H-4L-10 50 28-10H4Z', f, `stroke="${f}" stroke-width="5" stroke-linejoin="round"`));
+const book = (x: number, y: number, s: number, f: string) => at(x, y, s, r(-26, -34, 52, 68, 6, f) + r(-26, -34, 10, 68, 4, '#00000033') + r(-6, -18, 22, 6, 3, '#ffffffcc') + r(-6, -6, 16, 6, 3, '#ffffffcc'));
+const cross = (x: number, y: number, s: number) => at(x, y, s, c(0, 0, 18, X, `stroke="${W}" stroke-width="4"`) + line('M-6-6 6 6M6-6-6 6', W, 5));
+const bot = (x: number, y: number, s: number, brows = false) => at(x, y, s,
+  line('M0-58V-74', W, 5) + c(0, -78, 7, G) + r(-40, -58, 80, 58, 18, W) + c(-16, -28, 7, K) + c(16, -28, 7, K)
+  + (brows ? line('M-26-45-9-39M26-45 9-39', K, 5) : line('M-9-13C-4-9 4-9 9-13', K, 4)) + r(-30, 8, 60, 46, 14, W) + r(-14, 22, 28, 8, 4, S));
+const bubble = (x: number, y: number, w: number, h: number, f: string, right = false) => r(x, y, w, h, 18, f) + p(right ? `M${x + w - 44} ${y + h - 2}h24l4 22z` : `M${x + 20} ${y + h - 2}h24l-28 22z`, f);
+const chip = (x: number, y: number, w: number, h: number, label: string, f = K) =>
+  Array.from({ length: Math.floor((w - 40) / 26) }, (_, i) => r(x + 24 + i * 26, y + h - 2, 14, 16, 2, G)).join('') + r(x, y, w, h, 14, f) + t(x + w / 2, y + h / 2 + 10, 28, label, W, 'middle');
+
+const scenes: Record<number, [bg: string, circle: string, art: () => string]> = {
+  // 4-bit and 8-bit fit in the GPU, 15% of the 16-bit model does not
+  1: [B, '#2c60e8', () => t(40, 52, 28, '16 GB GPU') + r(40, 72, 400, 236, 20, '#ffffff1f', `stroke="${W}" stroke-width="6"`)
+    + r(60, 94, 124, 54, 12, G) + t(78, 130, 26, '4-bit', K) + r(60, 163, 214, 54, 12, G) + t(78, 199, 26, '8-bit', K)
+    + r(60, 232, 447, 54, 12, W) + p('M443 232H495A12 12 0 0 1 507 244V274A12 12 0 0 1 495 286H443Z', X) + t(78, 268, 26, '16-bit', K)
+    + t(464, 156, 66, '15%', G) + t(466, 190, 24, 'does not fit')],
+  // the chat grows out of the GPU's memory
+  2: [K, '#1b3278', () => t(40, 176, 96, '128K', G) + t(42, 220, 28, 'tokens of chat,') + t(42, 256, 28, 'too long for the GPU')
+    + r(372, 142, 226, 176, 16, '#ffffff14') + line('M372 142V302A16 16 0 0 0 388 318H582A16 16 0 0 0 598 302V142', W, 6)
+    + [[390, 262, S], [446, 214, W], [390, 166, S], [446, 118, W], [390, 70, X], [446, 22, X]].map(([x, y, f]) => r(x as number, y as number, 134, 38, 12, f as string) + r((x as number) + 16, (y as number) + 15, 84, 8, 4, f === W ? '#9db4e8' : '#ffffffb3')).join('')],
+  // four pods plugged in to one GPU
+  3: [L, '#c3d5ff', () => t(320, 66, 44, '4 pods, 1 GPU', K, 'middle')
+    + [125, 255, 385, 515].map((x, i) => line(`M${x} 200V262`, [B, S, T, G][i], 10) + hex(x, 156, 46, [B, S, T, G][i]) + t(x, 165, 26, 'pod', i === 3 ? K : W, 'middle')).join('')
+    + chip(60, 250, 520, 62, 'one shared memory')],
+  // a small AI looks at a broken pod
+  4: [B, S, () => t(40, 78, 60, '10 of 10', G) + t(42, 112, 26, 'reasons named') + bot(140, 262, 1.35)
+    + hex(462, 190, 104, W) + line('M462 84 440 140 480 176 446 220 470 296', X, 9) + t(400, 160, 30, 'pod', K, 'middle')
+    + line('M296 262 232 304', G, 16) + c(330, 230, 46, '#ffffff66', `stroke="${G}" stroke-width="11"`) + t(330, 249, 54, '?', K, 'middle')],
+  // the same answer, for one person and for 16 at once
+  5: [K, '#1b3278', () => person(118, 158, 1.9, W) + bolt(214, 134, 1.25, G) + t(160, 262, 50, '0.20 Wh', G, 'middle') + t(160, 298, 26, 'one person', W, 'middle')
+    + line('M320 60V300', '#ffffff40', 3) + Array.from({ length: 16 }, (_, i) => person(362 + (i % 8) * 34, 146 + Math.floor(i / 8) * 46, 0.56, W)).join('') + bolt(481, 78, 0.5, G)
+    + t(480, 262, 50, '0.04 Wh', G, 'middle') + t(480, 298, 26, 'each, 16 at once', W, 'middle')],
+  // the same question in seven languages; the Sinhala answer costs the most
+  6: [B, S, () => bubble(40, 32, 136, 56, W) + t(108, 69, 28, 'Hello', K, 'middle') + bubble(74, 118, 128, 56, W) + t(138, 155, 28, 'Hola', K, 'middle') + bubble(40, 204, 128, 56, W) + t(104, 242, 28, '你好', K, 'middle')
+    + bubble(250, 40, 350, 164, G, true) + t(425, 110, 48, 'ආයුබෝවන්', K, 'middle') + t(425, 164, 32, '4x the energy', K, 'middle')
+    + bubble(196, 262, 126, 56, W) + t(259, 300, 28, 'नमस्ते', K, 'middle') + bubble(340, 262, 116, 56, W) + t(398, 299, 28, 'مرحبا', K, 'middle') + bubble(474, 262, 136, 56, W) + t(542, 299, 24, 'வணக்கம்', K, 'middle')],
+  // many small jobs against one long chain
+  7: [B, B, () => p('M352 0H640V360H288Z', K) + t(40, 58, 28, 'GPU wins by', L) + t(38, 144, 92, '108x') + t(40, 184, 26, 'many small jobs', L)
+    + Array.from({ length: 36 }, (_, i) => c(52 + (i % 9) * 26, 222 + Math.floor(i / 9) * 28, 9, i % 4 === 1 ? G : S)).join('')
+    + t(380, 58, 28, 'CPU wins by', L) + t(378, 144, 92, '2x', G) + t(380, 184, 26, 'one long chain', L)
+    + [0, 1, 2, 3, 4].map((i) => r(356 + i * 48, i % 2 ? 258 : 244, 64, i % 2 ? 14 : 42, i % 2 ? 7 : 21, i % 2 ? G : 'none', i % 2 ? '' : `stroke="${W}" stroke-width="10"`)).join('')],
+  // a question goes in to a server with a glass wall
+  8: [L, '#c3d5ff', () => bubble(28, 116, 116, 84, B) + t(86, 178, 56, '?', W, 'middle') + line('M160 158H206M192 142 208 158 192 174', B, 8)
+    + r(226, 40, 374, 222, 22, '#ffffffb3', `stroke="${B}" stroke-width="7"`) + t(413, 88, 30, '8 seats inside', K, 'middle')
+    + Array.from({ length: 8 }, (_, i) => c(290 + (i % 4) * 82, 138 + Math.floor(i / 4) * 74, 28, i === 1 ? G : S) + (i === 1 ? t(290 + 82, 150, 34, '?', K, 'middle') : '')).join('')
+    + chip(226, 274, 374, 50, 'one GPU')],
+  // the GPU paints a photo, tile by tile
+  9: [K, '#1b3278', () => t(38, 152, 66, '6.7 ms', G) + t(42, 194, 28, '3.7 million') + t(42, 230, 28, 'GPU threads')
+    + r(276, 36, 332, 288, 16, W) + `<clipPath id="cc9"><rect x="290" y="50" width="304" height="260" rx="6"/></clipPath><g clip-path="url(#cc9)">` + r(290, 50, 304, 260, 0, '#a9c4ff') + c(530, 106, 30, G) + p('M290 310 396 160 470 256 522 196 600 310Z', B) + p('M396 160 366 202 388 216 402 200 424 214 430 204Z', W) + p('M290 310V270C360 240 460 300 600 262V310Z', T)
+    + Array.from({ length: 30 }, (_, i) => { const col = i % 5, row = Math.floor(i / 5); return col >= [4, 3, 4, 3, 2, 2][row] ? r(290 + (col + 2) * 44 - 2, 50 + row * 44, 42, 42, 4, [K, '#1b3278', S, '#2c60e8'][(i * 5) % 4], 'opacity=".92"') : ''; }).join('') + '</g>'],
+  // the handbook goes to the copy that has already read it
+  10: [B, S, () => book(84, 110, 1.35, G) + line('M136 110H196', W, 7) + c(236, 110, 36, W) + line('M220 110H252M242 99 253 110 242 121', B, 7)
+    + line('M280 98C330 70 340 80 384 80', '#ffffff80', 6, 'stroke-dasharray="2 15"') + line('M278 126C330 160 330 236 380 236M366 221 382 236 366 251', G, 9)
+    + r(400, 28, 204, 112, 18, K) + t(420, 64, 26, 'copy A') + book(442, 102, 0.62, S) + book(488, 102, 0.62, T) + r(400, 176, 204, 122, 18, K, `stroke="${G}" stroke-width="7"`) + t(420, 214, 26, 'copy B') + book(442, 256, 0.72, G) + t(476, 264, 22, 'read it')
+    + t(42, 252, 34, '5,206 ms', L) + line('M38 241H188', X, 6) + t(38, 322, 72, '327 ms', G)],
+  // an AI breaks five things in the cluster
+  11: [K, '#1b3278', () => line('M440 158 340 90M440 158 550 90M440 158 350 246M440 158 548 240', '#ffffff66', 7) + bot(130, 196, 1.4, true)
+    + bolt(252, 158, 0.95, X)
+    + [[440, 158, 50, B], [340, 90, 36, S], [550, 90, 36, S], [350, 246, 36, S], [548, 240, 36, S]].map(([x, y, R, f]) => hex(x as number, y as number, R as number, f as string) + cross((x as number) + (R as number) * 0.72, (y as number) - (R as number) * 0.72, 1)).join('')
+    + t(40, 330, 44, '5 broken, 5 fixed', G)],
+};
+const [bg, circle, art] = scenes[n] ?? [B, S, () => t(320, 210, 90, `#${n}`, W, 'middle')];
+---
+<svg class={`case-cover ${cls ?? ''}`} viewBox="0 0 640 360" aria-hidden="true" set:html={r(0, 0, 640, 360, 0, bg) + c(520, 150, 210, circle) + art()} />

@@ -1,7 +1,8 @@
 ---
-// Bench Log #10. Every number on this page comes from the run on 15 Dec 2026 (KodeBox log, IST).
+// Case File #10. Every number on this page comes from the run on 15 Dec 2026 (KodeBox log, IST).
 // Raw notes: social/llm-d-by-hand/RUN-NOTES.md (not published). The code is tools/llm-d-by-hand/.
 // The replay animation is drawn from the two results CSV files the run wrote.
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -27,12 +28,12 @@ else:  # aware
         load[owner[book]] += 1
     copy = owner[book]                  # after that, always the same copy`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/10/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="Two copies of the same model on one NVIDIA T4, 20 long handbooks and 160 questions. I sent them at random, then to the copy that already had the handbook in memory. The median wait for the first word went from 5.2 seconds to 0.33. That is the idea llm-d is built on.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/10/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="Two copies of the same model on one NVIDIA T4, 20 long handbooks and 160 questions. I sent them at random, then to the copy that already had the handbook in memory. The median wait for the first word went from 5.2 seconds to 0.33. That is the idea llm-d is built on.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">Everyone running AI at scale is talking about llm-d. Before installing it, I wanted to see the problem it solves with my own eyes. So I built the smallest version of that problem on one GPU and measured it.</p>
           <ul class="bl-kit">
@@ -42,6 +43,7 @@ else:  # aware
             <li>Qwen2.5 1.5B</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -159,7 +161,7 @@ else:  # aware
       <h2>Try it yourself</h2>
       <p>The scripts are in <a href={TOOL}>tools/llm-d-by-hand</a>: <code>start.sh</code> starts the two copies, <code>make_handbooks.py</code> writes the handbooks, and <code>ask.py</code> sends the questions and prints the results. The <a href={`${TOOL}#readme`}>README</a> has every step. On an "AI on GPU" KodeBox, it's these:</p>
       <div class="er-term"><pre><code><span class="ln">./start.sh</span><span class="ln">python3 make_handbooks.py 20</span><span class="ln">python3 ask.py random --questions 160</span><span class="ln">python3 ask.py aware --questions 160</span></code></pre></div>
-      <p>Run long tests with <code>nohup</code> or inside <code>tmux</code>. My first random run died halfway when the browser terminal lost its connection. If you try a different GPU or model, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #10] My llm-d by hand numbers')}`}>Send them here</a>.</p>
+      <p>Run long tests with <code>nohup</code> or inside <code>tmux</code>. My first random run died halfway when the browser terminal lost its connection. If you try a different GPU or model, I'd like to see your numbers. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #10] My llm-d by hand numbers')}`}>Send them here</a>.</p>
 
       <RunItBox number={10} servers={[
         { template: 'AI on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, Docker with GPU support', minutes: RUN.minutes, stop: RUN.stop, credits: RUN.credits },
@@ -168,7 +170,7 @@ else:  # aware
       <BenchLogSeries slug="why-llm-d" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #10 at a glance">
+    <aside class="bl-side" aria-label="Case File #10 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">Median wait for the first word</p>
         <ul class="bl-meter">

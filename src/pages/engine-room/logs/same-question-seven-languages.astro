@@ -1,8 +1,9 @@
 ---
-// Bench Log #6. Every measured number on this page comes from the recorded run on 3 Dec 2026:
+// Case File #6. Every measured number on this page comes from the recorded run on 3 Dec 2026:
 // Part 1 on a CPU KodeBox (17:40 to 17:43 IST), Part 2 on an AI on GPU KodeBox (12:16 to 14:00 UTC).
 // Raw notes: social/bench-log-06/RUN-NOTES.md and recorded-runs.csv (not published). A practice run earlier that day
 // is only a cross-check and none of its numbers are shown. The scripts are in tools/lang-tokens/ and tools/gpu-energy/.
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -47,12 +48,12 @@ es,144,0,51278,0,0.0,375
 zh,144,1,30193,2048,0.068,204
 ar,144,11,45587,22528,0.494,76`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/06/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI model the same 48 questions in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic on one GPU. A Sinhala answer took 2 minutes against 28 seconds in English, and about 4 times the GPU time, credits and energy. Most of that was the model stuck repeating itself.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/06/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI model the same 48 questions in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic on one GPU. A Sinhala answer took 2 minutes against 28 seconds in English, and about 4 times the GPU time, credits and energy. Most of that was the model stuck repeating itself.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">Same 48 questions, 7 languages, my own Sinhala included. I counted the tokens, then measured how long every answer took, what it cost, and how much GPU energy it used.</p>
           <ul class="bl-kit">
@@ -62,6 +63,7 @@ ar,144,11,45587,22528,0.494,76`;
             <li>7 tokenizers</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -87,14 +89,14 @@ ar,144,11,45587,22528,0.494,76`;
       <p>I've heard that for years and never checked it myself. So I did, in two parts:</p>
       <ol>
         <li><b>Count the tokens.</b> Same 48 questions, 7 languages, through the tokenizers of 7 popular models. No GPU needed for this.</li>
-        <li><b>Measure the answers.</b> Llama 3.1 8B answers everything on a GPU while I read the GPU's energy meter, same as in <a href={ENERGY}>Bench Log #5</a>.</li>
+        <li><b>Measure the answers.</b> Llama 3.1 8B answers everything on a GPU while I read the GPU's energy meter, same as in <a href={ENERGY}>Case File #5</a>.</li>
       </ol>
-      <p>The questions are the everyday tech ones from Bench Log #5, translated. Things like "What does chmod 600 do to a file?" and "What is a Kubernetes pod?". The languages: English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic. Two of mine, two of the biggest in the world, and a few very different scripts.</p>
+      <p>The questions are the everyday tech ones from Case File #5, translated. Things like "What does chmod 600 do to a file?" and "What is a Kubernetes pod?". The languages: English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic. Two of mine, two of the biggest in the world, and a few very different scripts.</p>
       <p class="small">Quick heads-up: I made the translations with an AI's help. Spanish, Chinese, Hindi and Arabic look fine to me as tech questions. The Sinhala and Tamil ones haven't been checked line by line by native speakers yet, and a clumsy question can get a clumsy answer. They're all in <a href={`${TOOL}/questions`}>questions/</a> if you want to fix one.</p>
 
       <h2>Part 1: counting the tokens</h2>
       <p>A token is a small piece of text. The model reads and writes one token at a time. A common English word is usually one token. A rare word might be two or three. Every model comes with its own <b>tokenizer</b>, which is basically a fixed list of pieces it knows. That list was built from whatever text the model saw most while it was trained.</p>
-      <p>Here's the nice part: you don't need the model to count its tokens. You only need the tokenizer file, which is a few MB. So I did Part 1 on a small CPU server, my "Docker" <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-6">KodeBox</a> from Bench Log #4 (2 vCPUs, 8 GB of RAM).</p>
+      <p>Here's the nice part: you don't need the model to count its tokens. You only need the tokenizer file, which is a few MB. So I did Part 1 on a small CPU server, my "Docker" <a href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="bench-log-6">KodeBox</a> from Case File #4 (2 vCPUs, 8 GB of RAM).</p>
       <figure class="bl-shot"><img src={f('01-cpu-server-and-questions.webp')} width="1280" height="617" loading="lazy" alt="KodeBox dashboard: starting the stopped kubectl-why-cpu Docker server, opening its terminal, downloading the question files and printing the first question in each language" /><figcaption>Starting the CPU server, and the first question in all 7 languages.</figcaption></figure>
       <p>I grabbed my script, <a href={`${TOOL}/count.py`}>count.py</a>, plus the 7 question files, and ran it in a clean Python container so the library versions are fixed:</p>
       <div class="er-term"><pre><code><span class="ln">B=https://raw.githubusercontent.com/nimeshmora/shipping-ai-agents/6b4cbff/tools/lang-tokens</span><span class="ln">mkdir -p ~/lang/questions &amp;&amp; cd ~/lang &amp;&amp; curl -sSfO $B/count.py</span><span class="ln">for l in en si ta hi es zh ar; do curl -sSf -o questions/$l.txt $B/questions/$l.txt; done</span><span class="ln">docker run --rm -v ~/lang:/w -w /w python:3.12-slim sh -c \</span><span class="ln-plain">  'pip install -q --root-user-action=ignore tokenizers==0.21.0 tiktoken==0.8.0 &amp;&amp; python3 count.py'</span></code></pre></div>
@@ -137,10 +139,10 @@ ar,144,11,45587,22528,0.494,76`;
       <figure class="bl-shot"><img src={f('04-create-gpu-server.webp')} width="1280" height="617" loading="lazy" alt="KodeBox: New Linux server, AI on GPU image, name lang-tokens-gpu, Create server, then the dashboard with the new server" /><figcaption>Creating the GPU server. I blurred my API key in the KodeKey panel.</figcaption></figure>
       <p>A fresh T4, empty, sitting at 9 W:</p>
       <figure class="bl-shot"><img src={f('05-nvidia-smi.webp')} width="1280" height="617" loading="lazy" alt="Web terminal on lang-tokens-gpu: nvidia-smi shows a Tesla T4, driver 580.178.04, CUDA 13.0, 0 MiB used, about 9 W of a 70 W limit" /></figure>
-      <p>I kept the setup the same as Bench Log #5 so the two can be compared: Llama 3.1 8B Instruct, 4-bit (<code>q4_K_M</code>), temperature 0, seed 42, and Ollama allowed to answer 16 questions at once.</p>
+      <p>I kept the setup the same as Case File #5 so the two can be compared: Llama 3.1 8B Instruct, 4-bit (<code>q4_K_M</code>), temperature 0, seed 42, and Ollama allowed to answer 16 questions at once.</p>
       <div class="er-term"><pre><code><span class="ln">ollama pull llama3.1:8b-instruct-q4_K_M</span><span class="ln">sudo mkdir -p /etc/systemd/system/ollama.service.d</span><span class="ln">printf '[Service]\nEnvironment=OLLAMA_NUM_PARALLEL=16\n' | sudo tee /etc/systemd/system/ollama.service.d/parallel.conf</span><span class="ln">sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart ollama</span></code></pre></div>
       <figure class="bl-shot"><img src={f('06-setup-model-and-meter.webp')} width="1280" height="617" loading="lazy" alt="Terminal: ollama pull in 27.8 seconds, the systemd drop-in for 16 at once, and energy.py info showing the T4's energy counter is supported, num_predict 2048 and num_ctx 4096" /></figure>
-      <p>Two settings are different from Bench Log #5, on purpose:</p>
+      <p>Two settings are different from Case File #5, on purpose:</p>
       <ul>
         <li><b>Answers can go up to 2,048 tokens</b> instead of 512. A Sinhala answer needs way more tokens to say the same thing. With a short limit it would get cut off early and look cheaper than it really is.</li>
         <li><b>The context is 4,096 tokens</b>, so there's room for the question plus a 2,048-token answer.</li>
@@ -212,7 +214,7 @@ ar,144,11,45587,22528,0.494,76`;
 
       <h3>Why Arabic was slow</h3>
       <p>Arabic looks weird in the summary. It wrote fewer tokens than English, 322 an answer, but used twice the energy. And it was the slowest of all, only 81.7 tokens a second.</p>
-      <p>The answers explain it. Most Arabic answers were really short, one-liners of 30, 36, 46 tokens. The middle one took about 6 seconds. But 11 of them got stuck in a loop and ran all the way to 2,048 tokens. So in each Arabic run, most of the 16 slots were done in seconds, and then a few looping answers kept the GPU busy for minutes, mostly on their own. The GPU still pulled about 68 W, but it was writing for just a few people instead of 16. That's the expensive way to run a GPU, as Bench Log #5 showed.</p>
+      <p>The answers explain it. Most Arabic answers were really short, one-liners of 30, 36, 46 tokens. The middle one took about 6 seconds. But 11 of them got stuck in a loop and ran all the way to 2,048 tokens. So in each Arabic run, most of the 16 slots were done in seconds, and then a few looping answers kept the GPU busy for minutes, mostly on their own. The GPU still pulled about 68 W, but it was writing for just a few people instead of 16. That's the expensive way to run a GPU, as Case File #5 showed.</p>
       <p>So one looping answer in a batch of short ones costs way more than you'd think. And the person waiting on it doesn't even get a useful answer.</p>
 
       <h2>Time, and every other number from the run</h2>
@@ -239,7 +241,7 @@ ar,144,11,45587,22528,0.494,76`;
         <li><b>The GPU drew about the same power for every language</b>, 67 to 69 W, close to the T4's 70 W limit. So the energy differences come from how long it ran, and how long it ran comes from how many tokens it had to write.</li>
         <li><b>Per 1,000 tokens, most languages cost about 0.1 Wh.</b> Arabic is the odd one at 0.233 Wh, for the same reason as above: in the last part of each Arabic run, the GPU was writing for only a few answers at a time.</li>
       </ul>
-      <p>These times are with 16 people asking at once on one T4. One person alone gets faster answers, as Bench Log #5 showed. On a paid API you'd see the same pattern as a bill: more tokens, more money, and the looping answers are paid for too.</p>
+      <p>These times are with 16 people asking at once on one T4. One person alone gets faster answers, as Case File #5 showed. On a paid API you'd see the same pattern as a bill: more tokens, more money, and the looping answers are paid for too.</p>
 
       <h3>What 1,000 answers would cost</h3>
       <p>To turn time into cost, I worked out how long the GPU would need for 1,000 answers in each language, at the speed I measured (16 at a time on one T4). Then I priced that GPU time at the rate my KodeBox GPU server costs, 25 credits an hour.</p>
@@ -337,7 +339,7 @@ ar,144,11,45587,22528,0.494,76`;
       <ul>
         <li><b>Set a lower answer limit.</b> Every loop ran to 2,048 tokens. With a 1,024 limit, each loop stops 1,024 tokens earlier. Just from the loops, that cuts at least <b>46% of the Sinhala tokens</b> (an average answer drops from 1,605 tokens to 872 or less), 39% of Tamil, 25% of Arabic and 9% of Hindi. English and Spanish had no loops, so nothing changes for them. The catch: some real answers are long too. In my practice run with a 1,024 limit, two out of three Sinhala and Tamil answers hit it, so pick the limit from your own answers, not from mine.</li>
         <li><b>Catch loops while the answer is still being written.</b> The <code>zlib</code> check from <a href={`${TOOL}/loops.py`}>loops.py</a> is a few lines of Python. Run it on the last part of the answer as it streams in, and stop the answer once it starts repeating, instead of paying for the full 2,048 tokens. I only ran it after the fact here, so I haven't measured how early it catches a loop.</li>
-        <li><b>Pick a model that knows your language.</b> Part 1 already shows the difference: Gemma 2's tokenizer needs 3.4x for Sinhala and GPT-4o's needs 2.4x, against 7.5x on Llama 3.1. A model trained on more Sinhala would probably loop less too. I haven't tested that yet. It's the obvious next Bench Log.</li>
+        <li><b>Pick a model that knows your language.</b> Part 1 already shows the difference: Gemma 2's tokenizer needs 3.4x for Sinhala and GPT-4o's needs 2.4x, against 7.5x on Llama 3.1. A model trained on more Sinhala would probably loop less too. I haven't tested that yet. It's the obvious next Case File.</li>
         <li><b>Try some randomness or a repeat penalty.</b> Ollama has a <code>repeat_penalty</code> setting, and a temperature above 0 can also knock a model out of a loop. Both are untested here. I kept them fixed so the runs could be compared.</li>
       </ul>
 
@@ -348,7 +350,7 @@ ar,144,11,45587,22528,0.494,76`;
         <li>I didn't check if the answers were correct. Only how long they were, what language they were in, and whether they looped.</li>
         <li>Temperature 0 and a fixed seed make it easier for a loop to keep going. With normal settings the model might escape some of them.</li>
         <li>The 2,048 limit decides how much a loop costs. A higher limit would make loops even more expensive. If you run a real service, set a limit and watch for loops.</li>
-        <li>It's GPU energy only, on one T4, 16 at a time. The rest of the server isn't counted. Bench Log #5 explains what that leaves out.</li>
+        <li>It's GPU energy only, on one T4, 16 at a time. The rest of the server isn't counted. Case File #5 explains what that leaves out.</li>
         <li>Two runs (Sinhala in round 2, Tamil in round 3) each had one failed request that got retried. Their energy includes the failed part. The medians mostly hide it.</li>
         <li>In round 3, Chinese took 102 seconds instead of 66, for about the same number of tokens. I don't know why. The median uses the other two.</li>
         <li>The per-token table uses Llama 3.1's tokenizer for both questions and answers. A paid API runs a different model with a different tokenizer, so its answers, and its loops, would be different.</li>
@@ -359,7 +361,7 @@ ar,144,11,45587,22528,0.494,76`;
       <div class="er-term"><pre><code><span class="ln">git clone https://github.com/nimeshmora/shipping-ai-agents.git</span><span class="ln">cd shipping-ai-agents/tools/lang-tokens</span><span class="ln">pip install tokenizers==0.21.0 tiktoken==0.8.0</span><span class="ln">python3 count.py</span></code></pre></div>
       <p>Part 2 needs an NVIDIA GPU with Ollama and the model from the setup above. It takes about 1 hour 45 minutes on a T4:</p>
       <div class="er-term"><pre><code><span class="ln">bash tools/lang-tokens/run_gpu.sh 2&gt;&amp;1 | tee run.log</span><span class="ln">cd tools/gpu-energy &amp;&amp; python3 ../lang-tokens/loops.py</span></code></pre></div>
-      <p>Want to try your own language? Put the 48 questions in <code>questions/</code>, one per line, same order, and add it to the lists in the scripts. If you run it, or you can fix my Sinhala or Tamil, <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #6] My language token numbers')}`}>send it over here</a>.</p>
+      <p>Want to try your own language? Put the 48 questions in <code>questions/</code>, one per line, same order, and add it to the lists in the scripts. If you run it, or you can fix my Sinhala or Tamil, <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #6] My language token numbers')}`}>send it over here</a>.</p>
       <p>Once I was done, I stopped the GPU server:</p>
       <figure class="bl-shot"><img src={f('20-stop-gpu-server.webp')} width="1280" height="617" loading="lazy" alt="KodeBox dashboard: Stop on lang-tokens-gpu, the confirmation dialog, and the server going to Stopping" /></figure>
 
@@ -373,7 +375,7 @@ ar,144,11,45587,22528,0.494,76`;
       <BenchLogSeries slug="same-question-seven-languages" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #6 at a glance">
+    <aside class="bl-side" aria-label="Case File #6 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">Wait for one answer</p>
         <ul class="bl-meter">

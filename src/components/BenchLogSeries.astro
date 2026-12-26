@@ -1,5 +1,5 @@
 ---
-// Series navigation on a Bench Log page.
+// Series navigation on a Case File page.
 //   <BenchLogSeries slug="..." part="list" />  the "In this series" list for the side panel
 //   <BenchLogSeries slug="..." part="nav" />   previous / next log cards at the end of the article
 // The logs and their order come from src/lib/benchlogs.ts (newest first).
@@ -14,8 +14,8 @@ const next = i >= 0 && i < byNumber.length - 1 ? byNumber[i + 1] : null;
 const no = (n: number) => String(n).padStart(2, '0');
 ---
 {part === 'list' && (
-  <nav class="bls-list" aria-label="Bench Logs in this series">
-    <p class="bl-card-tag">In this series</p>
+  <nav class="bls-list" aria-label="Case Files in this series">
+    <p class="bl-card-tag">GPU Case Files</p>
     <ol>
       {benchLogs.map((l) => (
         <li>
@@ -29,22 +29,22 @@ const no = (n: number) => String(n).padStart(2, '0');
   </nav>
 )}
 {part === 'nav' && (
-  <nav class="bls-nav" aria-label="Previous and next Bench Log">
+  <nav class="bls-nav" aria-label="Previous and next Case File">
     {prev ? (
       <a class="bls-step prev" href={url(`engine-room/logs/${prev.slug}/`)}>
-        <span class="bls-dir">&larr; Previous log #{no(prev.number)}</span>
+        <span class="bls-dir">&larr; Previous case #{no(prev.number)}</span>
         <b>{prev.title}</b>
       </a>
     ) : <span class="bls-step empty" aria-hidden="true"></span>}
     {next ? (
       <a class="bls-step next" href={url(`engine-room/logs/${next.slug}/`)}>
-        <span class="bls-dir">Next log #{no(next.number)} &rarr;</span>
+        <span class="bls-dir">Next case #{no(next.number)} &rarr;</span>
         <b>{next.title}</b>
       </a>
     ) : (
       <a class="bls-step next soon" href={url('engine-room/')}>
-        <span class="bls-dir">Log #{no(byNumber[byNumber.length - 1].number + 1)}: not run yet</span>
-        <b>See all Bench Logs</b>
+        <span class="bls-dir">Case #{no(byNumber[byNumber.length - 1].number + 1)}: not run yet</span>
+        <b>See all Case Files</b>
       </a>
     )}
   </nav>

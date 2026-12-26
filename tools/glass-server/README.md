@@ -2,7 +2,7 @@
 
 A small AI server with a glass wall. Every question goes through a gateway that times each step and shows it live on a web page: waiting for a seat, which pod it went to, reading the question, writing the answer, how many memory blocks it used, who it shared the GPU with, and the GPU energy it used. At the end you get a receipt.
 
-Used in [Bench Log #8](https://nimeshmora.github.io/shipping-ai-agents/engine-room/logs/glass-ai-server/).
+Used in [Case File #8](https://nimeshmora.github.io/shipping-ai-agents/engine-room/logs/glass-ai-server/).
 
 ```
 gateway/app.py          the gateway (FastAPI): seats, timing, energy, live view
@@ -62,4 +62,4 @@ This was built for a private test. Before letting strangers use it:
 - There's no filter on what people can ask.
 - A new pod is slow on its first questions. Send it a warm-up question before it's marked ready.
 
-Since the Bench Log #8 run I fixed two display bugs (the "questions ahead of you" count was one too high, and the step text showed a different token count from the receipt) and renamed the gateway's port setting to `GLASS_VLLM_PORT`. These changes have not been run on a GPU yet.
+Since the Case File #8 run I fixed two display bugs (the "questions ahead of you" count was one too high, and the step text showed a different token count from the receipt) and renamed the gateway's port setting to `GLASS_VLLM_PORT`. These changes have not been run on a GPU yet.

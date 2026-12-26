@@ -1,7 +1,7 @@
 ---
 // The AI Infrastructure Lab's opening explainer: how AI models run on a GPU, in tabs, from the machine to Kubernetes.
 // Hardware numbers are published specs (NVIDIA data sheets). The memory and speed tools are estimates and say so;
-// measured numbers come from the Bench Logs and link to them. The "Real T4 runs" tab is GpuStory.
+// measured numbers come from the Case Files and link to them. The "Real T4 runs" tab is GpuStory.
 import { url } from '../../lib/url';
 import GpuStory from './GpuStory.astro';
 const tabs = [
@@ -41,7 +41,7 @@ const tabs = [
         <button type="button" class="viz-btn" data-act="load">Load the model</button>
         <button type="button" class="viz-btn" data-act="write">Write some tokens</button>
       </div>
-      <p class="viz-src">T4 numbers from NVIDIA's data sheet. The 4 cores and 16 GB of RAM are the KodeBox server from the <a href={url('engine-room/logs/will-it-fit/')}>Bench Logs</a>.</p>
+      <p class="viz-src">T4 numbers from NVIDIA's data sheet. The 4 cores and 16 GB of RAM are the KodeBox server from the <a href={url('engine-room/logs/will-it-fit/')}>Case Files</a>.</p>
     </div>
   </div>
 
@@ -100,7 +100,7 @@ const tabs = [
         <span><i style="background:var(--vz-cpu)"></i>does not fit</span>
       </div>
       <p class="fit-verdict" data-o="verdict"></p>
-      <p class="viz-src">An estimate: weights = parameters × bytes per weight (about 0.61 for 4-bit and 1.06 for 8-bit in llama.cpp's formats), KV cache = 2 × layers × KV heads × head size × bytes × tokens × people. Real servers also need a little working memory. On the T4 it matched our runs closely: 8B 4-bit at 4K comes to 5.4 GB here, and we measured 5,161 MiB (<a href={url('engine-room/logs/will-it-fit/')}>Bench Log #1</a>).</p>
+      <p class="viz-src">An estimate: weights = parameters × bytes per weight (about 0.61 for 4-bit and 1.06 for 8-bit in llama.cpp's formats), KV cache = 2 × layers × KV heads × head size × bytes × tokens × people. Real servers also need a little working memory. On the T4 it matched our runs closely: 8B 4-bit at 4K comes to 5.4 GB here, and we measured 5,161 MiB (<a href={url('engine-room/logs/will-it-fit/')}>Case File #1</a>).</p>
     </div>
   </div>
 
@@ -114,7 +114,7 @@ const tabs = [
       </div>
       <div class="bt-users"></div>
       <p class="viz-why" data-o="bnote"></p>
-      <p class="viz-src">Measured in <a href={url('engine-room/logs/k8s-gpu-sharing/')}>Bench Log #3</a>: one vLLM server on a T4 wrote 31.8 tokens a second for 1 person and 481.5 in total for 16 people.</p>
+      <p class="viz-src">Measured in <a href={url('engine-room/logs/k8s-gpu-sharing/')}>Case File #3</a>: one vLLM server on a T4 wrote 31.8 tokens a second for 1 person and 481.5 in total for 16 people.</p>
     </div>
   </div>
 
@@ -135,7 +135,7 @@ const tabs = [
       </div>
       <div class="hw-btns"><button type="button" class="viz-btn" data-act="kadd">Add a pod</button><button type="button" class="viz-btn" data-act="kclear">Clear</button></div>
       <p class="viz-why" data-o="knote"></p>
-      <p class="viz-src">Time-slicing is what the KodeBox "Kubernetes on GPU" template uses, with 4 slots; <a href={url('engine-room/logs/k8s-gpu-sharing/')}>Bench Log #3</a> shows what happened. MPS and MIG are from NVIDIA's docs; MIG needs newer cards such as the A100 or H100.</p>
+      <p class="viz-src">Time-slicing is what the KodeBox "Kubernetes on GPU" template uses, with 4 slots; <a href={url('engine-room/logs/k8s-gpu-sharing/')}>Case File #3</a> shows what happened. MPS and MIG are from NVIDIA's docs; MIG needs newer cards such as the A100 or H100.</p>
     </div>
   </div>
 
@@ -159,7 +159,7 @@ const tabs = [
 
   <!-- 7. REAL T4 RUNS -->
   <div class="hw-panel" role="tabpanel" id="hwp-real" aria-labelledby="hwt-real" hidden>
-    <p class="hw-lead">The same ideas, measured on a real 16 GB NVIDIA T4 in the Bench Logs. Click a step, or let it play.</p>
+    <p class="hw-lead">The same ideas, measured on a real 16 GB NVIDIA T4 in the Case Files. Click a step, or let it play.</p>
     <GpuStory />
   </div>
 
@@ -289,7 +289,7 @@ const tabs = [
       const box = q('.hw-machine');
       const info: Record<string, [string, string]> = {
         disk: ['Disk', 'Where the model file lives when nothing is running. Loading a model means copying it from the disk into memory first.'],
-        cpu: ['CPU', 'The main processor: a few strong cores that do one thing after another. It runs the program, but it is slow at model maths. In Bench Log #1 the same model wrote 3 tokens a second on the CPU and 41 on the GPU.'],
+        cpu: ['CPU', 'The main processor: a few strong cores that do one thing after another. It runs the program, but it is slow at model maths. In Case File #1 the same model wrote 3 tokens a second on the CPU and 41 on the GPU.'],
         ram: ['RAM', 'The computer\'s main memory, used by the CPU. If a model does not fit on the GPU, the part that spills over sits here and runs on the CPU, and everything slows down.'],
         pcie: ['PCIe link', 'The road between the CPU side and the GPU. The T4 uses PCIe Gen3 x16, about 16 GB a second each way. Fine for loading a model once, far too slow to read it again for every token.'],
         gpu: ['GPU', 'The graphics card that does the AI maths. It has its own cores and its own memory (VRAM). The T4 is a data-centre card from 2018 that uses 70 watts.'],
@@ -348,8 +348,8 @@ const tabs = [
       const calc = () => {
         q('[data-o="ceil"]', box).textContent = '≈ ' + Math.round(bw / size);
         q('[data-o="ceilnote"]', box).textContent = bw === 320
-          ? (size === 16 ? 'On the T4 this one does not even fit: it is 16 GB and the T4 has about 15 GiB usable. We measured 8.6 tokens a second with part of it on the CPU (Bench Log #1).'
-            : `An upper limit, not a promise. On our T4 we measured ${size === 4.9 ? '41' : '29.6'} tokens a second (Bench Log #1). Real runs lose time to other work.`)
+          ? (size === 16 ? 'On the T4 this one does not even fit: it is 16 GB and the T4 has about 15 GiB usable. We measured 8.6 tokens a second with part of it on the CPU (Case File #1).'
+            : `An upper limit, not a promise. On our T4 we measured ${size === 4.9 ? '41' : '29.6'} tokens a second (Case File #1). Real runs lose time to other work.`)
           : 'An upper limit worked out from the published memory speed, not measured here. Memory speeds from NVIDIA: L4 300 GB/s, A100 80GB SXM 2,039 GB/s, H100 SXM 3,350 GB/s.';
       };
       pick('gpu', (v) => { bw = gpus[v]; calc(); });
@@ -413,7 +413,7 @@ const tabs = [
         none: { n: 1, gpu: 'One T4, not shared', slots: 'nvidia.com/gpu: 1', label: 'whole GPU',
           note: 'One GPU, one pod. The next pod waits in Pending until the GPU is free. Simple and safe, but the GPU can sit half idle.' },
         ts: { n: 4, gpu: 'One T4, shared by turns (time-slicing)', slots: 'nvidia.com/gpu: 4', label: 'takes turns',
-          note: 'The device plugin says there are 4 GPUs. Pods take turns on the one real GPU. Memory is not split: one pod can take most of it, and the next one crashes. In Bench Log #3, two vLLM pods on default settings did exactly that.' },
+          note: 'The device plugin says there are 4 GPUs. Pods take turns on the one real GPU. Memory is not split: one pod can take most of it, and the next one crashes. In Case File #3, two vLLM pods on default settings did exactly that.' },
         mps: { n: 4, gpu: 'One T4, soft slices (MPS)', slots: 'nvidia.com/gpu: 4', label: '¼ of the memory',
           note: 'Also 4 slots, but each pod gets its own share of the memory, and pods run at the same time instead of taking turns. A crash in one pod can still affect the others.' },
         mig: { n: 7, gpu: 'One A100 or H100, hard slices (MIG)', slots: 'up to 7 MIG slices', label: 'own memory and cores',

@@ -1,6 +1,7 @@
 ---
-// Bench Log #3. Every number on this page comes from the run on 27 Nov 2026.
+// Case File #3. Every number on this page comes from the run on 27 Nov 2026.
 // The raw GIFs, screenshots and run notes are in social/bench-log-03/ (not published).
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -29,12 +30,12 @@ resources:
   requests: {cpu: 500m, memory: 3Gi, nvidia.com/gpu: 1}
   limits: {cpu: "2", memory: 6Gi, nvidia.com/gpu: 1}`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/03/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I ran vLLM pods on one 16 GB NVIDIA T4 shared four ways on Kubernetes, saw where they crash, and compared four small pods with one big pod using the same memory.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/03/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I ran vLLM pods on one 16 GB NVIDIA T4 shared four ways on Kubernetes, saw where they crash, and compared four small pods with one big pod using the same memory.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">Kubernetes said I had 4 GPUs. I had one, shared four ways. I put model servers on it until they broke, then measured what the sharing really gives you.</p>
           <ul class="bl-kit">
@@ -45,6 +46,7 @@ resources:
             <li>Qwen3-0.6B</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -53,7 +55,7 @@ resources:
     <article class="bl-main">
 
       <h2>Why I did this</h2>
-      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Bench Log #1</a> and <a href={url('engine-room/logs/long-context/')}>#2</a> one person talked to one model. Real apps have many people, and they often run on Kubernetes. GPUs are expensive, so a common idea is to share one GPU between several pods. I wanted to see what that sharing really does: what breaks, and whether it is a good way to serve more people.</p>
+      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Case File #1</a> and <a href={url('engine-room/logs/long-context/')}>#2</a> one person talked to one model. Real apps have many people, and they often run on Kubernetes. GPUs are expensive, so a common idea is to share one GPU between several pods. I wanted to see what that sharing really does: what breaks, and whether it is a good way to serve more people.</p>
 
       <h2>The machine</h2>
       <p>A KodeBox from the "Kubernetes on GPU" template: an NVIDIA Tesla T4 (15,360 MiB), 4 vCPU, 16 GB RAM and a 75 GB disk, in US East. It comes with a one-node k3s v1.36.5 cluster, the NVIDIA device plugin v0.20.1, the vLLM v0.31.0 image and the Qwen3-0.6B model already on disk, so nothing had to download.</p>
@@ -164,7 +166,7 @@ resources:
 
       <h2>What this test does not tell you</h2>
       <ul>
-        <li>Big models. Qwen3-0.6B is tiny, 1.12 GiB on the GPU. With a bigger model there is much less room to share. An 8B model in 16-bit would not fit on this card even once (<a href={url('engine-room/logs/will-it-fit/')}>Bench Log #1</a>).</li>
+        <li>Big models. Qwen3-0.6B is tiny, 1.12 GiB on the GPU. With a bigger model there is much less room to share. An 8B model in 16-bit would not fit on this card even once (<a href={url('engine-room/logs/will-it-fit/')}>Case File #1</a>).</li>
         <li>Top speed. I used <code>--enforce-eager</code>, like the template. vLLM is usually faster without it, but it then needs more memory and more time to start.</li>
         <li>The test script ran on the same 4 vCPU machine as the pods, so it took some CPU from them.</li>
         <li>Other ways to split a GPU. The T4 cannot split itself into hard slices with their own memory (NVIDIA calls that MIG; it needs cards like the A100 or H100). I did not try NVIDIA MPS.</li>
@@ -175,7 +177,7 @@ resources:
       <h2>Try it yourself</h2>
       <p>On a Kubernetes node with an NVIDIA GPU, the device plugin with time-slicing on, the <code>vllm/vllm-openai:v0.31.0</code> image and Qwen3-0.6B in <code>/var/lib/kk-hf</code> (that is how the KodeBox template comes; change the paths in the script for your own setup):</p>
       <div class="er-term"><pre><code><span class="ln">./gpu-pods.sh default 2</span><span class="ln">./gpu-pods.sh share 1 0.18   # then 2, 3, 4, waiting for each</span><span class="ln">python3 bench3.py 16 share</span><span class="ln">kubectl delete deployment share</span><span class="ln">./gpu-pods.sh solo 1 0.72</span><span class="ln">python3 bench3.py 16 solo</span></code></pre></div>
-      <p>Ran it on a different GPU? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #3] My numbers')}`}>Send me your numbers</a>. I'd like to see them.</p>
+      <p>Ran it on a different GPU? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #3] My numbers')}`}>Send me your numbers</a>. I'd like to see them.</p>
 
       <RunItBox number={3} servers={[
         { template: 'Kubernetes on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, a one-node k3s cluster, the vLLM image and Qwen3-0.6B already on disk', minutes: 65, stop: 6, credits: 27 },
@@ -184,7 +186,7 @@ resources:
       <BenchLogSeries slug="k8s-gpu-sharing" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #3 at a glance">
+    <aside class="bl-side" aria-label="Case File #3 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">

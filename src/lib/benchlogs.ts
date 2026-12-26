@@ -1,4 +1,4 @@
-// Bench Logs: write-ups of real runs on a real GPU, shown on the GPU Corner page (/engine-room/).
+// Case Files: write-ups of real runs on a real GPU, shown on the GPU Corner page (/engine-room/).
 // Each log has its own page in src/pages/engine-room/logs/ and its files in public/bench-logs/<number>/.
 // Add a new log at the top.
 export type BenchLog = {

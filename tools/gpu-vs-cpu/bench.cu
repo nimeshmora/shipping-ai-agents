@@ -5,7 +5,7 @@
 //   2. brighten    : y = 1.5 * x + 0.25 on 1,000 .. 100,000,000 numbers
 //   3. chain       : one chain of 100,000,000 steps, each needs the last
 //   4. many chains : 1,048,576 separate chains of 2,000 steps
-// Results on a Tesla T4: Bench Log #7 (engine-room/logs/gpu-vs-cpu/).
+// Results on a Tesla T4: Case File #7 (engine-room/logs/gpu-vs-cpu/).
 //
 // Fair play:
 //   - GPU times include copying data to the GPU and back ("end to end"); the GPU-only time is shown too.

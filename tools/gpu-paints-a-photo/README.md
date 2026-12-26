@@ -1,6 +1,6 @@
 # gpu-paints-a-photo
 
-The code from [Bench Log #9: What is CUDA? I made a GPU paint a photo](https://nimeshmora.github.io/shipping-ai-agents/engine-room/logs/what-is-cuda/).
+The code from [Case File #9: What is CUDA? I made a GPU paint a photo](https://nimeshmora.github.io/shipping-ai-agents/engine-room/logs/what-is-cuda/).
 
 | File | What it does |
 |---|---|

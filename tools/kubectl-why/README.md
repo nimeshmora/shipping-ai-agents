@@ -36,7 +36,7 @@ What this told me:
 
 Rows 1 and 2 aren't exactly the same test: Ollama runs a 4-bit copy of the model and vLLM runs the full 16-bit one, and the clusters are different (kind vs k3s). So don't read too much into 9 vs 8.
 
-The full answers and my scoring are in the Bench Log.
+The full answers and my scoring are in the Case File.
 
 ## Words you'll see
 

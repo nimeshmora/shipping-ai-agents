@@ -1,0 +1,24 @@
+---
+// A notebook shown like a technical book in an online shop: a printed cover with the title, a subtitle, a full-width
+// picture and the authors, turned a little so the pages show. More chapters make a thicker book.
+// Used on the front page shelf (NotebookCard) and the Notebooks page. Styles: src/styles/theme.css (.bk).
+import Sketch from './Sketch.astro';
+import { url } from '../lib/url';
+import { coverColor, type Notebook } from '../lib/notebooks';
+const { n, chapters, as: Title = 'h3' } = Astro.props as { n: Notebook; chapters: number; as?: 'h2' | 'h3' };
+// The tagline, or else the first sentence of the blurb.
+const line = n.tagline ?? (n.blurb.match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? n.blurb);
+const { bg, ink } = coverColor(n);
+const thick = Math.min(56, 26 + chapters * 2);
+---
+<a class="bk" href={url(`notebooks/${n.slug}/`)} style={`--c:${bg};--ct:${ink};--w:${thick}px`}>
+  <div class="bk-book">
+    <div class="bk-back" aria-hidden="true"></div>
+    <div class="bk-pages" aria-hidden="true"></div>
+    <div class="bk-cover">
+      <div class="bk-title"><Title>{n.title}</Title><p>{line}</p></div>
+      <div class="bk-pic" aria-hidden="true"><Sketch name={n.cover} /></div>
+      <p class="bk-by"><span>Nimesha &amp; Community</span><img src={url('favicon.svg')} alt="" width="24" height="24" /></p>
+    </div>
+  </div>
+</a>

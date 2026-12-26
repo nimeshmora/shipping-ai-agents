@@ -1,7 +1,8 @@
 ---
-// Bench Log #11. Every output on this page comes from the run on 24 Dec 2026 (KodeBox log, IST).
+// Case File #11. Every output on this page comes from the run on 24 Dec 2026 (KodeBox log, IST).
 // Raw notes: social/mini-klustered/RUN-NOTES.md and the breaker's answer key (not published).
 // The animations replay the real terminal frames; the cluster pictures are drawn from what the cluster showed.
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -19,12 +20,12 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
   -H 'Content-Type: application/json' \\
   -d '{"model":"Qwen/Qwen3-0.6B","messages":[{"role":"user","content":"What is Kubernetes? One sentence."}],"max_tokens":60,"chat_template_kwargs":{"enable_thinking":false}}'`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/11/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI agent to break my GPU Kubernetes cluster in 5 ways and hide what it did. Then I fixed it live, one clue at a time, until the model answered again. A small warm-up for Klustered Season 1 by KodeKloud and Rawkode Academy, where two engineers break each other's clusters and race to fix them, live from 13 January 2027.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/11/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I asked an AI agent to break my GPU Kubernetes cluster in 5 ways and hide what it did. Then I fixed it live, one clue at a time, until the model answered again. A small warm-up for Klustered Season 1 by KodeKloud and Rawkode Academy, where two engineers break each other's clusters and race to fix them, live from 13 January 2027.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">In real work you don't build clusters from scratch every day. You fix broken ones, often broken by someone else. So I asked an AI to break mine, and I fixed it without knowing what it did.</p>
           <ul class="bl-kit">
@@ -34,6 +35,7 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
             <li>vLLM 0.31, Qwen3 0.6B</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -201,7 +203,7 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
       <BenchLogSeries slug="ai-broke-my-cluster" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #11 at a glance">
+    <aside class="bl-side" aria-label="Case File #11 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">5 broken things, found in this order</p>
         <ul class="bl-meter">

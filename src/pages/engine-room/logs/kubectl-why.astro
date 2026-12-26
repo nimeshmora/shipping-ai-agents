@@ -1,6 +1,7 @@
 ---
-// Bench Log #4. Every number and every model answer on this page comes from the runs on 29 Nov 2026.
+// Case File #4. Every number and every model answer on this page comes from the runs on 29 Nov 2026.
 // The raw GIFs and run notes are in social/bench-log-04/ (not published). The tool is in tools/kubectl-why/.
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -32,12 +33,12 @@ uploads          0/1     Pending                      0             64s
 users-api        0/1     Error                        3 (38s ago)   64s
 video-encoder    0/1     Pending                      0             64s`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/04/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I broke 10 Kubernetes pods on purpose and asked a small AI model on my own server why each one was broken: first on 2 CPUs, then on an NVIDIA T4 inside Kubernetes. Here is what it got right, what it got wrong, and the tool so you can try it.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/04/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I broke 10 Kubernetes pods on purpose and asked a small AI model on my own server why each one was broken: first on 2 CPUs, then on an NVIDIA T4 inside Kubernetes. Here is what it got right, what it got wrong, and the tool so you can try it.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">I broke 10 Kubernetes pods on purpose. Then I asked a small AI model, running on my own server, to tell me why. First on 2 CPUs, then on a GPU.</p>
           <ul class="bl-kit">
@@ -48,6 +49,7 @@ video-encoder    0/1     Pending                      0             64s`;
             <li>Qwen3 1.7B and 4B</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -58,7 +60,7 @@ video-encoder    0/1     Pending                      0             64s`;
       <h2>Why I did this</h2>
       <p>If you use Kubernetes, you've seen this: a pod that won't start, and a status like <code>CrashLoopBackOff</code> or <code>Pending</code>. The answer is nearly always in <code>kubectl describe pod</code> or the pod's logs. But there's a lot of text, and when you're new you don't know which line matters.</p>
       <p>You could paste it all into a big AI chat. But logs often have passwords, tokens and internal names in them, and then they're on someone else's server. So I wanted to know: can a <b>small</b> model, running on <b>my own</b> server, read that text and tell me what's wrong?</p>
-      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Bench Logs #1 to #3</a> I measured speed and memory. This time I measured something you actually use: did it get the answer right?</p>
+      <p>In <a href={url('engine-room/logs/will-it-fit/')}>Case Files #1 to #3</a> I measured speed and memory. This time I measured something you actually use: did it get the answer right?</p>
 
       <h2>The tool: <code>kubectl why</code></h2>
       <p>I wrote a small tool for this. You type <code>kubectl why</code> and a pod name. It reads what Kubernetes knows about that pod and asks the model for three lines: the problem, why, and a fix.</p>
@@ -151,7 +153,7 @@ video-encoder    0/1     Pending                      0             64s`;
       <figure class="bl-shot"><img src={f('12-stop-the-docker-server.webp')} width="1200" height="593" loading="lazy" alt="KodeBox dashboard: stopping the kubectl-why-cpu server, which goes from Running to Stopped" /></figure>
 
       <h2>Part 2: on a GPU, inside Kubernetes</h2>
-      <p>Now the same thing on a GPU. I started my KodeBox from <a href={url('engine-room/logs/k8s-gpu-sharing/')}>Bench Log #3</a> again. It's the "Kubernetes on GPU" template: an NVIDIA Tesla T4 with 16 GB, 4 vCPUs, 16 GB RAM, and a one-node k3s cluster that can already hand out the GPU to pods.</p>
+      <p>Now the same thing on a GPU. I started my KodeBox from <a href={url('engine-room/logs/k8s-gpu-sharing/')}>Case File #3</a> again. It's the "Kubernetes on GPU" template: an NVIDIA Tesla T4 with 16 GB, 4 vCPUs, 16 GB RAM, and a one-node k3s cluster that can already hand out the GPU to pods.</p>
       <p>This time the model runs <b>inside</b> Kubernetes, as a pod, like it would at work. The tool and the broken pods are the same.</p>
       {[
         shot('13-start-the-gpu-kubernetes-server.webp', 'KodeBox dashboard: starting the stopped k8s-gpu-share server, from Starting to Running'),
@@ -168,7 +170,7 @@ video-encoder    0/1     Pending                      0             64s`;
       <p>vLLM runs the full 16-bit model, not the 4-bit one Ollama used. The pod took about 6 minutes to be ready. Most of that wasn't the download: loading the weights took 27.6 seconds, then vLLM spent 95.9 seconds getting ready, including 36.4 seconds compiling the model for this GPU. The model took 3.22 GiB of GPU memory.</p>
       <p>You'll see <code>Cannot use FA version 2 ... compute capability &gt;= 8</code> in its log. That's fine. The T4 is too old for one fast method, so vLLM uses another one.</p>
       <figure class="bl-shot"><img src={f('15-serve-the-model-on-the-gpu.webp')} width="1200" height="593" loading="lazy" alt="Terminal: serve-model.sh creates the why-model deployment and service, the vLLM logs show the model loading, and the pod becomes Ready" /></figure>
-      <p>One thing surprised me. <code>nvidia-smi</code> said 12,227 MiB of the GPU was used, for a model that's 3.22 GiB. That's on purpose: I told vLLM it could use 85% of the GPU, and it grabs the rest at the start for the <b>KV cache</b>, its notes on each chat (<a href={url('engine-room/logs/long-context/')}>Bench Log #2</a> is all about that). Here that was room for 74,464 tokens.</p>
+      <p>One thing surprised me. <code>nvidia-smi</code> said 12,227 MiB of the GPU was used, for a model that's 3.22 GiB. That's on purpose: I told vLLM it could use 85% of the GPU, and it grabs the rest at the start for the <b>KV cache</b>, its notes on each chat (<a href={url('engine-room/logs/long-context/')}>Case File #2</a> is all about that). Here that was room for 74,464 tokens.</p>
 
       <h3>Asking it, on the GPU</h3>
       <p>To point the tool at the model, I used the Service's address inside the cluster. On a one-node cluster like this, the server itself can reach it:</p>
@@ -231,7 +233,7 @@ video-encoder    0/1     Pending                      0             64s`;
       <h2>Try it yourself</h2>
       <p>The tool, the 10 broken pods, the answer key and the GPU script are all in <a href={TOOL}>tools/kubectl-why</a>. The README walks through both parts step by step. Part 1 works on any machine with Docker, even a laptop.</p>
       <div class="er-term"><pre><code><span class="ln">git clone https://github.com/nimeshmora/shipping-ai-agents.git</span><span class="ln">cd shipping-ai-agents/tools/kubectl-why</span><span class="ln">kubectl apply -f broken-pods/</span><span class="ln">kubectl why video-encoder -n why-demo</span></code></pre></div>
-      <p>Try to solve a few pods yourself before you ask the model. It's good practice. Tried another model? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #4] My scores')}`}>Send me your scores</a>. I'd like to see them.</p>
+      <p>Try to solve a few pods yourself before you ask the model. It's good practice. Tried another model? <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #4] My scores')}`}>Send me your scores</a>. I'd like to see them.</p>
 
       <RunItBox number={4} servers={[
         { template: 'Docker', spec: '2 vCPUs, 8 GB RAM, no GPU', minutes: 44, credits: 6 },
@@ -241,7 +243,7 @@ video-encoder    0/1     Pending                      0             64s`;
       <BenchLogSeries slug="kubectl-why" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #4 at a glance">
+    <aside class="bl-side" aria-label="Case File #4 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">At a glance</p>
         <ul class="bl-meter">

@@ -1,7 +1,8 @@
 ---
-// Bench Log #8. Every number on this page comes from the run on 8 Dec 2026 (18:16 to 18:49 IST, KodeBox log).
+// Case File #8. Every number on this page comes from the run on 8 Dec 2026 (18:16 to 18:49 IST, KodeBox log).
 // Raw notes: social/glass-ai-server/RUN-NOTES.md (not published). The code is tools/glass-server/.
 // The step-*.webp stills are single frames from the same recordings.
+import CaseCover from '../../../components/CaseCover.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -24,12 +25,12 @@ const path = `your browser
   -> vLLM pod         Qwen3-0.6B on the T4: reads the question, writes the answer
   -> back to you      word by word, then a receipt`;
 ---
-<Base title={`Bench Log #${log.number}: ${log.title}`} image="bench-logs/08/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I built a small AI server on one Tesla T4 with Kubernetes and vLLM, put a glass wall on it, and followed my own question through it: the door, the waiting line, a seat on the GPU, reading, writing, the KV cache. Then I swapped the model while 10 people kept asking. 927 answers, 0 dropped.">
+<Base title={`Case File #${log.number}: ${log.title}`} image="bench-logs/08/share.png" page="hub" where="Nimesha's AI Infrastructure Lab" description="I built a small AI server on one Tesla T4 with Kubernetes and vLLM, put a glass wall on it, and followed my own question through it: the door, the waiting line, a seat on the GPU, reading, writing, the KV cache. Then I swapped the model while 10 people kept asking. 927 answers, 0 dropped.">
   <div slot="top" class="band hero-band">
     <div class="wrap">
       <section class="hero er-hero bl-hero">
         <div class="er-hero-text">
-          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Bench Log #{log.number}</p>
+          <p class="eyebrow"><a href={url('engine-room/')}>AI Infrastructure Lab</a> / Case File #{log.number}</p>
           <h1 class="hero-title">{log.title}</h1>
           <p class="hero-sub">When you ask an AI chat a question, the answer just appears. I wanted to see what happens in between, so I built a small AI server on one GPU, put a glass wall on it, and followed my own question all the way through. Then I changed the model while people were still using it.</p>
           <ul class="bl-kit">
@@ -39,6 +40,7 @@ const path = `your browser
             <li>Qwen3-0.6B, then 1.7B</li>
           </ul>
         </div>
+        <CaseCover n={log.number} />
       </section>
     </div>
   </div>
@@ -132,7 +134,7 @@ const path = `your browser
       <figure class="bl-shot"><img src={f('receipts.webp')} width="890" height="290" loading="lazy" alt="Two receipts. Alone: speed 33.2 tokens/s, shared the GPU with 0 other questions, biggest batch 1. In a 14-person crowd: speed 31.7 tokens/s, shared the GPU with 11 other questions, biggest batch 8. Speed and sharing rows marked in red" /></figure>
       <p>In the crowd my question shared the GPU with 11 others and sat in a batch of 8. It still got 31.7 tokens a second against 33.2 alone.</p>
       <p>That's batching, and it's why one GPU can serve many people. At every decode step the GPU has to read all the model's weights from its memory, and that's the slow part. Reading them once and using them to write the next token for 8 questions costs about the same time as doing it for one. vLLM keeps adding new questions into the running batch as seats free up (continuous batching), so the GPU rarely waits for a whole batch to finish.</p>
-      <p>The T4 was only about 40% busy during the crowd. A small model like this leaves a lot of room. (The gateway also splits the GPU's energy between the questions. Each answer used about 6 times less of it in the crowd than alone, but energy is for another post. <a href={url('engine-room/logs/energy-per-answer/')}>Bench Log #5</a> measured that properly.)</p>
+      <p>The T4 was only about 40% busy during the crowd. A small model like this leaves a lot of room. (The gateway also splits the GPU's energy between the questions. Each answer used about 6 times less of it in the crowd than alone, but energy is for another post. <a href={url('engine-room/logs/energy-per-answer/')}>Case File #5</a> measured that properly.)</p>
 
       <h2>Changing the model while people use it</h2>
       <p>This is the part I most wanted to see. I started a 7-minute crowd of 10 people, and while it ran, I changed the model from Qwen3-0.6B to Qwen3-1.7B:</p>
@@ -191,7 +193,7 @@ const path = `your browser
       <p>The gateway, the page, the manifests and <code>crowd.py</code> are in <a href={TOOL}>tools/glass-server</a>. On a "Kubernetes on GPU" KodeBox, copy the folder over and run:</p>
       <div class="er-term"><pre><code><span class="ln">docker build -t glass-gateway:1 gateway</span><span class="ln">kubectl create namespace glass</span><span class="ln">kubectl apply -f k8s/vllm.yaml -f k8s/gateway.yaml</span><span class="ln">kubectl -n glass rollout status deploy/vllm --timeout=300s</span></code></pre></div>
       <p>Open port 30080 to your own IP only in the KodeBox firewall, then go to <code>http://&lt;server-ip&gt;:30080/</code>. The <a href={TOOL}>README</a> says what isn't ready for strangers yet. Since the run I've fixed two small display bugs on the page, so it may look slightly different from the recordings.</p>
-      <p>If you try it with another model or more seats, I'd like to see your receipts. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Bench Log #8] My glass server receipts')}`}>Send them here</a>.</p>
+      <p>If you try it with another model or more seats, I'd like to see your receipts. <a href={`${REPO}/issues/new?title=${encodeURIComponent('[Case File #8] My glass server receipts')}`}>Send them here</a>.</p>
 
       <RunItBox number={8} servers={[
         { template: 'Kubernetes on GPU', spec: 'an NVIDIA Tesla T4, 4 vCPUs, 16 GB RAM, k3s with the GPU device plugin, and vLLM with Qwen3-0.6B ready to go', minutes: 33, stop: 7, credits: 11 },
@@ -200,7 +202,7 @@ const path = `your browser
       <BenchLogSeries slug="glass-ai-server" part="nav" />
     </article>
 
-    <aside class="bl-side" aria-label="Bench Log #8 at a glance">
+    <aside class="bl-side" aria-label="Case File #8 at a glance">
       <div class="bl-card">
         <p class="bl-card-tag">My question, step by step</p>
         <ul class="bl-meter">

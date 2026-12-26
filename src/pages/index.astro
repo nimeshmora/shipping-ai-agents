@@ -12,7 +12,7 @@ import { allChapters } from '../lib/chapters';
 const counts = Object.fromEntries(await Promise.all(notebooks.map(async (n) => [n.slug, (await allChapters(n.slug)).length])));
 const totalChapters = Object.values(counts).reduce((a, b) => a + (b as number), 0);
 ---
-<Base title="Ship It with Nimesha: AI Infrastructure, hands-on" page="hub" description="Hands-on AI infrastructure: AI models on real GPUs, Linux servers and Kubernetes, with every command, every number and what it cost. Free to read.">
+<Base title="Ship It with Nimesha: AI Infrastructure and Forward Deployed Engineering" page="hub" description="A free, hands-on road to AI Infrastructure Engineer and Forward Deployed Engineer: real GPU tests, KodeKloud labs and the NVIDIA certifications to aim for.">
   <div slot="top" class="band b-band">
     <div class="wrap">
       <HomeIntro notebooks={notebooks.length} chapters={totalChapters} />

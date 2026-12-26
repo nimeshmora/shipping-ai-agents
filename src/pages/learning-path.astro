@@ -4,6 +4,7 @@
 // Chapter titles come from the chapters themselves, so they stay right when a title changes.
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url';
+import StarAsk from '../components/StarAsk.astro';
 import { notebook } from '../lib/notebooks';
 import { allChapters, chapterHref } from '../lib/chapters';
 import { benchLogs } from '../lib/benchlogs';
@@ -208,6 +209,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
     <div class="wrap nbp-head">
       <h1>AI Infrastructure Learning Paths</h1>
       <p>Two roles, one road. Both start with the same three phases: Linux, Kubernetes and how a model runs on a GPU. Then the road splits. An <b style={`color:${TRACKS.infra.hue}`}>AI Infrastructure Engineer</b> goes deeper into GPUs and clusters. A <b style={`color:${TRACKS.fde.hue}`}>Forward Deployed Engineer</b> builds with the models and ships them at a customer. Every phase has free chapters, hands-on courses, and a certificate that proves it.</p>
+      <StarAsk where="learning-path" />
     </div>
   </div>
 

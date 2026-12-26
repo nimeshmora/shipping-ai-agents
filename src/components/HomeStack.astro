@@ -1,0 +1,65 @@
+---
+// "How it fits together" on the front page: the certs to aim for (NVIDIA), where to practise (KodeKloud)
+// and where the GPU comes from (KodeBox). Cert codes come from src/lib/path.ts.
+// KodeBox facts are from kodekloud.com/kodebox and its fair usage policy, checked 26 Dec 2026:
+//   GPU servers are on the AI and Business plans; one T4 or L4 with 16 GB or more; up to 30 GPU hours a month on the AI plan;
+//   for your own learning only, not for running classes. Keep that wording if you edit this.
+import BrandLogo from './BrandLogo.astro';
+import { url } from '../lib/url';
+import { KODEBOX } from '../lib/site';
+import { CERTS, PHASES, TRACKS, phaseCourses, type Track } from '../lib/path';
+const codes = (t: Track) => PHASES.filter((p) => p.track === t).flatMap((p) => p.certs).map((k) => CERTS[k]).filter((c) => c.by === 'NVIDIA' && !c.optional).map((c) => c.code);
+const rows = [
+  { name: 'Both roles', hue: '#7c4dff', codes: codes('both') },
+  { name: TRACKS.infra.short, hue: TRACKS.infra.hue, codes: codes('infra') },
+  { name: TRACKS.fde.short, hue: TRACKS.fde.hue, codes: codes('fde') },
+];
+const courses = [...new Map(PHASES.flatMap(phaseCourses).map((c) => [c.key, c])).values()].length;
+---
+<section class="hs" aria-labelledby="hs-h">
+  <h2 id="hs-h">Learn it, practise it, prove it</h2>
+  <div class="hs-grid">
+    <article class="hs-card" style="--c:#12b5e5">
+      <p class="hs-by"><BrandLogo name="kodekloud" height={22} /></p>
+      <h3>Hands-on with KodeKloud</h3>
+      <p>I explain the ideas here. KodeKloud is the main place to practise them: {courses} courses with labs, matched to the phases of the path.</p>
+      <a class="hs-go" href={url('learning-path/')}>See the courses by phase <span aria-hidden="true">&rarr;</span></a>
+    </article>
+    <article class="hs-card" style="--c:#7c4dff">
+      <p class="hs-by hs-box"><img src={url('kodebox-mark.png')} alt="" width="24" height="25" /> KodeBox</p>
+      <h3>A real GPU to run it on</h3>
+      <p>This is where I run my GPU tests. You get your own Linux server with an NVIDIA T4 or L4, opened in the browser.</p>
+      <p class="hs-small">Needs KodeKloud's AI or Business plan. The AI plan gives up to 30 GPU hours a month, for your own learning.</p>
+      <a class="hs-go" href={KODEBOX} target="_blank" rel="sponsored noopener" data-kb="home-stack">Try a GPU on KodeBox <span aria-hidden="true">&#8599;</span></a>
+    </article>
+    <article class="hs-card" style="--c:#76b900">
+      <p class="hs-by hs-box">NVIDIA</p>
+      <h3>NVIDIA certifications to aim for</h3>
+      <dl class="hs-certs">
+        {rows.map((r) => <div style={`--t:${r.hue}`}><dt>{r.name}</dt><dd>{r.codes.map((c) => <span>{c}</span>)}</dd></div>)}
+      </dl>
+      <a class="hs-go" href={url('learning-path/')}>See which cert fits each phase <span aria-hidden="true">&rarr;</span></a>
+    </article>
+  </div>
+  <p class="hs-note">NVIDIA runs and awards its own exams. This site is independent and isn't affiliated with or endorsed by NVIDIA. KodeKloud and KodeBox links are partner links.</p>
+</section>
+
+<style>
+  .hs{margin-top:56px}
+  .hs h2{margin:0 0 14px;font-size:1.6rem}
+  .hs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .hs-card{display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:14px;background:var(--x-card);border:1px solid var(--x-line);border-top:5px solid var(--c);color:var(--x-text)}
+  .hs-card p{margin:0;font-size:.95rem;line-height:1.5;color:var(--x-muted)}
+  .hs-card h3{margin:0;font-size:1.2rem;line-height:1.25}
+  .hs-card .hs-by{display:flex;align-items:center;gap:8px;min-height:26px;color:var(--x-text)}
+  .hs-card .hs-box{font-weight:800;font-size:1.05rem}
+  .hs-card .hs-small{font-size:.84rem}
+  .hs-certs{display:grid;gap:10px;margin:0}
+  .hs-certs dt{margin-bottom:4px;font-size:.8rem;font-weight:700;color:var(--t)}
+  .hs-certs dd{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+  .hs-certs dd span{padding:3px 8px;border:1.5px solid #76b900;border-radius:7px;font-size:.76rem;font-weight:800}
+  .hs-go{margin-top:auto;padding-top:6px;font-size:.92rem;font-weight:600;color:var(--x-link);text-decoration:none}
+  .hs-go:hover{text-decoration:underline}
+  .hs .hs-note{margin:14px 0 0;font-size:.82rem;line-height:1.5;color:var(--x-muted)}
+  @media (max-width:900px){.hs-grid{grid-template-columns:minmax(0,1fr)}}
+</style>

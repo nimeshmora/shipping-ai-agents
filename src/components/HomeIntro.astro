@@ -2,7 +2,7 @@
 // The top of the front page, split in two. Light and clean: one accent colour, no dark panels, badges or counters.
 //   left: who I am, what I test, and the two things to start with
 //   right: the Learning Path as a small tree (HeroRoad): shared steps, then the split into the two roles
-// Under it, Latest from the lab: the newest experiment as a wide card (a real visual from the run, its latest.ts
+// Then HomeStack: KodeKloud labs, KodeBox GPUs and the NVIDIA certs. Under it, Latest from the lab: the newest experiment as a wide card (a real visual from the run, its latest.ts
 //   image if it has one, else the marked crop, the question and its numbers), then three small cards for the next runs.
 // The map and every experiment are on the AI Infra Lab page.
 // Runs come from src/lib/latest.ts (newest first). For GPU tests the answer and the marked crop
@@ -13,6 +13,8 @@ import { benchLogs } from '../lib/benchlogs';
 import { KODEBOX } from '../lib/site';
 import { pastTalks } from '../lib/talks';
 import HeroRoad from './HeroRoad.astro';
+import HomeStack from './HomeStack.astro';
+import StarAsk from './StarAsk.astro';
 const { notebooks, chapters } = Astro.props as { notebooks: number; chapters: number };
 const day = (d: string, long = false) =>
   new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
@@ -34,17 +36,20 @@ const next = runs.slice(1, 4).filter((r) => r.stats?.length);
         <span class="hp-avatar"><img src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" /></span>
         <p><b>Nimesha Jinarajadasa</b><span class="hp-kick">Ship It with Nimesha</span></p>
       </div>
-      <h1>AI infrastructure, <span>tested on real GPUs</span></h1>
-      <p class="hp-lead">I run AI models on real GPUs, Linux servers and Kubernetes, and write down every command, every number and what it cost. It adds up to a free road into AI Infrastructure and Forward Deployed Engineer roles.</p>
+      <h1>AI Infrastructure <br /><span>+ Forward Deployed Engineering</span></h1>
+      <p class="hp-lead">Two roles: one runs the AI, the other ships it to customers. This is a free road into both, tested on real GPUs, with every command, every number and what it cost.</p>
       <p class="hp-actions">
         <a class="btn primary" href={url('learning-path/')}>Start the Learning Path</a>
         <a class="btn" href={url('engine-room/')}>See the experiments</a>
         <a class="btn" id="resume" href={url()} hidden>Continue reading</a>
       </p>
+      <StarAsk where="front-page" />
     </div>
 
     <HeroRoad />
   </header>
+
+  <HomeStack />
 
   {top && (
     <section class="hp-more" aria-labelledby="hp-more-h">

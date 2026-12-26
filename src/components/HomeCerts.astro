@@ -1,42 +1,82 @@
 ---
-// Every exam on the path, on the front page, as a wall of badges: Linux Foundation, NVIDIA Associate, NVIDIA Professional.
-// Names, codes and links come from CERTS in src/lib/path.ts, in the order of the path. Styles: src/styles/theme.css (.ct).
+// Every exam on the path, on the front page, as a sea chart: each exam is an island with its badge, the shared route splits
+// to two harbours (the two roles), and small ships sail it. On small screens the islands become a list for each part of the sea.
+// Names, codes and links come from CERTS in src/lib/path.ts. The routes follow PHASES there: networking and the data center
+// floor both grow out of the hardware exam (NCP-AII). Styles: src/styles/theme.css (.ct).
 // The badges are the issuers' own pictures from credly.com, in public/certs/<key>.webp, unchanged apart from the size.
 // NVIDIA had no public badge picture for NCA-APC and NCP-ARI (checked 26 Dec 2026): they show the logo and code instead.
 // When one comes out, save it there and add its key to BADGES.
 import BrandLogo from './BrandLogo.astro';
 import { url } from '../lib/url';
-import { CERTS, PHASES } from '../lib/path';
+import { CERTS, PHASES, type CertKey } from '../lib/path';
 const BADGES = ['lfcs', 'kcna', 'cka', 'aiio', 'genl', 'aio', 'aii', 'ain', 'aai', 'genlp'];
-const ROLE = { both: 'Both roles', infra: 'AI Infrastructure', fde: 'Forward Deployed' } as Record<string, string>;
-const all = [...new Set(PHASES.flatMap((p) => p.certs))].map((key) => ({ key, optional: false, ...CERTS[key], track: PHASES.find((p) => p.certs.includes(key))!.track as string }));
-const nvidia = (level: string) => all.filter((c) => c.by === 'NVIDIA' && c.level === level);
-const groups = [
-  { id: 'lf', logo: 'lf' as const, height: 30, name: 'Linux and Kubernetes', line: 'The base', list: all.filter((c) => c.by === 'Linux Foundation') },
-  { id: 'nca', logo: 'nvidia' as const, height: 21, name: 'Associate', line: 'Your first NVIDIA exams', list: nvidia('Associate') },
-  { id: 'ncp', logo: 'nvidia' as const, height: 21, name: 'Professional', line: 'For the role you pick', list: nvidia('Professional') },
+const W = 1180, H = 810;
+// Where each island is on the chart (the middle of its badge).
+const SPOT: Record<string, [number, number]> = {
+  lfcs: [100, 200], kcna: [120, 500], cka: [268, 345], aiio: [432, 385],
+  aio: [596, 100], aii: [606, 318], ain: [782, 212], apc: [778, 412], ari: [952, 396],
+  genl: [600, 648], aai: [772, 660], genlp: [942, 644],
+};
+const seas = [
+  { id: 'both', name: 'Start here, for both roles', at: [34, 74], port: null },
+  { id: 'infra', name: 'AI Infrastructure', at: null, port: [1092, 190] },
+  { id: 'fde', name: 'Forward Deployed', at: null, port: [1092, 634] },
+].map((s) => ({ ...s, list: [...new Set(PHASES.filter((p) => p.track === s.id).flatMap((p) => p.certs))].map((key) => ({ key, optional: false, ...CERTS[key as CertKey] })) }));
+const missing = seas.flatMap((s) => s.list).filter((c) => !SPOT[c.key]);
+if (missing.length) throw new Error(`HomeCerts: give ${missing.map((c) => c.code).join(', ')} a place in SPOT`);
+// The routes. The two long ones are also what the ships sail.
+const shared = 'M100 200C-10 290 10 430 120 500C200 520 190 380 268 345S370 385 432 385';
+const routes = {
+  both: [shared],
+  infra: ['M432 385C540 385 470 100 596 100C760 60 960 70 1092 190', 'M432 385C510 385 530 318 606 318', 'M606 318C680 318 700 212 782 212C900 200 990 190 1092 190', 'M606 318C680 318 700 412 778 412C850 430 890 396 952 396C1040 390 1092 300 1092 190'],
+  fde: ['M432 385C560 385 500 648 600 648C670 668 700 660 772 660C850 678 870 644 942 644L1092 634'],
+};
+const ships = [
+  { id: 'infra', d: `${shared}C510 385 530 318 606 318C680 318 700 212 782 212C900 200 990 190 1092 190` },
+  { id: 'fde', d: `${shared}C560 385 500 648 600 648C670 668 700 660 772 660C850 678 870 644 942 644L1092 634` },
 ];
-if (groups.reduce((n, g) => n + g.list.length, 0) !== all.length) throw new Error('HomeCerts: an exam is in no group');
+const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(2)}%`;
+const place = ([x, y]: number[]) => `--x:${pct(x, W)};--y:${pct(y, H)}`;
+const waves = [[330, 120], [250, 640], [430, 200], [700, 520], [880, 300], [1010, 500], [420, 700], [1090, 770], [690, 40], [1120, 380], [40, 640], [330, 560]];
 ---
 <section class="fp-sec ct" aria-labelledby="ct-h">
-  <div class="fp-head"><h2 id="ct-h">Certifications to aim for</h2></div>
-  <div class="ct-grid">
-    {groups.map((g) => (
-      <article class={`ct-card ct-${g.id}`}>
-        <header><BrandLogo name={g.logo} height={g.height} /><h3>{g.name}</h3><p>{g.line}</p></header>
+  <div class="ct-map">
+    <svg class="ct-sea" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <g class="ct-grid">{[1, 2, 3, 4, 5].map((n) => <path d={`M${(W / 6) * n} 0V${H}`} />)}{[1, 2, 3].map((n) => <path d={`M0 ${(H / 4) * n}H${W}`} />)}</g>
+      <g class="ct-waves">{waves.map(([x, y]) => <path d={`M${x} ${y}q7-8 14 0t14 0t14 0`} />)}</g>
+      <g class="ct-shore">{[...Object.values(SPOT), ...seas.flatMap((s) => (s.port ? [s.port] : []))].map(([x, y], i) => [84, 70].map((r) => <ellipse cx={x} cy={y} rx={r + (i % 3) * 3} ry={r - 4 + (i % 2) * 4} transform={`rotate(${(i * 37) % 60} ${x} ${y})`} />))}</g>
+      {Object.entries(routes).map(([k, ds]) => <g class={`ct-route is-${k}`}>{ds.map((d) => <path d={d} />)}</g>)}
+      {ships.map((s) => (
+        <g class={`ct-ship is-${s.id}`} style={`offset-path:path('${s.d}')`}>
+          <path class="hull" d="M-19 2H19L12 13H-12Z" /><path class="sail" d="M-1-24V-2H-15ZM3-19V-2H14Z" /><path class="mast" d="M1-26V2" />
+        </g>
+      ))}
+    </svg>
+    <h2 id="ct-h">Certifications to aim for</h2>
+    <svg class="ct-compass" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="34" /><circle r="27" /><path class="a" d="M0-44 7-7 0 0-7-7Z" /><path class="b" d="M44 0 7 7 0 0 7-7ZM0 44-7 7 0 0 7 7ZM-44 0-7-7 0 0-7 7Z" /></svg>
+    {seas.map((s) => (
+      <div class={`ct-part is-${s.id}`}>
+        <h3 class:list={['ct-title', { 'ct-port': s.port }]} style={place((s.port ?? s.at)!)}>
+          {s.port && <svg viewBox="0 0 48 60" width="48" height="60" aria-hidden="true"><path class="beam" d="M29 13 48 5V23ZM19 13 0 5V23Z" /><path class="tower" d="M18 20H30L34 54H14Z" /><path class="band" d="M17.300 27H30.700L31.700 35H16.300ZM15.400 43H32.600L33.500 50H14.500Z" /><path class="lamp" d="M18 9H30V18H18Z" /><path class="tower" d="M16 9 24 2 32 9ZM10 54H38V59H10Z" /></svg>}
+          <span>{s.name}</span>
+        </h3>
         <ul>
-          {g.list.map((c) => (
-            <li><a href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/home/${c.key}`} data-goatcounter-title={`Exam: ${c.code}`}>
-              {BADGES.includes(c.key)
-                ? <img src={url(`certs/${c.key}.webp`)} alt="" width="280" height="280" loading="lazy" decoding="async" />
-                : <span class="ct-none"><BrandLogo name="nvidia" height={15} /><i aria-hidden="true">{c.code}</i></span>}
-              <b>{c.code}</b>
-              <span class="ct-name">{c.name}</span>
-              <small class={`ct-role is-${c.track}`}>{ROLE[c.track]}{c.optional ? ', optional' : ''}</small>
+          {s.list.map((c) => (
+            <li style={place(SPOT[c.key])}><a href={c.href} target="_blank" rel="noopener" data-goatcounter-click={`certs/home/${c.key}`} data-goatcounter-title={`Exam: ${c.code}`}>
+              <span class="ct-isle">
+                {BADGES.includes(c.key)
+                  ? <img src={url(`certs/${c.key}.webp`)} alt="" width="280" height="280" loading="lazy" decoding="async" />
+                  : <span class="ct-none"><BrandLogo name="nvidia" height={13} /><i aria-hidden="true">{c.code}</i></span>}
+              </span>
+              <span class="ct-text">
+                <b>{c.code}</b>
+                <span class="ct-name">{c.name}</span>
+                <small class:list={['ct-level', { pro: c.level === 'Professional' }]}>{c.level.replace(' exam', '')}{c.optional ? ', optional' : ''}</small>
+              </span>
             </a></li>
           ))}
         </ul>
-      </article>
+      </div>
     ))}
   </div>
   <p class="ct-note">NVIDIA and The Linux Foundation run these exams and award the badges when you pass. This site is independent and isn't affiliated with or endorsed by them.</p>

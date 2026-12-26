@@ -16,6 +16,8 @@ export const BUTTONDOWN = 'nimesha';
 // KodeBox (kodekloud.com/kodebox): servers you can keep running, with a GPU if you want one.
 // The link is used on the front page, in the pop-up and on the Engine Room page (src/pages/engine-room.astro).
 export const KODEBOX = 'https://tidd.ly/3VbFm5x';
+// KodeKloud's home page (partner link), on the front page photo.
+export const KODEKLOUD = 'https://tidd.ly/4jBymsa';
 // The KodeBox pop-up on the front page stops showing after this date. Set it to '' to turn the pop-up off.
 export const KODEBOX_POPUP_UNTIL = '2026-12-23';
 // The KodeKloud Black Friday bar at the top of every page. It stops showing after this date.

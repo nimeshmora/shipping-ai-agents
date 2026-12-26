@@ -1,0 +1,36 @@
+---
+// Nimesha's photo on the front page, with the story around it: a road from DevOps that splits to the two roles,
+// a card for KodeKloud (where Nimesha works, partner link) and a card for the NVIDIA exams (working towards them, not held yet).
+// Styles are in src/styles/theme.css (.me).
+import BrandLogo from './BrandLogo.astro';
+import { url } from '../lib/url';
+import { KODEKLOUD } from '../lib/site';
+const stops = [
+  { x: 62, y: 196, name: ['DevOps'], from: true, icon: 'M8.500 8.500C6.500 6.500 2.500 8 2.500 12s4 5.500 6 3.500l7-7c2-2 6-.500 6 3.500s-4 5.500-6 3.500z' },
+  { x: 418, y: 82, name: ['AI Infrastructure'], icon: 'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4' },
+  { x: 430, y: 192, name: ['Forward Deployed'], icon: 'M12 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM5 20c0-4 3-6 7-6 1.500 0 2.800.300 3.900.800M15 19h6M18.500 16.500 21 19l-2.500 2.500' },
+];
+const roads = ['M62 196C62 84 150 26 250 26c70 0 104 22 168 56', 'M62 196C62 84 150 26 250 26c84 0 116 92 180 166'];
+---
+<div class="fp-photo me">
+  <img src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" fetchpriority="high" />
+  <svg class="me-road" viewBox="0 0 500 372" role="img" aria-label="My road: from DevOps to AI Infrastructure and Forward Deployed Engineering">
+    {roads.map((d) => <path class="me-base" d={d} />)}
+    {roads.map((d) => <path class="me-dash" d={d} />)}
+    {stops.map((s) => (
+      <g class:list={['me-stop', { from: s.from }]}>
+        <circle cx={s.x} cy={s.y} r="24" />
+        <path d={s.icon} transform={`translate(${s.x - 14.4} ${s.y - 14.4}) scale(1.2)`} />
+        <text x={s.x} y={s.y + 42}>{s.name}</text>
+      </g>
+    ))}
+  </svg>
+  <div class="me-cards">
+    <a href={KODEKLOUD} target="_blank" rel="sponsored noopener" data-goatcounter-click="out/kodekloud-hero" data-goatcounter-title="KodeKloud (hero photo)">
+      <span>I work at <i aria-hidden="true">&#8599;</i></span><BrandLogo name="kodekloud" height={22} />
+    </a>
+    <a href={url('#ct-h')}>
+      <span>Learning with you for</span><b><BrandLogo name="nvidia" height={17} /> certs</b>
+    </a>
+  </div>
+</div>

@@ -1,6 +1,6 @@
 ---
 // The top of the front page, one idea per section. Styles are in src/styles/front.css.
-//   hero:   the headline, Nimesha's photo and the Learning Path as a road (HeroMap)
+//   hero:   the headline, Nimesha's photo with the road from DevOps (HomeMe) and the Learning Path as a road (HeroMap)
 //   stack:  KodeKloud and KodeBox, where to practise (HomeStack)
 //   certs:  NVIDIA and Linux Foundation exams with their logos (HomeCerts)
 //   latest: the newest experiment, big, with a real picture from the run, then one number each from the four before it
@@ -9,6 +9,7 @@ import { runs } from '../lib/latest';
 import { benchLogs } from '../lib/benchlogs';
 import { REPO } from '../lib/site';
 import HeroMap from './HeroMap.astro';
+import HomeMe from './HomeMe.astro';
 import HomeStack from './HomeStack.astro';
 import CaseCover from './CaseCover.astro';
 import HomeCerts from './HomeCerts.astro';
@@ -32,7 +33,7 @@ const board = runs.slice(1).filter((r) => r.stats?.length).slice(0, 4);
         <a class="btn fp-resume" id="resume" href={url()} hidden>Continue reading</a>
       </p>
     </div>
-    <div class="fp-photo"><img src={url('nimesha-hero.webp')} alt="Nimesha Jinarajadasa" width="540" height="508" fetchpriority="high" /></div>
+    <HomeMe />
     <HeroMap />
   </header>
 

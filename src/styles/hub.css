@@ -265,8 +265,8 @@
    Bands (top bar, hero, strip, footer) go across the whole window. Their content sits in one
    column (.wrap, the full browser width with a small side margin), and the main column and the talks column line up with it. */
 :root body.hub-page{
-  --wrap:100%;--gutter:clamp(16px,3.5vw,56px); /* full browser width on every screen; only the gutter changes */
-  & .bar{padding-left:max(var(--gutter),calc((100% - var(--wrap)) / 2 + var(--gutter)));padding-right:max(var(--gutter),calc((100% - var(--wrap)) / 2 + var(--gutter)))}
+  --wrap:100%;--gutter:0px;--bar-pad:clamp(16px,3vw,40px); /* edge to edge on every screen: no side margin; only the header keeps a little padding */
+  & .bar{padding-left:var(--bar-pad);padding-right:var(--bar-pad)}
   & .wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gutter)}
   & .band{width:100%}
   & .hero-band{position:relative;padding:72px 0 64px;border-bottom:1px solid var(--x-line);
@@ -297,7 +297,7 @@
   :root body.hub-page .hero-band{padding:40px 0 36px}
 }
 @media (max-width:480px){
-  :root body.hub-page{--gutter:16px}
+  :root body.hub-page{--gutter:0px}
   :root body.hub-page .layout.hub,:root body.hub-page .layout.hub.has-rail{padding:28px var(--gutter) 48px}
 }
 

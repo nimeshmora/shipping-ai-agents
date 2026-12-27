@@ -803,3 +803,16 @@ html:root body:not(.hub-page) .paper :is(h2,h2 span){background:none!important;c
 html:root body.hub-page:has(.fp) .btn.primary,html:root body.hub-page:has(.fp) .btn.primary:hover{background:var(--p-blue);color:#fff}
 html:root body:not(.hub-page) .paper table:not(.fo) th{background:var(--p-blue)!important;color:#fff!important}
 }
+
+/* ---- Edge to edge (Dec 2026): the page has no side margin, so the big outer panels run to the screen edges.
+   Their corners are square there, otherwise the rounding looks cut off. Notebook paper stays round on its inner side. ---- */
+html:root body.hub-page{
+  & .fp-hero,& .ph-blue,& .hero-band .hero.er-hero.bl-hero,& .hero-band .er-hero,& .fp-lab,& .shelf,& .ct,& .join,
+  & .subscribe,& .sub-wrap .subscribe,& .voy-in,& .tr,& .plan,& .nbl-in{border-radius:0!important}
+  /* case files: the main column touches the left edge and the side column the right edge, so only the inner corners stay round */
+  & .cs-part{border-radius:0 24px 24px 0!important}
+  & .cs .bl-card,& .cs-toc{border-radius:20px 0 0 20px!important}
+}
+@media (max-width:999px){html:root body.hub-page{& .cs-part,& .cs .bl-card,& .cs-toc{border-radius:0!important}}}
+html:root body:not(.hub-page) .paper{border-radius:28px 0 0 28px}
+@media (max-width:900px){html:root body:not(.hub-page) .paper{border-radius:0}}

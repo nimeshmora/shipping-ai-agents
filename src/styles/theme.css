@@ -46,7 +46,7 @@ html{scroll-padding-top:90px}
 
 /* ---- Pages with the site frame: lab, tests, notebooks list, learning path ---- */
 html:root body.hub-page{
-  --wrap:1290px;
+  --wrap:100%; /* full browser width on every screen */
   & .btn.primary,& .btn.primary:hover{background:var(--p-blue);color:#fff;box-shadow:none}
   & .btn.primary:hover{filter:brightness(1.12)}
 

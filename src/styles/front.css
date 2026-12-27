@@ -4,7 +4,7 @@
 html:root body.hub-page:has(.fp){
   background:var(--x-bg);
   & .band,& .b-band{background:none;border:0}
-  --wrap:1290px;
+  --wrap:100%; /* full browser width on every screen */
   & h1,& h2,& h3,& h4{font-family:var(--x-font);color:var(--x-text)}
   & .fp{padding:20px 0 0}
   & .fp a{text-underline-offset:3px}

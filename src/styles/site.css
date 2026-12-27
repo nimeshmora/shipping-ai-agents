@@ -329,11 +329,12 @@ html:not([data-theme="light"]) .subscribe button:hover{background:#fff;border-co
 /* Notebook pages use the full window width, like the rest of the site: the contents list on
    the left, the page filling the rest, and the same side margin (--nb-gutter) as other pages. */
 :root{--nb-gutter:clamp(16px,3.5vw,56px)}
-body:not(.hub-page) .layout{max-width:none;grid-template-columns:280px minmax(0,1fr);gap:clamp(24px,2.5vw,44px);padding-left:var(--nb-gutter);padding-right:var(--nb-gutter)}
+body:not(.hub-page) .layout{max-width:none;grid-template-columns:280px minmax(0,1fr);gap:clamp(24px,2.5vw,44px);padding-left:0;padding-right:0}
+body:not(.hub-page) .layout>.toc,body:not(.hub-page) .layout>aside{padding-left:var(--nb-gutter)}
 body:not(.hub-page) .paper{max-width:none}
 body:not(.hub-page) .foot{max-width:none}
 body:not(.hub-page) .bar,:root body:not(.hub-page) .bar{padding-left:var(--nb-gutter);padding-right:var(--nb-gutter)} /* full width, lined up with the page */
 @media (min-width:1300px){body:not(.hub-page) .paper{padding:52px clamp(52px,4vw,80px) 44px}}
-@media (max-width:900px){body:not(.hub-page) .layout{grid-template-columns:minmax(0,1fr);padding:16px 12px 60px}}
+@media (max-width:900px){body:not(.hub-page) .layout{grid-template-columns:minmax(0,1fr);padding:0 0 60px}}
 /* Drawings stay at a comfortable size on wide screens instead of growing to the full page width. */
 body:not(.hub-page) .paper .fig svg{max-width:1100px;margin-left:auto;margin-right:auto}

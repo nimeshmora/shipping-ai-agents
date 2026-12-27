@@ -589,9 +589,14 @@ html:root body.hub-page .me{
   & .me-dash{stroke:var(--p-gold);stroke-width:2.4;stroke-dasharray:9 11;animation:me-go 1.6s linear infinite}
   & .me-stop circle{fill:#fff;stroke:#0f1c45;stroke-width:4}
   & .me-stop path{stroke:var(--p-blue);stroke-width:1.7}
-  & .me-stop.from circle{fill:var(--p-gold)}
-  & .me-stop.from path{stroke:var(--p-ink)}
-  & .me-stop text{font:600 14px var(--x-font);text-anchor:middle;fill:#fff;paint-order:stroke;stroke:#1a44bd;stroke-width:5px;stroke-linejoin:round}
+  & .me-stop.now circle{fill:var(--p-gold)}
+  & .me-stop.now path{stroke:var(--p-ink)}
+  & .me-pulse{fill:none!important;stroke:var(--p-gold)!important;stroke-width:3!important;transform-box:fill-box;transform-origin:center;animation:me-pulse 2s ease-out infinite}
+  & .me-tag rect{fill:#fff;stroke:none;filter:drop-shadow(0 6px 14px #0b1a4d59)}
+  & .me-stop.now .me-tag rect{fill:var(--p-gold)}
+  & .me-role{font:700 14px var(--x-font);fill:#141a2e}
+  & .me-when{font:600 12px var(--x-font);fill:#47506b}
+  & .me-stop.now .me-when{fill:#141a2e;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
   & .me-cards{position:absolute;left:50%;bottom:50px;display:flex;justify-content:space-between;gap:10px;width:min(100%,480px);transform:translateX(-50%)}
   & .me-cards a{display:grid;gap:5px;padding:10px 15px 11px;border-radius:14px;background:#fff;box-shadow:0 8px 22px #0b1a4d59;color:#141a2e;text-decoration:none;transition:transform .15s ease}
   & .me-cards a:hover{transform:translateY(-3px)}
@@ -605,7 +610,6 @@ html:root body.hub-page .me{
 @media (max-width:1100px){html:root body.hub-page:has(.fp) .fp-photo.me{
   & img{width:min(74%,370px)}
   &::before{width:min(94%,470px)}
-  & .me-stop text{font-size:16px}
   & .me-cards{bottom:40px;gap:8px}
   & .me-cards a{gap:3px;padding:7px 10px 8px;border-radius:12px}
   & .me-cards span{font-size:.72rem}
@@ -614,7 +618,8 @@ html:root body.hub-page .me{
   & .brand-nvidia{height:14px;width:auto}
 }}
 @media (max-width:860px){html:root body.hub-page:has(.fp) .fp-photo.me{max-width:420px;width:100%;margin-inline:auto;padding-top:34px;& .me-road,& img{bottom:12px}}}
-@media (prefers-reduced-motion:reduce){html:root body.hub-page .me{& .me-dash{animation:none}& .me-cards a{transition:none}}}
+@keyframes me-pulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){html:root body.hub-page .me{& .me-pulse{animation:none;opacity:0}& .me-dash{animation:none}& .me-cards a{transition:none}}}
 
 /* ---- reading a case file (src/components/CaseBody.astro): one card for each part of the story ---- */
 html:root body.hub-page{

@@ -263,9 +263,9 @@
 
 /* ---- Full-width layout (front page and Engine Room) ----
    Bands (top bar, hero, strip, footer) go across the whole window. Their content sits in one
-   centred column (.wrap, up to 1760px with a small side margin), and the main column and the talks column line up with it. */
+   column (.wrap, the full browser width with a small side margin), and the main column and the talks column line up with it. */
 :root body.hub-page{
-  --wrap:1760px;--gutter:clamp(16px,3.5vw,56px);
+  --wrap:100%;--gutter:clamp(16px,3.5vw,56px); /* full browser width on every screen; only the gutter changes */
   & .bar{padding-left:max(var(--gutter),calc((100% - var(--wrap)) / 2 + var(--gutter)));padding-right:max(var(--gutter),calc((100% - var(--wrap)) / 2 + var(--gutter)))}
   & .wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gutter)}
   & .band{width:100%}

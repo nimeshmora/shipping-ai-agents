@@ -12,7 +12,7 @@ html:root body.hub-page:has(.fp){
   & .btn.primary,& .btn.primary:hover{background:var(--x-accent);color:var(--x-on-accent);box-shadow:none;transform:none}
   & .btn.primary:hover{filter:brightness(1.1)}
 
-  /* hero: one blue panel, the photo standing on the road */
+  /* hero: one blue panel, Melty under the road */
   & .fp-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;padding:0 20px 20px;border-radius:32px;overflow:hidden;color:#fff;background:#6422e0}
   & .fp-intro{position:relative;z-index:1;align-self:center;padding:44px 0 40px 32px}
   & .fp-hero h1{margin:0;font-size:clamp(2.2rem,4.1vw,54px);font-weight:750;line-height:1.06;letter-spacing:-.035em;text-wrap:balance;color:#fff}
@@ -24,7 +24,7 @@ html:root body.hub-page:has(.fp){
   & .fp-hero .btn{transition:transform .15s ease}
   & .fp-hero .btn:hover{transform:translateY(-2px)}
   & .fp-photo{position:relative;align-self:end;display:flex;justify-content:center;padding-top:28px;margin-bottom:-34px}
-  & .fp-photo::before{content:"";position:absolute;left:50%;bottom:-70px;width:min(108%,540px);aspect-ratio:1;border-radius:50%;background:linear-gradient(180deg,#ffd23f 0%,#ff8a1f 50%,#f5302a 100%);transform:translateX(-50%)}
+  & .fp-photo::before{content:"";position:absolute;left:50%;bottom:-70px;width:min(108%,540px);aspect-ratio:1;border-radius:50%;background:#9457ff;transform:translateX(-50%)}
   & .fp-photo img{position:relative;display:block;width:min(100%,430px);height:auto}
 
   /* the road */

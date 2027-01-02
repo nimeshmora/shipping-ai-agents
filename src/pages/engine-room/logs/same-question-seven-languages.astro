@@ -5,6 +5,7 @@
 // is only a cross-check and none of its numbers are shown. The scripts are in tools/lang-tokens/ and tools/gpu-energy/.
 import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
+import Melty from '../../../components/Melty.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -65,6 +66,7 @@ ar,144,11,45587,22528,0.494,76`;
           </ul>
         </div>
         <CaseCover n={log.number} />
+        <Melty mood={log.mood} class="bl-melty" />
       </section>
     </div>
   </div>

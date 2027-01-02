@@ -15,7 +15,7 @@ const stops = [
 const road = 'M62 170C62 76 160 30 260 30C360 30 432 84 440 140';
 ---
 <div class="fp-photo me">
-  <img src={url('melty.svg')} alt="Melty, the smiling GPU that is melting" width="540" height="508" fetchpriority="high" />
+  <img id="melty" src={url('melty/hero-happy.svg')} data-dir={url('melty/')} alt="Melty, the smiling GPU that is melting. Press to change the mood." title="Tap me" role="button" tabindex="0" width="540" height="508" fetchpriority="high" />
   <svg class="me-road" viewBox="0 0 500 372" role="img" aria-label="My road: full stack engineer for 7 years, then DevOps for 5 years, now AI infrastructure and forward deployed engineering">
     <path class="me-base" d={road} />
     <path class="me-dash" d={road} />
@@ -41,3 +41,19 @@ const road = 'M62 170C62 76 160 30 260 30C360 30 432 84 440 140';
     </a>
   </div>
 </div>
+<script is:inline>
+// Melty changes mood when pressed, puts sunglasses on for the learning path and celebrates a GitHub star.
+(function () {
+  var m = document.getElementById('melty'); if (!m) return;
+  var moods = ['happy', 'celebrating', 'cool', 'panic', 'crying', 'sleeping'], i = 0;
+  function show(n) { m.src = m.dataset.dir + 'hero-' + n + '.svg'; }
+  function next() { i = (i + 1) % moods.length; show(moods[i]); m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
+  m.addEventListener('click', next);
+  m.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
+  [['.fp-go', 'cool'], ['.fp-star', 'celebrating']].forEach(function (p) {
+    var b = document.querySelector(p[0]); if (!b) return;
+    ['mouseenter', 'focus'].forEach(function (e) { b.addEventListener(e, function () { show(p[1]); }); });
+    ['mouseleave', 'blur'].forEach(function (e) { b.addEventListener(e, function () { show(moods[i]); }); });
+  });
+})();
+</script>

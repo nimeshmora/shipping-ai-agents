@@ -3,6 +3,7 @@
 // The raw notes, GIFs and screenshots are in social/gpu-will-it-fit/ (not published).
 import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
+import Melty from '../../../components/Melty.astro';
 import FitCheck from '../../../components/FitCheck.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
@@ -48,6 +49,7 @@ nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`;
           </ul>
         </div>
         <CaseCover n={log.number} />
+        <Melty mood={log.mood} class="bl-melty" />
       </section>
     </div>
   </div>

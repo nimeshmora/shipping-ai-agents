@@ -1,4 +1,5 @@
 ---
+import Melty from '../components/Melty.astro';
 // The AI Infrastructure Learning Path: every chapter and Case File on the site, in the order to learn them.
 // Each chapter is in exactly one step. When a notebook gets a new chapter, add its number to the right step.
 // Chapter titles come from the chapters themselves, so they stay right when a title changes.
@@ -208,6 +209,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   <div slot="top" class="band nbp-band">
     <div class="wrap">
       <header class="ph-blue has-card">
+        <Melty mood="cool" class="ph-melty" />
         <h1>AI Infrastructure Learning Paths</h1>
         <p>Three shared phases, then you choose a role. Every phase has free chapters, hands-on courses and a certificate to aim for.</p>
         <div class="roles ph-card" aria-label="The two roles">

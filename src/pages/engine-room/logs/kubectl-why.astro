@@ -3,6 +3,7 @@
 // The raw GIFs and run notes are in social/bench-log-04/ (not published). The tool is in tools/kubectl-why/.
 import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
+import Melty from '../../../components/Melty.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -51,6 +52,7 @@ video-encoder    0/1     Pending                      0             64s`;
           </ul>
         </div>
         <CaseCover n={log.number} />
+        <Melty mood={log.mood} class="bl-melty" />
       </section>
     </div>
   </div>

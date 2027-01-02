@@ -824,3 +824,33 @@ html:root body.hub-page .ph-blue::before,html:root body.hub-page .er-hero::befor
 html:root body.hub-page .fp-hero::after,html:root body.hub-page .ph-blue::after,html:root body.hub-page .hero-band .hero.er-hero.bl-hero::after{content:"";position:absolute;left:0;right:0;top:0;z-index:-1;height:34px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 34'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23ffd23f'/%3E%3Cstop offset='.55' stop-color='%23ff8a1f'/%3E%3Cstop offset='1' stop-color='%23f5302a'/%3E%3C/linearGradient%3E%3Cpath fill='url(%23g)' d='M0 0H320V6Q314 6 314 7A14 7 0 0 1 286 7Q286 6 280 6Q274 6 274 14A14 14 0 0 1 246 14Q246 6 240 6Q234 6 234 7A14 3 0 0 1 206 7Q206 6 200 6Q194 6 194 8A14 14 0 0 1 166 8Q166 6 160 6Q154 6 154 7A14 9 0 0 1 126 7Q126 6 120 6Q114 6 114 17A14 14 0 0 1 86 17Q86 6 80 6Q74 6 74 7A14 5 0 0 1 46 7Q46 6 40 6Q34 6 34 10A14 14 0 0 1 6 10Q6 6 0 6Z'/%3E%3C/svg%3E") 0 0/320px 34px repeat-x}
 @media (max-width:700px){html:root body.hub-page .fp-hero::after,html:root body.hub-page .ph-blue::after,html:root body.hub-page .hero-band .hero.er-hero.bl-hero::after{height:17px;background-size:160px 17px}}
 }
+
+/* Melty (src/components/Melty.astro): where each mood sits. */
+.melty{display:block;height:auto}
+@media print{.melty,.ch-done{display:none!important}}
+@media screen{
+html:root body.hub-page .me .me-road{pointer-events:none}
+html:root body.hub-page #melty{cursor:pointer;-webkit-tap-highlight-color:transparent}
+html:root body.hub-page #melty:focus{outline:none}
+html:root body.hub-page #melty:focus-visible{outline:3px solid var(--p-gold);outline-offset:-24px;border-radius:40px}
+html:root body.hub-page #melty.pop{animation:melty-pop .35s ease-out}
+@keyframes melty-pop{40%{transform:scale(1.07)}}
+html:root body.hub-page .er-hero>.bl-melty{position:absolute;right:12px;bottom:14px;z-index:2;width:116px}
+html:root body.hub-page .ph-blue>.ph-melty{position:absolute;right:84px;top:42px;width:170px}
+html:root body.hub-page .site-foot .wrap{position:relative;padding-right:130px}
+html:root body.hub-page .site-foot .foot-melty{position:absolute;right:28px;bottom:-12px;width:92px}
+html:root body .paper .ch-done{display:flex;align-items:center;gap:14px;margin:36px 0 0;font:600 1.05rem/1.4 var(--x-font);color:var(--x-text)}
+html:root body .paper .ch-done .melty{width:84px}
+html:root body.hub-page .ph-blue.nf{display:flex;align-items:center;justify-content:space-between;gap:32px}
+html:root body.hub-page .nf>.melty{width:260px;flex:none}
+html:root body.hub-page .nf h1+p{max-width:36em;margin:16px 0 0;font:400 1.1rem/1.55 var(--x-font);color:#eee5ff}
+html:root body.hub-page .nf-go{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0}
+html:root body.hub-page .nf-go .btn{border-color:#fff;background:#fff;color:#5518c4}
+@media (max-width:900px){
+  html:root body.hub-page .er-hero>.bl-melty{right:6px;bottom:6px;width:78px}
+  html:root body.hub-page .ph-blue>.ph-melty{display:none}
+  html:root body.hub-page .ph-blue.nf{flex-direction:column;align-items:flex-start}
+  html:root body.hub-page .nf>.melty{width:180px;align-self:center}
+}
+@media (prefers-reduced-motion:reduce){html:root body.hub-page #melty.pop{animation:none}}
+}

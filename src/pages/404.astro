@@ -1,0 +1,20 @@
+---
+// GitHub Pages shows this page for any address that doesn't exist.
+import Base from '../layouts/Base.astro';
+import Melty from '../components/Melty.astro';
+import { url } from '../lib/url';
+---
+<Base title="Page not found" page="hub" description="This page doesn't exist.">
+  <div slot="top" class="band nbp-band">
+    <div class="wrap">
+      <header class="ph-blue nf">
+        <div>
+          <h1>404: this page melted</h1>
+          <p>The address may be wrong, or the page has moved.</p>
+          <p class="nf-go"><a class="btn" href={url()}>Go to the front page</a><a class="btn" href={url('engine-room/')}>Open the AI Infra Lab</a></p>
+        </div>
+        <Melty mood="crying" />
+      </header>
+    </div>
+  </div>
+</Base>

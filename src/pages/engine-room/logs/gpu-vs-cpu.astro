@@ -4,6 +4,7 @@
 // Results shown are run 2. Run 1 is in the notes and is mentioned where it differs.
 import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
+import Melty from '../../../components/Melty.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -51,6 +52,7 @@ const chains = `4. 1,048,576 separate chains of 2,000 steps each (same maths as 
           </ul>
         </div>
         <CaseCover n={log.number} />
+        <Melty mood={log.mood} class="bl-melty" />
       </section>
     </div>
   </div>

@@ -4,6 +4,7 @@
 // The animations replay the real terminal frames; the cluster pictures are drawn from what the cluster showed.
 import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
+import Melty from '../../../components/Melty.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -37,6 +38,7 @@ const test = `curl -s http://$(kubectl -n ai get svc qwen-chat -o jsonpath='{.sp
           </ul>
         </div>
         <CaseCover n={log.number} />
+        <Melty mood={log.mood} class="bl-melty" />
       </section>
     </div>
   </div>

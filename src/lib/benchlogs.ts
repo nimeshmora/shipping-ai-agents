@@ -3,6 +3,7 @@
 // Add a new log at the top.
 export type BenchLog = {
   number: number;
+  mood: 'happy' | 'panic' | 'celebrating' | 'cool' | 'crying' | 'sleeping'; // how Melty feels about the result (src/components/Melty.astro)
   slug: string;     // the page's file name in src/pages/engine-room/logs/, without .astro
   title: string;
   date: string;     // the day the run was done, for example "26 Nov 2026"
@@ -21,6 +22,7 @@ export type BenchLog = {
 export const benchLogs: BenchLog[] = [
   {
     number: 11,
+    mood: 'panic',
     slug: 'ai-broke-my-cluster',
     title: 'I asked AI to break my GPU Kubernetes cluster. Then I fixed it live.',
     date: '24 Dec 2026',
@@ -38,6 +40,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 10,
+    mood: 'cool',
     slug: 'why-llm-d',
     title: 'Why llm-d exists: I tested its big idea by hand on one GPU',
     date: '15 Dec 2026',
@@ -56,6 +59,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 9,
+    mood: 'celebrating',
     slug: 'what-is-cuda',
     title: 'What is CUDA? I made a GPU paint a photo to find out',
     date: '12 Dec 2026',
@@ -74,6 +78,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 8,
+    mood: 'happy',
     slug: 'glass-ai-server',
     title: 'What happens to your question inside an AI server',
     date: '8 Dec 2026',
@@ -91,6 +96,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 7,
+    mood: 'celebrating',
     slug: 'gpu-vs-cpu',
     title: 'GPU beats CPU 108x. Then CPU beats GPU 2x.',
     date: '6 Dec 2026',
@@ -109,6 +115,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 6,
+    mood: 'crying',
     slug: 'same-question-seven-languages',
     title: 'Does the same AI answer cost the same in English, Sinhala, Tamil, Hindi, Spanish, Chinese and Arabic?',
     date: '3 Dec 2026',
@@ -127,6 +134,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 5,
+    mood: 'cool',
     slug: 'energy-per-answer',
     title: 'How much electricity does one AI answer use?',
     date: '2 Dec 2026',
@@ -143,6 +151,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 4,
+    mood: 'crying',
     slug: 'kubectl-why',
     title: 'Can a small AI on my own server tell me why my pod is broken?',
     date: '29 Nov 2026',
@@ -160,6 +169,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 3,
+    mood: 'happy',
     slug: 'k8s-gpu-sharing',
     title: 'Can four AI pods share one GPU on Kubernetes?',
     date: '27 Nov 2026',
@@ -178,6 +188,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 2,
+    mood: 'panic',
     slug: 'long-context',
     title: 'How long can a chat get on a 16 GB GPU?',
     date: '26 Nov 2026',
@@ -196,6 +207,7 @@ export const benchLogs: BenchLog[] = [
   },
   {
     number: 1,
+    mood: 'crying',
     slug: 'will-it-fit',
     title: 'Will an 8B model fit on a 16 GB GPU?',
     date: '26 Nov 2026',

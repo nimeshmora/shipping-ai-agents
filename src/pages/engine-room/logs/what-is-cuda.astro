@@ -4,6 +4,7 @@
 // The replay animations are drawn from the notes.csv files the GPU wrote in run 1 and run 2.
 import CaseBody from '../../../components/CaseBody.astro';
 import CaseCover from '../../../components/CaseCover.astro';
+import Melty from '../../../components/Melty.astro';
 import Base from '../../../layouts/Base.astro';
 import '../../../styles/engine-room.css';
 import { url } from '../../../lib/url';
@@ -56,6 +57,7 @@ const split = `__global__ void split_in_warp(float* out) {
           </ul>
         </div>
         <CaseCover n={log.number} />
+        <Melty mood={log.mood} class="bl-melty" />
       </section>
     </div>
   </div>

@@ -13,6 +13,7 @@ import { url } from '../lib/url';
 import { allChapters, readingOrder, chapterHref } from '../lib/chapters';
 import { notebook as findNotebook } from '../lib/notebooks';
 import { GOATCOUNTER, REPO } from '../lib/site';
+import Melty from '../components/Melty.astro';
 import SaleBar from '../components/SaleBar.astro';
 import GhStats from '../components/GhStats.astro';
 // The logo (Melty, the overheating GPU) is the favicon too, so there is one file to change.
@@ -121,6 +122,7 @@ const fullTitle = hub ? (title && title !== 'Melting GPUs' ? `${title} | Melting
     <main>
       <article class="paper">
         <slot />
+        {!hub && page.startsWith('ch-') && <p class="ch-done"><Melty mood="celebrating" /><span>That's chapter {page.slice(3)} done.</span></p>}
         {!hub && page !== 'cover' && (
           <nav class="pagenav" aria-label="Previous and next">
             {prev && <a class="prev" href={url(prev.href)}>Previous<b>{prev.label}</b></a>}
@@ -138,6 +140,7 @@ const fullTitle = hub ? (title && title !== 'Melting GPUs' ? `${title} | Melting
   {hub && (
     <footer class="site-foot">
       <div class="wrap">
+        <Melty mood="sleeping" class="foot-melty" />
         <p>{Astro.slots.has('after') ? '' : <>Found a mistake or have an example to share? <a href={url() + '#join-in'}>Help improve the notebooks</a>. </>}Text and drawings are shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p>
       </div>
     </footer>

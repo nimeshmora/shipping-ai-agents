@@ -1,0 +1,8 @@
+---
+// Melty, the site mascot. One picture for each mood, in public/melty/ (the movement is inside each SVG, and it
+// stops for readers who ask for less motion). Use a mood only where it says something about the page.
+import { url } from '../lib/url';
+export type Mood = 'happy' | 'panic' | 'sleeping' | 'celebrating' | 'cool' | 'crying';
+const { mood, class: cls, alt = '' } = Astro.props as { mood: Mood; class?: string; alt?: string };
+---
+<img class:list={['melty', cls]} src={url(`melty/${mood}.svg`)} alt={alt} width="720" height="730" loading="lazy" />

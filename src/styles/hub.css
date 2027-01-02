@@ -3,8 +3,8 @@
    Rules start with ":root body" so they win over the dark-look rules in site.css. */
 
 /* ---- Top bar (every page) ---- */
-:root body .bar{background:rgba(11,13,16,.88);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid #222831;padding:10px 22px;gap:16px}
-:root[data-theme="light"] body .bar{background:rgba(255,255,255,.9);border-bottom-color:#e2e6eb}
+:root body .bar{background:rgba(11,13,16,.88);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid #282231;padding:10px 22px;gap:16px}
+:root[data-theme="light"] body .bar{background:rgba(255,255,255,.9);border-bottom-color:#e6e2eb}
 :root body .brand{font-family:'Inter',system-ui,sans-serif;font-weight:700;font-size:1rem;letter-spacing:-.01em;gap:10px}
 :root body .brand .logo{width:30px;height:30px;transform:none}
 :root body .brand:hover .logo{transform:none}
@@ -19,15 +19,15 @@
 
 /* ---- Front page ---- */
 :root body.hub-page{
-  --x-bg:#0b0d10;--x-card:#12161b;--x-soft:#171c22;--x-line:#242b34;--x-line2:#323a45;
-  --x-text:#e9ecef;--x-muted:#98a2ae;--x-accent:#f7c325;--x-on-accent:#111;--x-link:#7cc4fa;
+  --x-bg:#0d0b10;--x-card:#16121b;--x-soft:#1b1722;--x-line:#2a2434;--x-line2:#3a3245;
+  --x-text:#ebe9ef;--x-muted:#98a2ae;--x-accent:#f7c325;--x-on-accent:#111;--x-link:#ae7cfa;
   --x-font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   background:var(--x-bg);color:var(--x-text);font-family:var(--x-font);font-size:1rem;line-height:1.6;
   -webkit-font-smoothing:antialiased;
 }
 :root[data-theme="light"] body.hub-page{
-  --x-bg:#f6f7f9;--x-card:#ffffff;--x-soft:#f1f3f6;--x-line:#e2e6eb;--x-line2:#cfd5dc;
-  --x-text:#15181c;--x-muted:#5a636e;--x-accent:#1f4fd1;--x-on-accent:#fff;--x-link:#1f4fd1;
+  --x-bg:#f7f6f9;--x-card:#ffffff;--x-soft:#f3f1f6;--x-line:#e6e2eb;--x-line2:#d4cfdc;
+  --x-text:#18151c;--x-muted:#5a636e;--x-accent:#661fd1;--x-on-accent:#fff;--x-link:#661fd1;
 }
 :root body.hub-page{
   & .layout.hub{padding-top:40px}
@@ -223,7 +223,7 @@
 
 /* ---- Front-page picture (src/components/HeroScene.astro) ---- */
 :root body.hub-page{
-  --hs-disc:#222a35;--hs-ring:#2f3946;--hs-rope:#c9a46b;--hs-rope-dark:#8d6c3c;
+  --hs-disc:#2a2235;--hs-ring:#382f46;--hs-rope:#c9a46b;--hs-rope-dark:#8d6c3c;
   & .hero.has-scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);grid-template-areas:"text scene" "author author";column-gap:28px;align-items:center;max-width:none}
   & .hero-text{grid-area:text}
   & .hero.has-scene .author{grid-area:author}
@@ -252,7 +252,7 @@
   & .hs-gpu-card{animation-delay:-2.5s}
   & .hs-fan{animation:hs-spin 2.4s linear infinite}
 }
-:root[data-theme="light"] body.hub-page{--hs-disc:#e8edf3;--hs-ring:#cdd5df}
+:root[data-theme="light"] body.hub-page{--hs-disc:#ece8f3;--hs-ring:#d4cddf}
 @keyframes hs-bob{50%{translate:0 -5px}}
 @keyframes hs-spin{to{transform:rotate(360deg)}}
 @media (max-width:820px){
@@ -285,8 +285,8 @@
   & .site-foot p{margin:0 0 6px;font-size:.85rem;color:var(--x-muted)}
   & .site-foot b{color:var(--x-text);font-weight:600}
 }
-:root body.hub-page{--x-band-a:#10161e;--x-band-b:#0b0d10;--x-band-dot:#1f2833}
-:root[data-theme="light"] body.hub-page{--x-band-a:#e9effa;--x-band-b:#f6f7f9;--x-band-dot:#d3dbe7}
+:root body.hub-page{--x-band-a:#16101e;--x-band-b:#0d0b10;--x-band-dot:#271f33}
+:root[data-theme="light"] body.hub-page{--x-band-a:#f0e9fa;--x-band-b:#f7f6f9;--x-band-dot:#dbd3e7}
 @media (min-width:821px){
   :root body.hub-page .hero.has-scene{grid-template-columns:minmax(0,1fr) minmax(0,460px);column-gap:56px}
 }
@@ -513,8 +513,8 @@
 
 /* KodeBox button in the GPU card: KodeBox logo colours */
 :root body.hub-page{
-  & .btn.kb-btn{display:inline-flex;align-items:center;gap:10px;padding-left:8px;color:#fff;font-weight:700;border:0;background:linear-gradient(100deg,#2f9ef4 0%,#5b6cf2 55%,#8a4ff0 100%);box-shadow:0 6px 20px rgba(91,108,242,.35);transition:box-shadow .15s ease,transform .15s ease}
-  & .btn.kb-btn:hover{color:#fff;background:linear-gradient(100deg,#2f9ef4 0%,#5b6cf2 55%,#8a4ff0 100%);box-shadow:0 8px 26px rgba(91,108,242,.5);transform:translateY(-1px)}
+  & .btn.kb-btn{display:inline-flex;align-items:center;gap:10px;padding-left:8px;color:#fff;font-weight:700;border:0;background:linear-gradient(100deg,#7e2ff4 0%,#975bf2 55%,#8a4ff0 100%);box-shadow:0 6px 20px rgba(91,108,242,.35);transition:box-shadow .15s ease,transform .15s ease}
+  & .btn.kb-btn:hover{color:#fff;background:linear-gradient(100deg,#7e2ff4 0%,#975bf2 55%,#8a4ff0 100%);box-shadow:0 8px 26px rgba(91,108,242,.5);transform:translateY(-1px)}
   & .btn.kb-btn:focus-visible{outline:2px solid #8a4ff0;outline-offset:3px}
   & .kb-chip{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#fff}
   & .kb-chip img{width:18px;height:18px;display:block}
@@ -559,12 +559,12 @@
 /* KodeBox sign hanging under "GPU Corner" in the top menu */
 :root body{
   & .nav-hang{position:relative;display:inline-flex}
-  & .site-nav a.hang-tag{position:absolute;top:calc(100% + 14px);left:50%;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;margin-left:-48px;border-radius:7px;font-size:.74rem;font-weight:800;letter-spacing:.01em;color:#fff;background:linear-gradient(100deg,#2f9ef4,#5b6cf2 55%,#8a4ff0);box-shadow:0 6px 16px rgba(60,70,200,.35);transform-origin:50% -14px;animation:hang-swing 3.2s ease-in-out infinite;white-space:nowrap}
+  & .site-nav a.hang-tag{position:absolute;top:calc(100% + 14px);left:50%;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;margin-left:-48px;border-radius:7px;font-size:.74rem;font-weight:800;letter-spacing:.01em;color:#fff;background:linear-gradient(100deg,#7e2ff4,#975bf2 55%,#8a4ff0);box-shadow:0 6px 16px rgba(60,70,200,.35);transform-origin:50% -14px;animation:hang-swing 3.2s ease-in-out infinite;white-space:nowrap}
   & .site-nav a.hang-tag::before,& .site-nav a.hang-tag::after{content:"";position:absolute;bottom:100%;width:1.5px;height:16px;background:var(--muted);opacity:.7}
   & .site-nav a.hang-tag::before{left:18px;transform:rotate(14deg);transform-origin:bottom}
   & .site-nav a.hang-tag::after{right:18px;transform:rotate(-14deg);transform-origin:bottom}
   & .site-nav a.hang-tag img{width:16px;height:auto;padding:2px;border-radius:4px;background:#fff;box-sizing:content-box}
-  & .site-nav a.hang-tag:hover{color:#fff;background:linear-gradient(100deg,#2f9ef4,#5b6cf2 55%,#8a4ff0);animation-play-state:paused;filter:brightness(1.08)}
+  & .site-nav a.hang-tag:hover{color:#fff;background:linear-gradient(100deg,#7e2ff4,#975bf2 55%,#8a4ff0);animation-play-state:paused;filter:brightness(1.08)}
   & .site-nav a.hang-tag:focus-visible{outline:2px solid #8a4ff0;outline-offset:3px}
 }
 @keyframes hang-swing{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}

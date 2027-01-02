@@ -58,7 +58,7 @@ const gpus = [{ x: 196, name: 'T4' }, { x: 330, name: 'L4' }];
           <path class="hull" d="M28 196H522L486 276Q482 286 470 286H74Q62 286 58 276Z" /><path class="line" d="M35 212H515" />
           <image href={url('kodebox-mark.png')} x="196" y="224" width="34" height="35" /><text class="name" x="242" y="251">KodeBox</text>
         </g>
-        <defs>{[['near', '#2a5fe8'], ['far', '#1f49bb']].map(([id, c]) => <linearGradient id={`sy-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color={c} /><stop offset="1" stop-color={c} stop-opacity="0" /></linearGradient>)}</defs>
+        <defs>{[['near', '#762ae8'], ['far', '#5d1fbb']].map(([id, c]) => <linearGradient id={`sy-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color={c} /><stop offset="1" stop-color={c} stop-opacity="0" /></linearGradient>)}</defs>
         <path class="wave far" d={wave(276)} />
         <path class="wave" d={wave(294)} />
       </svg>

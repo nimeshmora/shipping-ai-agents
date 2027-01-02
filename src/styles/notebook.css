@@ -100,22 +100,22 @@ table.t tr:nth-child(even) td{background:var(--soft)}
 .card .row:last-child{border-bottom:0}
 .card .k{width:26%;font-family:var(--f-sans);font-weight:700;font-size:0.6667rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-top:0.125rem}
 .card .v{width:74%}
-.t-console{background:#0e7c86}.t-runtime{background:#6639ba}.t-func{background:#9a6700}.t-web{background:#57606a}.t-cont{background:#1f6feb}.t-k8s{background:#24292f}
+.t-console{background:#0e7c86}.t-runtime{background:#6639ba}.t-func{background:#9a6700}.t-web{background:#57606a}.t-cont{background:#711feb}.t-k8s{background:#28242f}
 
 .check{list-style:none;padding-left:0}
 .check li{padding-left:1.667rem;position:relative;margin-bottom:0.4167rem;break-inside:avoid}
 .check li:before{content:"";position:absolute;left:0;top:0.1667rem;width:0.8333rem;height:0.8333rem;border:1.6px solid var(--ink);border-radius:2px}
 .blank{border-bottom:1.3px solid var(--rule);height:1.333rem;margin:0.25rem 0}
 
-:root{--desk:#0b0d10;--paper:#15181d;--ink:#eceef1;--muted:#9ba5b1;--rule:#2b323c;--soft:#1b2027;--hand:#4fb3f6;
---hl:#2b2208;--sy:#221b07;--sb:#0b1b2b;--sp:#26101b;--sg:#0c2117;--red:#ff7b72;--red-soft:#2a1113;--think:#0b1b2b;
---blue:#4fb3f6;--amber:#f7c325;--pink:#f472b6;--green:#4ade80;
+:root{--desk:#0d0b10;--paper:#18151d;--ink:#eeecf1;--muted:#a49bb1;--rule:#322b3c;--soft:#201b27;--hand:#b794ff;
+--hl:#2b2208;--sy:#221b07;--sb:#180b2b;--sp:#26101b;--sg:#0c2117;--red:#ff7b72;--red-soft:#2a1113;--think:#180b2b;
+--blue:#b794ff;--amber:#f7c325;--pink:#f472b6;--green:#4ade80;
 --f-hand:'Itim',cursive;--f-marker:'Fredoka','Itim',sans-serif;--f-body:'Nunito',Arial,sans-serif;
 --f-sans:'Nunito',Arial,sans-serif;--f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
-:root[data-theme="light"]{--desk:#e7eaee;--paper:#ffffff;--ink:#1b1b1b;--muted:#5d6166;--rule:#cfd3d8;--soft:#f5f6f3;--hand:#1d5fa8;
---hl:#ffe46b;--sy:#fff1a6;--sb:#d9ecff;--sp:#ffd9e2;--sg:#dcf5d6;--red:#c62828;--red-soft:#fdecec;--think:#f3f7ff;
---blue:#1d5fa8;--amber:#b88700;--pink:#c2185b;--green:#2e7d32;color-scheme:light}
+:root[data-theme="light"]{--desk:#eae7ee;--paper:#ffffff;--ink:#1b1b1b;--muted:#5d6166;--rule:#cfd3d8;--soft:#f5f6f3;--hand:#6422c8;
+--hl:#ffe46b;--sy:#fff1a6;--sb:#e8d9ff;--sp:#ffd9e2;--sg:#dcf5d6;--red:#c62828;--red-soft:#fdecec;--think:#f8f3ff;
+--blue:#6422c8;--amber:#b88700;--pink:#c2185b;--green:#2e7d32;color-scheme:light}
 html{font-synthesis:style}
 html{font-size:19px;scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));height:100%}
 @media (max-width:700px){html{font-size:17.5px}}
@@ -193,7 +193,7 @@ pre{overflow-x:auto}
 .foot{max-width:880px;font-family:var(--f-hand);color:var(--muted);font-size:.85rem;margin-top:22px}
 
 /* svg drawings keep their paper look; in dark mode they are flipped to dark ink-on-dark */
-article svg .h{fill:#23406e}article svg .hb,article svg .hk,article svg .s,article svg .m{fill:#1b1b1b}
+article svg .h{fill:#4a1a9e}article svg .hb,article svg .hk,article svg .s,article svg .m{fill:#1b1b1b}
 :root:not([data-theme="light"]) article svg:not(.ic){filter:invert(.92) hue-rotate(180deg)}
 
 @media (max-width:900px){

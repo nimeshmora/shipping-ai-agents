@@ -1,4 +1,5 @@
 ---
+import Melty from '../components/Melty.astro';
 // The AI Infrastructure Learning Path: every chapter and Case File on the site, in the order to learn them.
 // Each chapter is in exactly one step. When a notebook gets a new chapter, add its number to the right step.
 // Chapter titles come from the chapters themselves, so they stay right when a title changes.
@@ -29,7 +30,7 @@ const steps: Step[] = [
   {
     title: 'Linux and the terminal',
     short: 'Linux',
-    hue: '#64748b',
+    hue: '#74648b',
     what: 'Linux is the system almost every server runs. You don\'t click around on it. You type commands into a terminal, usually from your laptop over SSH.',
     why: 'Every GPU server is a Linux machine. When a model server stops at 2 a.m., you\'ll be in a terminal reading its logs.',
     words: [['SSH', 'logging into a server from your laptop'], ['Process', 'a running program, like the model server'], ['systemd', 'keeps a program running and restarts it if it dies'], ['Logs', 'what a program writes about what it\'s doing, errors included'], ['Port', 'the number an app listens on, like 11434 for Ollama'], ['DNS and TCP', 'how a name becomes an address, and how two machines hold a connection. Most "the model is down" calls end here'], ['Python and Bash', 'enough to read, fix and write small scripts. Most AI tools are Python']],
@@ -41,7 +42,7 @@ const steps: Step[] = [
   {
     title: 'Containers',
     short: 'Containers',
-    hue: '#64748b',
+    hue: '#74648b',
     what: 'A container packs an app with everything it needs, the right Python, the libraries and the settings, so it runs the same on any machine.',
     why: 'Model servers like vLLM ship as container images. GPU setups break when versions don\'t match, and a container pins them.',
     words: [['Image', 'the packed app'], ['Container', 'a running copy of an image'], ['Dockerfile', 'the recipe for an image'], ['Registry', 'where images are stored, like Docker Hub'], ['Volume', 'storage that survives a restart, where model files live']],
@@ -53,7 +54,7 @@ const steps: Step[] = [
   {
     title: 'Kubernetes',
     short: 'Kubernetes',
-    hue: '#64748b',
+    hue: '#74648b',
     what: 'Kubernetes runs containers across many servers. You tell it what you want, like "3 copies, always running", and it keeps it that way.',
     why: 'In most companies, models run on Kubernetes next to everything else. That\'s where you\'ll deploy them, scale them and fix them.',
     words: [['Pod', 'one or more running containers'], ['Deployment', 'keeps the right number of pods running'], ['Service', 'one fixed address in front of your pods'], ['Requests and limits', 'how much CPU, memory or GPU a pod gets'], ['kubectl', 'the command you talk to Kubernetes with'], ['Ingress and load balancer', 'how traffic from outside reaches your pods'], ['RBAC', 'who is allowed to do what in the cluster']],
@@ -67,7 +68,7 @@ const steps: Step[] = [
   {
     title: 'How a model runs on a GPU',
     short: 'Model on a GPU',
-    hue: '#64748b',
+    hue: '#74648b',
     what: 'A model is a big file of numbers called weights. It writes an answer one small piece at a time, a token, and reads its weights again for every token. GPUs are fast at that, but their memory is small and expensive.',
     why: 'This is the new part if you come from DevOps. Before you load a model, you need to know whether it fits and how fast it will run.',
     words: [['8B', 'the model\'s size: 8 billion numbers'], ['Token', 'a small piece of a word. Speed is counted in tokens a second'], ['VRAM', 'the GPU\'s own memory. The model has to fit in it'], ['Quantization', 'storing each number in fewer bits (16, 8 or 4): less memory, a little less quality'], ['KV cache', 'memory the conversation itself takes. Longer chats take more'], ['Memory hierarchy', 'disk, then system RAM, then GPU memory: each faster and smaller. The model has to be copied up to the GPU'], ['CUDA', 'NVIDIA\'s layer for running code on the GPU. You\'ll read its errors far more than you write it']],
@@ -81,7 +82,7 @@ const steps: Step[] = [
   {
     title: 'Serving models',
     short: 'Serving',
-    hue: '#64748b',
+    hue: '#74648b',
     what: 'Serving means putting the model behind an API, so apps, agents and people can send it questions and get answers back.',
     why: 'This is the core of the job. One GPU answering one person at a time wastes money. Answering many at once makes each answer far cheaper.',
     words: [['Ollama', 'the easy way to run a model. Great for learning'], ['vLLM', 'built for many users at once. Common in production'], ['Batching', 'answering many requests together on one GPU'], ['Time to first token', 'how long before the answer starts to appear'], ['Max tokens', 'the longest answer allowed. It stops runaway answers'], ['SGLang, Triton, Dynamo', 'other servers you\'ll meet next to vLLM. Same job, different trade-offs']],
@@ -95,7 +96,7 @@ const steps: Step[] = [
   {
     title: 'GPUs on Kubernetes',
     short: 'GPUs on Kubernetes',
-    hue: '#2563eb',
+    hue: '#6d28e8',
     what: 'Kubernetes doesn\'t know about GPUs on its own. NVIDIA\'s tools teach it, so a pod can ask for a GPU, share one, or spread a big model over many.',
     why: 'GPUs are the most expensive thing in the cluster. Using them well is what companies pay this job for.',
     words: [['GPU Operator', 'sets up drivers and GPU support on the cluster'], ['nvidia.com/gpu: 1', 'how a pod asks for a GPU'], ['Time-slicing', 'pods taking turns on one GPU'], ['Autoscaling', 'more model pods when it\'s busy, fewer at night'], ['llm-d', 'serving a big model across many GPUs on Kubernetes'], ['KServe', 'a ready-made way to run model servers on Kubernetes'], ['Model storage', 'where the model files live, and how long a new pod takes to load them'], ['Slurm', 'the batch scheduler most training clusters use, often next to Kubernetes'], ['RDMA, InfiniBand, RoCE', 'fast networks between GPU servers, for models too big for one']],
@@ -109,7 +110,7 @@ const steps: Step[] = [
   {
     title: 'Production',
     short: 'Production',
-    hue: '#2563eb',
+    hue: '#6d28e8',
     what: 'Keeping it working for real people every day: watching it, updating it safely, keeping it secure and keeping the bill down. An agent system is the same job, with services that call the model many times for one task.',
     why: 'A model can be up and still be failing: too slow, stuck in a loop, or costing far more than it should.',
     words: [['Prometheus and Grafana', 'collect the numbers and draw the dashboards'], ['Alert', 'a message when something\'s wrong, before users notice'], ['Cost per 1,000 answers', 'the number your manager will ask for'], ['Gateway', 'sits in front of the models: keys, limits, a fallback model'], ['Tracing', 'following one request, or one agent task, through every step. OpenTelemetry is the usual tool'], ['GPU metrics', 'DCGM exporter: heat, memory and how busy each GPU really is'], ['Terraform and GitOps', 'servers written as code, and changes that go out through Git with Argo CD or Flux, not by hand'], ['IAM and tenant isolation', 'who can reach which model, and one team never seeing another team\'s data'], ['RAG', 'answering from your own documents, kept in a vector database']],
@@ -208,6 +209,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   <div slot="top" class="band nbp-band">
     <div class="wrap">
       <header class="ph-blue has-card">
+        <Melty mood="cool" class="ph-melty" />
         <h1>AI Infrastructure Learning Paths</h1>
         <p>Three shared phases, then you choose a role. Every phase has free chapters, hands-on courses and a certificate to aim for.</p>
         <div class="roles ph-card" aria-label="The two roles">
@@ -526,13 +528,13 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr-flag{max-width:100%;font-size:.7rem;font-weight:800;line-height:1.3;padding:3px 9px;border-radius:999px;background:var(--x-accent);color:var(--x-on-accent)}
   /* The CoDeKu DevOps Academy 2027 plan, highlighted at the top */
   .plan{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin:30px 0 0;padding:20px 22px;border-radius:24px;color:#1b1503;text-decoration:none;
-    background:#ffc83d;transition:transform .15s ease,box-shadow .15s ease}
+    background:#ffd23f;transition:transform .15s ease,box-shadow .15s ease}
   .plan:hover{transform:translateY(-2px);box-shadow:none;color:var(--x-text);text-decoration:none}
-  .plan-tag{align-self:start;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:#1b1503;color:#ffc83d;white-space:nowrap}
+  .plan-tag{align-self:start;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:#1b1503;color:#ffd23f;white-space:nowrap}
   .plan-body{display:grid;gap:4px}
   .aie .plan .plan-h{color:#1b1503}
   .aie .plan .plan-p{color:#4a3c0c}
-  .aie .plan .plan-go{color:#fff;background:#1d4ed8}
+  .aie .plan .plan-go{color:#fff;background:#6422e0}
   .plan-h{font-size:1.3rem;font-weight:800;letter-spacing:-.01em;line-height:1.2}
   .plan-p{font-size:.95rem;line-height:1.5;color:var(--x-muted)}
   .plan-go{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:12px;background:var(--x-accent);color:var(--x-on-accent);font-weight:800;white-space:nowrap}
@@ -553,8 +555,8 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
 
   /* The split: the trunk comes down the middle, a bar carries it to the two lanes */
   .tr-split{position:relative;padding-top:0}
-  .tr-split::before{content:"";position:absolute;top:56px;left:24px;width:calc(50% + 28px);height:14px;border-radius:7px;background:linear-gradient(90deg,#2563eb 0 calc(100% - 48px),#0f857b calc(100% - 48px) 100%)}
-  .tr-split::after{content:"";position:absolute;top:-26px;left:50%;width:14px;height:84px;margin-left:-7px;background:#64748b}
+  .tr-split::before{content:"";position:absolute;top:56px;left:24px;width:calc(50% + 28px);height:14px;border-radius:7px;background:linear-gradient(90deg,#6d28e8 0 calc(100% - 48px),#0f857b calc(100% - 48px) 100%)}
+  .tr-split::after{content:"";position:absolute;top:-26px;left:50%;width:14px;height:84px;margin-left:-7px;background:#74648b}
   .tr-split-label{position:absolute;z-index:1;left:50%;top:14px;transform:translateX(-50%);white-space:nowrap;margin:0;padding:4px 14px;border-radius:999px;background:var(--x-text);color:var(--x-card);font-size:.8rem;font-weight:800}
   .tr-lanes{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding-top:80px;align-items:start}
   .tr-lane{position:relative;display:grid;align-content:start;gap:18px}
@@ -571,10 +573,10 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .tr-branches{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .tr-branches > div{display:grid;gap:8px}
   .tr-branch{margin:0;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--h)}
-  .tr-cross{position:relative;z-index:1;display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;border:2px dashed color-mix(in srgb,#2563eb 70%,var(--x-line2));background:color-mix(in srgb,#2563eb 6%,transparent);color:var(--x-text);text-decoration:none;font-size:.86rem;line-height:1.4}
+  .tr-cross{position:relative;z-index:1;display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;border:2px dashed color-mix(in srgb,#6d28e8 70%,var(--x-line2));background:color-mix(in srgb,#6d28e8 6%,transparent);color:var(--x-text);text-decoration:none;font-size:.86rem;line-height:1.4}
   .tr-cross:hover{border-style:solid;color:var(--x-text);text-decoration:none}
-  .tr-cross b{display:block;color:#2563eb;font-size:.9rem}
-  .tr-cross-arrow{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2563eb;color:#fff;font-weight:900}
+  .tr-cross b{display:block;color:#6d28e8;font-size:.9rem}
+  .tr-cross-arrow{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#6d28e8;color:#fff;font-weight:900}
   .ph-cross{margin-top:12px;max-width:640px}
 
   /* Phase panels: slide in from the right over the tree */
@@ -658,7 +660,7 @@ const trackName = { both: 'Both roles', infra: TRACKS.infra.name, fde: TRACKS.fd
   .st-course-list li::before{content:none}
   .st-course-list a{display:flex;flex-direction:column;gap:6px;height:100%;padding:10px 10px 14px;border-radius:12px;background:var(--x-card);border:1px solid var(--x-line);color:var(--x-text);text-decoration:none;transition:border-color .15s ease}
   .st-course-list a:hover{border-color:var(--h)}
-  .st-course-list img{display:block;width:100%;height:auto;aspect-ratio:500/302;object-fit:cover;border-radius:8px;margin-bottom:4px;background:#0b0d14}
+  .st-course-list img{display:block;width:100%;height:auto;aspect-ratio:500/302;object-fit:cover;border-radius:8px;margin-bottom:4px;background:#0f0b14}
   .st-ct{padding:0 2px;font-weight:700;font-size:.95rem;line-height:1.3}
   .st-cw{padding:0 2px;font-size:.84rem;line-height:1.45;color:var(--x-muted)}
   .st-cgo{display:flex;align-items:center;gap:6px;margin-top:auto;padding:6px 2px 0;font-size:.84rem;font-weight:800;color:#1fa2ff}

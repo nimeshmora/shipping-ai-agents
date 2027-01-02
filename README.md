@@ -1,4 +1,4 @@
-# Ship It with Nimesha: visual notebooks
+# Melting GPUs: visual notebooks
 
 **[Read them online →](https://nimeshmora.github.io/shipping-ai-agents/)** · **[Learning path: AI Infrastructure Engineer and Forward Deployed Engineer →](https://nimeshmora.github.io/shipping-ai-agents/learning-path/)**
 
@@ -55,7 +55,7 @@ The site is built with [Astro](https://astro.build). Each chapter is one MDX fil
 
 | What | Where |
 |---|---|
-| Site front page (Ship It with Nimesha) | `src/pages/index.astro` |
+| Site front page (Melting GPUs) | `src/pages/index.astro` |
 | List of notebooks shown on the front page | `src/lib/notebooks.ts` |
 | Notebook cover, how-to-use page, word list | `src/pages/notebooks/<notebook>/` (`index.astro`, `how.astro`, `back.mdx`) |
 | Chapters | `src/content/notebooks/<notebook>/*.mdx` (one file per chapter) |

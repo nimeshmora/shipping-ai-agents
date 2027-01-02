@@ -13,9 +13,10 @@ import { url } from '../lib/url';
 import { allChapters, readingOrder, chapterHref } from '../lib/chapters';
 import { notebook as findNotebook } from '../lib/notebooks';
 import { GOATCOUNTER, REPO } from '../lib/site';
+import Melty from '../components/Melty.astro';
 import SaleBar from '../components/SaleBar.astro';
 import GhStats from '../components/GhStats.astro';
-// The logo (Botley shipping out on a boat) is the favicon too, so there is one file to change.
+// The logo (Melty, the overheating GPU) is the favicon too, so there is one file to change.
 import logo from '../../public/favicon.svg?raw';
 
 // page="hub" is the site front page: no notebook sidebar and no Previous / Next.
@@ -48,7 +49,7 @@ const navLinks = [
   { label: 'AI Infra Lab', href: url('engine-room/'), in: under('engine-room') },
   { label: 'Notebooks', href: url('notebooks/'), in: !hub || under('notebooks') },
 ].map((l) => ({ ...l, now: path === l.href.replace(/\/+$/, '') ? 'page' as const : l.in ? 'true' as const : undefined }));
-const fullTitle = hub ? (title && title !== 'Ship It with Nimesha' ? `${title} | Ship It with Nimesha` : 'Ship It with Nimesha') : page === 'cover' ? `${nb!.title} | Ship It with Nimesha` : `${title} | ${nb!.title}`;
+const fullTitle = hub ? (title && title !== 'Melting GPUs' ? `${title} | Melting GPUs` : 'Melting GPUs') : page === 'cover' ? `${nb!.title} | Melting GPUs` : `${title} | ${nb!.title}`;
 ---
 <!doctype html>
 <!-- Light unless the computer is set to dark. A reader who presses the button keeps that choice (saved in this browser). -->
@@ -57,10 +58,10 @@ const fullTitle = hub ? (title && title !== 'Ship It with Nimesha' ? `${title} |
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{fullTitle}</title>
-  <meta name="description" content={description ?? 'Ship It with Nimesha: AI infrastructure, measured. Real runs on GPUs, Linux servers and Kubernetes, with every command and every number, plus illustrated notebooks on running AI models and agents in production.'} />
+  <meta name="description" content={description ?? 'Melting GPUs: AI infrastructure, measured. Real runs on GPUs, Linux servers and Kubernetes, with every command and every number, plus illustrated notebooks on running AI models and agents in production.'} />
   <meta name="author" content="Nimesha Jinarajadasa" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Ship It with Nimesha" />
+  <meta property="og:site_name" content="Melting GPUs" />
   <meta property="og:title" content={fullTitle} />
   {description && <meta property="og:description" content={description} />}
   <meta property="og:url" content={pageUrl} />
@@ -85,7 +86,7 @@ const fullTitle = hub ? (title && title !== 'Ship It with Nimesha' ? `${title} |
   <SaleBar />
   <header class="bar">
     {!hub && <button id="menu" aria-controls="toc" aria-expanded="false">Contents</button>}
-    <a class="brand" href={url()}><span class="logo" aria-hidden="true" set:html={logo} /><span>Ship It <i>with Nimesha</i></span></a>
+    <a class="brand" href={url()}><span class="logo" aria-hidden="true" set:html={logo} /><span>Melting GPUs <i>with Nimesha</i></span></a>
     <nav class="site-nav" aria-label="Site">
       {navLinks.map((l) => <a href={l.href} aria-current={l.now}>{l.label}</a>)}
     </nav>
@@ -121,6 +122,7 @@ const fullTitle = hub ? (title && title !== 'Ship It with Nimesha' ? `${title} |
     <main>
       <article class="paper">
         <slot />
+        {!hub && page.startsWith('ch-') && <p class="ch-done"><Melty mood="celebrating" /><span>That's chapter {page.slice(3)} done.</span></p>}
         {!hub && page !== 'cover' && (
           <nav class="pagenav" aria-label="Previous and next">
             {prev && <a class="prev" href={url(prev.href)}>Previous<b>{prev.label}</b></a>}
@@ -138,6 +140,7 @@ const fullTitle = hub ? (title && title !== 'Ship It with Nimesha' ? `${title} |
   {hub && (
     <footer class="site-foot">
       <div class="wrap">
+        <Melty mood="sleeping" class="foot-melty" />
         <p>{Astro.slots.has('after') ? '' : <>Found a mistake or have an example to share? <a href={url() + '#join-in'}>Help improve the notebooks</a>. </>}Text and drawings are shared under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p>
       </div>
     </footer>

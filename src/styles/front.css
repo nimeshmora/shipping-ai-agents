@@ -12,23 +12,23 @@ html:root body.hub-page:has(.fp){
   & .btn.primary,& .btn.primary:hover{background:var(--x-accent);color:var(--x-on-accent);box-shadow:none;transform:none}
   & .btn.primary:hover{filter:brightness(1.1)}
 
-  /* hero: one blue panel, the photo standing on the road */
-  & .fp-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;padding:0 20px 20px;border-radius:32px;overflow:hidden;color:#fff;background:#1d4ed8}
+  /* hero: one blue panel, Melty under the road */
+  & .fp-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;padding:0 20px 20px;border-radius:32px;overflow:hidden;color:#fff;background:#6422e0}
   & .fp-intro{position:relative;z-index:1;align-self:center;padding:44px 0 40px 32px}
   & .fp-hero h1{margin:0;font-size:clamp(2.2rem,4.1vw,54px);font-weight:750;line-height:1.06;letter-spacing:-.035em;text-wrap:balance;color:#fff}
-  & .fp-lead{margin:18px 0 0;max-width:28em;font-size:1.12rem;line-height:1.55;color:#e3ebff}
+  & .fp-lead{margin:18px 0 0;max-width:28em;font-size:1.12rem;line-height:1.55;color:#eee3ff}
   & .fp-actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0}
-  & .fp-go,& .fp-go:hover{border-color:#fff;background:#fff;color:#1740b5}
-  & .fp-star,& .fp-star:hover{border-color:#ffc83d;background:#ffc83d;color:#1b1503}
+  & .fp-go,& .fp-go:hover{border-color:#fff;background:#fff;color:#5518c4}
+  & .fp-star,& .fp-star:hover{border-color:#ffd23f;background:#ffd23f;color:#1b1503}
   & .fp-resume,& .fp-resume:hover{border-color:#ffffff80;background:transparent;color:#fff}
   & .fp-hero .btn{transition:transform .15s ease}
   & .fp-hero .btn:hover{transform:translateY(-2px)}
   & .fp-photo{position:relative;align-self:end;display:flex;justify-content:center;padding-top:28px;margin-bottom:-34px}
-  & .fp-photo::before{content:"";position:absolute;left:50%;bottom:-70px;width:min(108%,540px);aspect-ratio:1;border-radius:50%;background:#5b8bff;transform:translateX(-50%)}
+  & .fp-photo::before{content:"";position:absolute;left:50%;bottom:-70px;width:min(108%,540px);aspect-ratio:1;border-radius:50%;background:#9457ff;transform:translateX(-50%)}
   & .fp-photo img{position:relative;display:block;width:min(100%,430px);height:auto}
 
   /* the road */
-  & .mp{--mp-both:#475569;position:relative;z-index:1;grid-column:1/-1;height:400px;border-radius:20px;background:var(--x-card);color:var(--x-text)}
+  & .mp{--mp-both:#554769;position:relative;z-index:1;grid-column:1/-1;height:400px;border-radius:20px;background:var(--x-card);color:var(--x-text)}
   & .mp ol{list-style:none;margin:0;padding:0}
   & .mp li{margin:0;padding:0}
   & .mp li::before{content:none}
@@ -49,7 +49,7 @@ html:root body.hub-page:has(.fp){
   & .mp ul{display:grid;justify-content:center;gap:3px;list-style:none;margin:8px 0 0;padding:0;text-align:left}
   & .mp ul a{display:flex;align-items:baseline;gap:6px;font-size:.8rem;font-weight:500;line-height:1.35;color:var(--x-link)}
   & .mp ul .brand{position:relative;top:1px}
-  & .mp em{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-62%);padding:4px 10px;border-radius:8px;background:#ffc83d;color:#1b1503;font-size:.8rem;font-style:normal;font-weight:600;white-space:nowrap}
+  & .mp em{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-62%);padding:4px 10px;border-radius:8px;background:#ffd23f;color:#1b1503;font-size:.8rem;font-style:normal;font-weight:600;white-space:nowrap}
   & .mp .mp-key{position:absolute;left:22px;bottom:20px;display:flex;align-items:center;gap:10px;margin:0;font-size:.84rem;color:var(--x-muted)}
   & .mp-key .brand{color:var(--x-text)}
   & .mp-role{position:absolute;right:22px;top:calc(var(--py) - 32px);display:grid;place-items:center;width:14.5%;height:64px;box-sizing:border-box;padding:0 10px;border-radius:14px;background:var(--t);text-align:center;font-size:.95rem;font-weight:600;line-height:1.25;letter-spacing:-.01em}
@@ -142,7 +142,7 @@ html:root body.hub-page:has(.fp){
 @media (max-width:760px){
   html:root body.hub-page:has(.fp){
     & .fp{padding-top:12px}
-    & .fp-hero{grid-template-columns:minmax(0,1fr);padding:0 10px 10px;border-radius:24px;background:#1d4ed8}
+    & .fp-hero{grid-template-columns:minmax(0,1fr);padding:0 10px 10px;border-radius:24px;background:#6422e0}
     & .fp-intro{padding:28px 12px 0}
     & .fp-photo{padding-top:20px}
     & .fp-photo::before{width:310px;bottom:-30px}

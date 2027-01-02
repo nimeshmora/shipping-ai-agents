@@ -116,8 +116,8 @@ export const notebooks: Notebook[] = [
 
 // Book cover colours from the site theme, one per notebook, always the same for the same notebook.
 export function coverColor(n: Notebook) {
-  const bg = ['#1d4ed8', '#0f857b', '#0f1c45', '#3b6fe0', '#ffc83d'][(n.number - 1) % 5];
-  return { bg, ink: bg === '#ffc83d' ? '#1b1503' : '#fff' };
+  const bg = ['#6422e0', '#0f857b', '#250a52', '#ff8a1f', '#ffd23f'][(n.number - 1) % 5];
+  return { bg, ink: bg === '#ffd23f' || bg === '#ff8a1f' ? '#1b1503' : '#fff' };
 }
 
 export function notebook(slug: string): Notebook {

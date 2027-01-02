@@ -21,7 +21,7 @@ body:
   - type: textarea
     id: contributions
     attributes:
-      label: Your contributions to Ship It with Nimesha
+      label: Your contributions to Melting GPUs
       description: Links to your pull requests, issues or examples. Haven't contributed yet? Start with a small fix or an example, then come back.
     validations:
       required: true

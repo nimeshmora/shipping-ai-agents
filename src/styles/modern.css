@@ -9,10 +9,10 @@
 
 /* ---- Tokens (every page) ---- */
 html:root body{
-  --x-bg:#07080d;--x-card:#0e1017;--x-soft:#151822;--x-line:#1f2331;--x-line2:#2c3245;
-  --x-text:#eceef5;--x-muted:#959cb0;--x-accent:#8f80ff;--x-on-accent:#fff;--x-link:#ab9fff;
+  --x-bg:#09070d;--x-card:#120e17;--x-soft:#1a1522;--x-line:#261f31;--x-line2:#362c45;
+  --x-text:#f0ecf5;--x-muted:#a095b0;--x-accent:#b380ff;--x-on-accent:#fff;--x-link:#c59fff;
   --x-ok:#3ddc84;--x-grid:rgba(255,255,255,.028);--x-glow:rgba(124,104,255,.20);
-  --x-grad:linear-gradient(110deg,#6d5dfc 0%,#a855f7 55%,#22d3ee 110%);
+  --x-grad:linear-gradient(110deg,#9d5dfc 0%,#a855f7 55%,#22d3ee 110%);
   --x-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 40px -28px rgba(0,0,0,.8);
   --x-font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --x-head:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -21,10 +21,10 @@ html:root body{
   --tc-glow:rgba(143,128,255,.10);
 }
 html:root[data-theme="light"] body{
-  --x-bg:#f5f6fb;--x-card:#ffffff;--x-soft:#f1f2f8;--x-line:#e4e6f0;--x-line2:#d2d6e4;
-  --x-text:#0f1222;--x-muted:#5b6176;--x-accent:#5546f5;--x-on-accent:#fff;--x-link:#4a3bea;
+  --x-bg:#f7f5fb;--x-card:#ffffff;--x-soft:#f4f1f8;--x-line:#e9e4f0;--x-line2:#d9d2e4;
+  --x-text:#170f22;--x-muted:#665b76;--x-accent:#8c46f5;--x-on-accent:#fff;--x-link:#813bea;
   --x-ok:#11924f;--x-grid:rgba(15,18,34,.04);--x-glow:rgba(85,70,245,.10);
-  --x-grad:linear-gradient(110deg,#5546f5 0%,#9b3dfa 55%,#0ea5c6 110%);
+  --x-grad:linear-gradient(110deg,#8c46f5 0%,#9b3dfa 55%,#0ea5c6 110%);
   --x-shadow:0 1px 2px rgba(15,18,34,.04),0 18px 40px -30px rgba(40,30,120,.35);
   --tc-glow:rgba(85,70,245,.07);
 }
@@ -69,7 +69,7 @@ html:root body .brand>span:last-child{font-family:'Inter',system-ui,sans-serif;f
 html:root body .brand i{font-family:'Inter',system-ui,sans-serif;font-weight:500}
 html:root body .site-nav{gap:4px}
 html:root body .site-nav a{border-radius:999px;padding:7px 14px}
-html:root body .site-nav a[aria-current="page"]{background:color-mix(in srgb,#5546f5 12%,transparent);color:var(--ink)}
+html:root body .site-nav a[aria-current="page"]{background:color-mix(in srgb,#8c46f5 12%,transparent);color:var(--ink)}
 html:root body.hub-page .site-nav a{color:var(--x-muted)}
 html:root body.hub-page .site-nav a:hover{color:var(--x-text);background:var(--x-soft)}
 html:root body.hub-page .site-nav a[aria-current="page"]{color:var(--x-text);background:color-mix(in srgb,var(--x-accent) 16%,transparent)}
